@@ -799,12 +799,47 @@ struct NeutralMenuPicker<Content: View>: View {
             )
             .contentShape(shape)
         }
-        .menuStyle(.borderlessButton)
+        // borderlessButton 会丢弃 label 的背景与描边，改用 button + plain 保留自绘外观
+        .menuStyle(.button)
+        .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .disabled(isDisabled)
         .opacity(isDisabled ? 0.55 : 1.0)
         .onHover { isHovering = $0 }
     }
+}
+
+/// 折叠组样式：箭头与标题文字整体可点击（原生 DisclosureGroup 只有小箭头响应点击）。
+struct FullLabelDisclosureStyle: DisclosureGroupStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.18)) {
+                    configuration.isExpanded.toggle()
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .foregroundStyle(Theme.textTertiary)
+                        .rotationEffect(.degrees(configuration.isExpanded ? 90 : 0))
+                        .frame(width: 10)
+                    configuration.label
+                }
+                .padding(.vertical, 3)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            if configuration.isExpanded {
+                configuration.content
+            }
+        }
+    }
+}
+
+extension DisclosureGroupStyle where Self == FullLabelDisclosureStyle {
+    static var fullLabel: FullLabelDisclosureStyle { FullLabelDisclosureStyle() }
 }
 
 // MARK: - Minimal Settings & Status Primitives

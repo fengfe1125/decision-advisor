@@ -1556,6 +1556,7 @@ private struct ChatGPTSubscriptionSheet: View {
                             .font(.system(size: 12, weight: .medium))
                             .foregroundStyle(Theme.textSecondary)
                     }
+                    .disclosureGroupStyle(.fullLabel)
                 }
                 .padding(.horizontal, 22)
                 .padding(.vertical, 18)
@@ -1753,8 +1754,10 @@ private struct ProviderEditorSheet: View {
                                 RoundedRectangle(cornerRadius: 8, style: .continuous)
                                     .strokeBorder(Theme.borderSubtle, lineWidth: 0.75)
                             )
+                            .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                         }
-                        .menuStyle(.borderlessButton)
+                        .menuStyle(.button)
+                        .buttonStyle(.plain)
                         .menuIndicator(.hidden)
                         .fixedSize()
                     }

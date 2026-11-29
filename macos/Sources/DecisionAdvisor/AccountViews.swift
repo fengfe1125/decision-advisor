@@ -515,6 +515,7 @@ struct InviteCodesCard: View {
                             .font(.system(size: 12, weight: .medium))
                             .foregroundStyle(Theme.textSecondary)
                     }
+                    .disclosureGroupStyle(.fullLabel)
                 }
             }
             .padding(16)
