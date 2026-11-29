@@ -198,6 +198,16 @@ struct APIUsageDTO: Codable, Sendable {
     let range: String
     let overview: APIUsageOverviewDTO
     let models: [APIUsageModelDTO]
+    /// 近 26 周逐日用量；与 range 无关。旧服务器可能缺省。
+    let heatmap: APIUsageHeatmapDTO?
+}
+
+struct APIUsageHeatmapDTO: Codable, Sendable {
+    /// 首日（周一），yyyy-MM-dd，按请求时传入的时区
+    let start: String
+    let counts: [Int]
+    /// 每日 Token 总量（v0.30+），与 counts 逐日对齐
+    let tokens: [Int]?
 }
 
 struct APIUsageOverviewDTO: Codable, Sendable {

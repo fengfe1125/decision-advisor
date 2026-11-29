@@ -220,6 +220,8 @@ def test_chat_stream_persists_usage_and_stats_endpoint(temp_env, monkeypatch: py
     assert ov["top_model"]["model"] == "upstream-model" and ov["top_model"]["share"] == 1.0
     assert data["timezone"] == "Asia/Shanghai"
     assert sum(data["heatmap"]["counts"]) == 2
+    assert sum(data["heatmap"]["tokens"]) == 1200
+    assert len(data["heatmap"]["tokens"]) == len(data["heatmap"]["counts"])
     assert data["modes"][0]["mode"] == "decision"
 
     response = client.get("/api/stats", params={"mode": "unknown-mode", "tz": "Mars/Base", "range": "7d"})
@@ -351,7 +353,9 @@ def test_usage_stats_local_days_streaks_refs_and_memory(temp_env):  # noqa: F811
     msg(sid, "assistant", "2026-11-29T02:01:00+00:00", model="gpt-5.4", references=refs[1:],
         usage={"input": 100, "output": 10, "cached": 0, "total": 110})
     msg(other, "assistant", "2026-10-01T02:00:00+00:00", model="claude-sonnet-5-5")
-    log_proposals(sid, [{"path": "x.md"}], status="committed", committed_paths=["a.md", "b.md"])
+    proposal_id = log_proposals(sid, [{"path": "x.md"}], status="committed", committed_paths=["a.md", "b.md"])
+    with get_conn() as conn:  # pin it so the test does not depend on the wall clock
+        conn.execute("UPDATE proposals_log SET created_at = ? WHERE id = ?", ("2026-11-29T02:00:00+00:00", proposal_id))
 
     now = datetime(2026, 11, 29, 12, 0, tzinfo=timezone.utc)
     data = compute_usage_stats(store, range_key="30d", tz_name="Asia/Shanghai", now=now)
@@ -372,6 +376,10 @@ def test_usage_stats_local_days_streaks_refs_and_memory(temp_env):  # noqa: F811
     assert counts[(date(2026, 11, 28) - start).days] == 2
     assert counts[(date(2026, 11, 27) - start).days] == 0
     assert counts[(date(2026, 10, 1) - start).days] == 1
+    tokens = data["heatmap"]["tokens"]
+    # The heatmap keeps its full span when the overview range is 30d.
+    assert tokens[(date(2026, 11, 29) - start).days] == 110
+    assert sum(tokens) == 110
     assert data["modes"] == [{"mode": "reflect", "sessions": 1, "messages": 4}]
 
     everything = compute_usage_stats(store, range_key="all", tz_name="Asia/Shanghai", now=now)

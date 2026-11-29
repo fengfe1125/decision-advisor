@@ -87,7 +87,8 @@ def compute_usage_stats(
     Modes count active sessions and messages in the requested range across all
     modes, so the breakdown stays available when a mode is selected. The
     heatmap covers HEATMAP_WEEKS calendar weeks through today and follows only
-    the mode filter. Its first date is the Monday of the oldest week.
+    the mode filter. Its first date is the Monday of the oldest week; it carries
+    per-day message counts and per-day reported token totals.
     Vault inventory and proposal commits are shared across modes.
     """
     tz = _resolve_tz(tz_name)
@@ -101,6 +102,7 @@ def compute_usage_stats(
     heat_start = today - timedelta(days=today.weekday()) - timedelta(weeks=HEATMAP_WEEKS - 1)
 
     heat_counts: Counter[date] = Counter()
+    heat_tokens: Counter[date] = Counter()
     active_days: set[date] = set()
     mode_sessions: dict[str, set[str]] = defaultdict(set)
     mode_messages: Counter[str] = Counter()
@@ -139,6 +141,8 @@ def compute_usage_stats(
             selected = mode is None or row["mode"] == mode
             if selected and day >= heat_start:
                 heat_counts[day] += 1
+                if row["role"] == "assistant":
+                    heat_tokens[day] += int(_json_obj(row["usage_json"], {}).get("total") or 0)
             if (start_day and day < start_day) or row["role"] not in {"user", "assistant"}:
                 continue
             mode_sessions[row["mode"]].add(row["session_id"])
@@ -263,6 +267,8 @@ def compute_usage_stats(
         "heatmap": {
             "start": heat_start.isoformat(),
             "counts": [heat_counts.get(heat_start + timedelta(days=i), 0) for i in range(heat_days)],
+            # 每天顾问回复上报的 Token 总量，与 counts 逐日对齐（v0.30+）。
+            "tokens": [heat_tokens.get(heat_start + timedelta(days=i), 0) for i in range(heat_days)],
         },
         "models": model_items,
         "modes": [

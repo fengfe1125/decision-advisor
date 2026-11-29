@@ -2038,6 +2038,30 @@ private struct APIUsageSettingsView: View {
                     }
 
                     Section {
+                        if let heatmap = data?.heatmap {
+                            if let layout = TokenHeatmapLayout(start: heatmap.start, counts: heatmap.counts, tokens: heatmap.tokens) {
+                                TokenHeatmapCard(layout: layout)
+                                    .listRowInsets(EdgeInsets(top: 14, leading: 16, bottom: 14, trailing: 16))
+                            } else {
+                                Text("部署 v0.30 及以上的后端后即可查看每日 Token 热力图。")
+                                    .font(.subheadline)
+                                    .foregroundStyle(AdvisorTheme.secondaryInk)
+                            }
+                        } else if errorText == nil {
+                            HStack {
+                                Spacer()
+                                ProgressView()
+                                Spacer()
+                            }
+                            .padding(.vertical, 12)
+                        }
+                    } header: {
+                        Text("Token 热力图")
+                    } footer: {
+                        Text("近 26 周每天顾问回复消耗的 Token，与上方时间范围无关；点按格子查看当天详情。")
+                    }
+
+                    Section {
                         if let models = currentData?.models {
                             if models.isEmpty {
                                 ContentUnavailableView(
@@ -2166,6 +2190,145 @@ private struct APIUsageSettingsView: View {
         } catch {
             if (error as? URLError)?.code == .cancelled { return }
             errorText = "加载失败：\(error.localizedDescription)"
+        }
+    }
+}
+
+// MARK: Token 热力图
+
+private struct TokenHeatmapCard: View {
+    let layout: TokenHeatmapLayout
+    @State private var selected: TokenHeatmapLayout.Day?
+
+    private let gap: CGFloat = 2
+    private let labelWidth: CGFloat = 14
+
+    private var focusDay: TokenHeatmapLayout.Day? { selected ?? layout.days.last }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                stat("近 \(layout.weeks) 周", APIUsageFormat.compact(layout.totalTokens), unit: "Token")
+                Spacer(minLength: 8)
+                stat("有用量", "\(layout.activeDays)", unit: "天")
+                Spacer(minLength: 8)
+                stat("单日最高", APIUsageFormat.compact(layout.maxTokens), unit: "Token")
+            }
+
+            grid
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text(focusDay.map(layout.detail(for:)) ?? " ")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(selected == nil ? AdvisorTheme.tertiaryInk : AdvisorTheme.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                HStack {
+                    Spacer()
+                    legend
+                }
+            }
+        }
+        .sensoryFeedback(.selection, trigger: selected)
+    }
+
+    private func stat(_ title: String, _ value: String, unit: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(.caption)
+                .foregroundStyle(AdvisorTheme.secondaryInk)
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
+                Text(value)
+                    .font(.headline.monospacedDigit())
+                    .foregroundStyle(AdvisorTheme.ink)
+                Text(unit)
+                    .font(.caption2)
+                    .foregroundStyle(AdvisorTheme.secondaryInk)
+            }
+        }
+    }
+
+    private var grid: some View {
+        VStack(alignment: .leading, spacing: gap) {
+            HStack(spacing: gap) {
+                Color.clear.frame(width: labelWidth, height: 11)
+                ForEach(0..<layout.weeks, id: \.self) { week in
+                    Color.clear
+                        .frame(maxWidth: .infinity, minHeight: 11, maxHeight: 11)
+                        .overlay(alignment: .leading) {
+                            if let label = layout.monthLabels[week] {
+                                Text(label)
+                                    .font(.system(size: 9))
+                                    .foregroundStyle(AdvisorTheme.secondaryInk)
+                                    .fixedSize()
+                            }
+                        }
+                }
+            }
+            ForEach(0..<7, id: \.self) { weekday in
+                HStack(spacing: gap) {
+                    Color.clear
+                        .frame(width: labelWidth, height: 1)
+                        .overlay(alignment: .leading) {
+                            if weekday.isMultiple(of: 2) {
+                                Text(TokenHeatmapLayout.weekdayNames[weekday])
+                                    .font(.system(size: 9))
+                                    .foregroundStyle(AdvisorTheme.secondaryInk)
+                                    .fixedSize()
+                            }
+                        }
+                    ForEach(0..<layout.weeks, id: \.self) { week in
+                        cell(layout.day(week: week, weekday: weekday))
+                    }
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Token 热力图")
+        .accessibilityValue(focusDay.map(layout.detail(for:)) ?? "")
+    }
+
+    @ViewBuilder
+    private func cell(_ day: TokenHeatmapLayout.Day?) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 2, style: .continuous)
+        if let day {
+            shape
+                .fill(Self.fill(level: layout.level(of: day)))
+                .overlay(shape.strokeBorder(AdvisorTheme.ink.opacity(selected == day ? 0.7 : 0), lineWidth: 1))
+                .aspectRatio(1, contentMode: .fit)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    selected = selected == day ? nil : day
+                }
+        } else {
+            // 本周还没到的日子留空
+            Color.clear.aspectRatio(1, contentMode: .fit)
+        }
+    }
+
+    private var legend: some View {
+        HStack(spacing: 3) {
+            Text("少")
+                .font(.caption2)
+                .foregroundStyle(AdvisorTheme.secondaryInk)
+            ForEach(0..<5, id: \.self) { level in
+                RoundedRectangle(cornerRadius: 2, style: .continuous)
+                    .fill(Self.fill(level: level))
+                    .frame(width: 10, height: 10)
+            }
+            Text("多")
+                .font(.caption2)
+                .foregroundStyle(AdvisorTheme.secondaryInk)
+        }
+    }
+
+    private static func fill(level: Int) -> Color {
+        switch level {
+        case 0: return AdvisorTheme.chipFill
+        case 1: return AdvisorTheme.accent.opacity(0.28)
+        case 2: return AdvisorTheme.accent.opacity(0.5)
+        case 3: return AdvisorTheme.accent.opacity(0.74)
+        default: return AdvisorTheme.accent
         }
     }
 }
