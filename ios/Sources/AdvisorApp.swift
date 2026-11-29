@@ -178,7 +178,6 @@ private struct AdvisorLogin: View {
     @State private var password = ""
     @State private var displayName = ""
     @State private var inviteCode = ""
-    @State private var showServer = false
     @FocusState private var focused: Field?
 
     private var canSubmit: Bool {
@@ -271,17 +270,6 @@ private struct AdvisorLogin: View {
                         .frame(maxWidth: .infinity)
                     }
                     .disabled(!canSubmit)
-                }
-
-                Section {
-                    DisclosureGroup(isExpanded: $showServer) {
-                        TextField("HTTPS 地址", text: $model.server)
-                            .keyboardType(.URL)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                    } label: {
-                        LabeledContent("服务器", value: URL(string: model.server)?.host ?? model.server)
-                    }
                 }
             }
             .disabled(model.busy)

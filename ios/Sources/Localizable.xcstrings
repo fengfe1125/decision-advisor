@@ -59,16 +59,6 @@
         }
       }
     },
-    "%@ 到期": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Expires %@"
-          }
-        }
-      }
-    },
     "%@ 授权成功，可直接调用 GPT 模型。": {
       "localizations": {
         "en": {
@@ -134,28 +124,6 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld conversations"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld 天": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld day"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld days"
                 }
               }
             }
@@ -240,16 +208,6 @@
     "%lld%%": {
       "shouldTranslate": false
     },
-    "1 天": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 day"
-          }
-        }
-      }
-    },
     "1 对 1 冷启动访谈": {
       "localizations": {
         "en": {
@@ -330,6 +288,7 @@
         }
       }
     },
+    "@%@": {},
     "@%@ · %@": {
       "shouldTranslate": false
     },
@@ -352,6 +311,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "API Usage"
+          }
+        }
+      }
+    },
+    "API 用量统计暂不可用，请稍后再试。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API usage stats aren't available right now. Please try again later."
           }
         }
       }
@@ -389,16 +358,6 @@
         }
       }
     },
-    "ChatGPT 连接器地址 (MCP)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ChatGPT connector URL (MCP)"
-          }
-        }
-      }
-    },
     "ChatGPT：设置 → 数据控制 → 导出数据（.zip 或 conversations.json）\nClaude：设置 → 隐私 → 导出数据（.zip 或 memories.json）": {
       "localizations": {
         "en": {
@@ -418,9 +377,6 @@
           }
         }
       }
-    },
-    "DA-••••-%@": {
-      "shouldTranslate": false
     },
     "DeepSeek 官方": {
       "localizations": {
@@ -448,16 +404,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "GitHub Releases"
-          }
-        }
-      }
-    },
-    "HTTPS 地址": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HTTPS URL"
           }
         }
       }
@@ -528,16 +474,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Token heatmap"
-          }
-        }
-      }
-    },
-    "VPS 上的数据不受影响。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Data on the VPS is not affected."
           }
         }
       }
@@ -763,12 +699,12 @@
         }
       }
     },
-    "下载云端 Markdown 记忆库 ZIP，可存入 iCloud 云盘或文件": {
+    "下载 Markdown 记忆库 ZIP，可存入 iCloud 云盘或文件": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Download the cloud Markdown vault as a ZIP to save in iCloud Drive or Files"
+            "value": "Download the Markdown memory vault as a ZIP to save in iCloud Drive or Files"
           }
         }
       }
@@ -1475,16 +1411,6 @@
         }
       }
     },
-    "加载邀请码…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Loading invite codes…"
-          }
-        }
-      }
-    },
     "协议": {
       "localizations": {
         "en": {
@@ -1621,6 +1547,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Discard"
+          }
+        }
+      }
+    },
+    "同步服务地址无效。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid sync service URL."
           }
         }
       }
@@ -1805,16 +1741,6 @@
         }
       }
     },
-    "在 Safari 查看服务状态、管理设备与邀请码": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "View server status and manage devices and invite codes in Safari"
-          }
-        }
-      }
-    },
     "在系统设置中更改": {
       "localizations": {
         "en": {
@@ -1875,22 +1801,12 @@
         }
       }
     },
-    "备份与外部接入": {
+    "备份与网页后台": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Backup & integrations"
-          }
-        }
-      }
-    },
-    "备注（可选），如：家里的 iPad": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Note (optional), e.g. home iPad"
+            "value": "Backup & Web Admin"
           }
         }
       }
@@ -1921,6 +1837,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Copy reply"
+          }
+        }
+      }
+    },
+    "复制地址": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy URL"
           }
         }
       }
@@ -2285,22 +2211,22 @@
         }
       }
     },
+    "尚未登录个人账号": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not signed in to a personal account"
+          }
+        }
+      }
+    },
     "尽量关闭思考链，追求最快响应": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Skip reasoning where possible for the fastest replies"
-          }
-        }
-      }
-    },
-    "已使用 / 已失效（%lld）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Used / expired (%lld)"
           }
         }
       }
@@ -2397,12 +2323,12 @@
         }
       }
     },
-    "已复制到剪贴板，关闭后无法再次查看完整邀请码。": {
+    "已复制后台地址。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copied to clipboard. You won't be able to see the full code again after closing."
+            "value": "Admin URL copied."
           }
         }
       }
@@ -2417,26 +2343,6 @@
         }
       }
     },
-    "已复制连接器地址。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connector URL copied."
-          }
-        }
-      }
-    },
-    "已复制邀请码。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Invite code copied."
-          }
-        }
-      }
-    },
     "已存入收件箱速记。": {
       "localizations": {
         "en": {
@@ -2447,12 +2353,12 @@
         }
       }
     },
-    "已存到手机，联网后会自动上传到 VPS。": {
+    "已存到手机，联网后会自动同步。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saved on your phone. It will upload to the VPS when you're back online."
+            "value": "Saved on your phone. It will sync when you're back online."
           }
         }
       }
@@ -2527,26 +2433,6 @@
         }
       }
     },
-    "已撤销": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Revoked"
-          }
-        }
-      }
-    },
-    "已撤销邀请码。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Invite code revoked."
-          }
-        }
-      }
-    },
     "已登录 ChatGPT": {
       "localizations": {
         "en": {
@@ -2567,16 +2453,6 @@
         }
       }
     },
-    "已被 @%@ 使用 · %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Used by @%@ · %@"
-          }
-        }
-      }
-    },
     "已记录 Token 的 %@ 次": {
       "localizations": {
         "en": {
@@ -2587,32 +2463,12 @@
         }
       }
     },
-    "已过期": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Expired"
-          }
-        }
-      }
-    },
     "已连接": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Connected"
-          }
-        }
-      }
-    },
-    "已连接服务器": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connected to server"
           }
         }
       }
@@ -2768,32 +2624,12 @@
         }
       }
     },
-    "当前仍用服务器访问密码连接。建议登录或创建个人账号，与 Mac 保持一致。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You're still connected with the server access password. Sign in or create a personal account to match your Mac."
-          }
-        }
-      }
-    },
     "当前密码": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Current password"
-          }
-        }
-      }
-    },
-    "当前服务器尚未提供 API 用量统计，部署 v0.25 及以上的后端后即可查看。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This server doesn't provide API usage stats yet. Deploy backend v0.25 or later to see them."
           }
         }
       }
@@ -3170,26 +3006,6 @@
         }
       }
     },
-    "撤销": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Revoke"
-          }
-        }
-      }
-    },
-    "撤销邀请码失败": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Couldn't revoke invite code"
-          }
-        }
-      }
-    },
     "收件箱": {
       "extractionState": "manual",
       "localizations": {
@@ -3371,16 +3187,6 @@
         }
       }
     },
-    "旧版访问密码连接": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Legacy access-password connection"
-          }
-        }
-      }
-    },
     "时间范围": {
       "localizations": {
         "en": {
@@ -3458,16 +3264,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "No API providers yet. Tap \"+\" at the top right to add one."
-          }
-        }
-      }
-    },
-    "暂无可用的邀请码": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No active invite codes"
           }
         }
       }
@@ -3552,16 +3348,6 @@
         }
       }
     },
-    "有效期": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Expires in"
-          }
-        }
-      }
-    },
     "有用量": {
       "localizations": {
         "en": {
@@ -3572,62 +3358,12 @@
         }
       }
     },
-    "服务器": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Server"
-          }
-        }
-      }
-    },
-    "服务器地址无效。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Invalid server URL."
-          }
-        }
-      }
-    },
     "服务器已保存密钥，留空保存不会覆盖原 API Key。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The server already has a key. Leave this blank to keep the existing API key."
-          }
-        }
-      }
-    },
-    "服务器版本": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Server version"
-          }
-        }
-      }
-    },
-    "服务器请求失败（%lld）。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Server request failed (%lld)."
-          }
-        }
-      }
-    },
-    "服务状态": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Server status"
           }
         }
       }
@@ -4046,6 +3782,16 @@
         }
       }
     },
+    "每日 Token 热力图暂不可用，请稍后再试。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The daily token heatmap isn't available right now. Please try again later."
+          }
+        }
+      }
+    },
     "每次记忆变更自动生成外置 Git 快照，随时可追溯。": {
       "localizations": {
         "en": {
@@ -4267,42 +4013,12 @@
         }
       }
     },
-    "生成中…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Creating…"
-          }
-        }
-      }
-    },
     "生成授权链接失败": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Couldn't create sign-in link"
-          }
-        }
-      }
-    },
-    "生成邀请码": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Create Invite Code"
-          }
-        }
-      }
-    },
-    "生成邀请码失败": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Couldn't create invite code"
           }
         }
       }
@@ -4357,6 +4073,26 @@
         }
       }
     },
+    "登录凭据无法写入钥匙串。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't save sign-in credentials to the Keychain."
+          }
+        }
+      }
+    },
+    "登录凭据无法更新。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't update sign-in credentials."
+          }
+        }
+      }
+    },
     "登录后，对话与记忆会在你的设备间自动同步": {
       "localizations": {
         "en": {
@@ -4393,6 +4129,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sign In or Create an Account"
+          }
+        }
+      }
+    },
+    "登录或创建个人账号后，对话与记忆会和 Mac 保持同步。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in or create a personal account to keep chats and memories in sync with your Mac."
           }
         }
       }
@@ -4801,12 +4547,12 @@
         }
       }
     },
-    "聊天、速记和新建的记忆都保存在服务器上；退出登录会清除手机上的缓存和未上传的内容。": {
+    "聊天、速记和新建的记忆都同步在你的账号里；退出登录会清除手机上的缓存和未上传的内容。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chats, notes, and new memories are stored on the server. Signing out clears the cache and anything not yet uploaded from this phone."
+            "value": "Chats, notes and new memories sync to your account. Signing out clears this phone's cache and anything not yet uploaded."
           }
         }
       }
@@ -5092,32 +4838,12 @@
         }
       }
     },
-    "访问密码无法写入钥匙串。": {
+    "该地址不是可用的同步服务。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couldn't save the access password to the Keychain."
-          }
-        }
-      }
-    },
-    "访问密码无法更新。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Couldn't update the access password."
-          }
-        }
-      }
-    },
-    "该地址没有启用 VPS 模式。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "VPS mode isn't enabled at this address."
+            "value": "This address isn't a usable sync service."
           }
         }
       }
@@ -5182,6 +4908,16 @@
         }
       }
     },
+    "请求失败（%lld）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request failed (%lld)."
+          }
+        }
+      }
+    },
     "请求未完成": {
       "localizations": {
         "en": {
@@ -5192,32 +4928,12 @@
         }
       }
     },
-    "请输入 VPS 的 HTTPS 地址。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enter the VPS's HTTPS URL."
-          }
-        }
-      }
-    },
     "请输入用户名。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Enter a username."
-          }
-        }
-      }
-    },
-    "读取邀请码失败": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Couldn't load invite codes"
           }
         }
       }
@@ -5242,12 +4958,12 @@
         }
       }
     },
-    "账号、邀请码、离线同步与备份": {
+    "账号、离线同步与备份": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Account, invite codes, offline sync, and backup"
+            "value": "Account, offline sync and backup"
           }
         }
       }
@@ -5298,6 +5014,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sign-in failed"
+          }
+        }
+      }
+    },
+    "账号里的数据不受影响。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data in your account isn't affected."
           }
         }
       }
@@ -5412,12 +5138,12 @@
         }
       }
     },
-    "这些内容被服务器拒绝了，需要你决定重试还是放弃。": {
+    "这些内容没能同步成功，需要你决定重试还是放弃。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The server rejected these items. Choose whether to retry or discard them."
+            "value": "These items couldn't sync. Choose whether to retry or discard them."
           }
         }
       }
@@ -5432,12 +5158,12 @@
         }
       }
     },
-    "这段对话还没上传到 VPS，上传后再提炼记忆。": {
+    "这段对话还没同步完成，同步后再提炼记忆。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This conversation hasn't been uploaded to the VPS yet. Extract memories after it uploads."
+            "value": "This conversation hasn't finished syncing. Extract memories after it syncs."
           }
         }
       }
@@ -5572,12 +5298,12 @@
         }
       }
     },
-    "邀请码": {
+    "邀请码、设备管理、ChatGPT 连接器等都在网页后台": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Invite codes"
+            "value": "Invite codes, devices, the ChatGPT connector and more live in the web admin"
           }
         }
       }
@@ -5588,16 +5314,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ask someone who already has an account for an invite code."
-          }
-        }
-      }
-    },
-    "邀请码已生成并复制到剪贴板。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Invite code created and copied to the clipboard."
           }
         }
       }
@@ -5618,26 +5334,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Partial"
-          }
-        }
-      }
-    },
-    "部署 v0.30 及以上的后端后即可查看每日 Token 热力图。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deploy backend v0.30 or later to see the daily token heatmap."
-          }
-        }
-      }
-    },
-    "部署模式": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deployment mode"
           }
         }
       }

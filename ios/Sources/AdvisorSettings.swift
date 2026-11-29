@@ -66,7 +66,7 @@ struct AdvisorSettings: View {
                         Circle()
                             .fill(model.online ? AdvisorTheme.accent : AdvisorTheme.warning)
                             .frame(width: 8, height: 8)
-                        Text(model.online ? "已连接服务器" : "当前离线")
+                        Text(model.online ? "已同步" : "当前离线")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(AdvisorTheme.ink)
                         if model.syncing || model.isLoadingSettings {
@@ -74,11 +74,12 @@ struct AdvisorSettings: View {
                                 .controlSize(.mini)
                         }
                     }
-                    Text(model.server)
-                        .font(.caption.monospaced())
-                        .foregroundStyle(AdvisorTheme.secondaryInk)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
+                    if let username = model.accountMe?.account?.username, !username.isEmpty {
+                        Text("@\(username)")
+                            .font(.caption)
+                            .foregroundStyle(AdvisorTheme.secondaryInk)
+                            .lineLimit(1)
+                    }
                     Text(syncSummaryLine)
                         .font(.caption2)
                         .foregroundStyle(
@@ -118,7 +119,7 @@ struct AdvisorSettings: View {
         case .index:
             return String(localized: "中文向量与知识图谱召回引擎")
         case .account:
-            return String(localized: "账号、邀请码、离线同步与备份")
+            return String(localized: "账号、离线同步与备份")
         case .snapshots:
             return String(localized: "外置 Git 记忆变更快照")
         case .about:
@@ -1976,7 +1977,7 @@ private struct APIUsageSettingsView: View {
     @State private var isUnsupported = false
     @State private var refreshNonce = 0
 
-    private static let unsupportedText = String(localized: "当前服务器尚未提供 API 用量统计，部署 v0.25 及以上的后端后即可查看。")
+    private static let unsupportedText = String(localized: "API 用量统计暂不可用，请稍后再试。")
 
     private var currentData: APIUsageDTO? {
         data?.range == range.rawValue ? data : nil
@@ -1991,7 +1992,7 @@ private struct APIUsageSettingsView: View {
             if !model.serverSupportsAPIUsage || isUnsupported {
                 ContentUnavailableView(
                     "暂不可用",
-                    systemImage: "server.rack",
+                    systemImage: "chart.bar.xaxis",
                     description: Text(Self.unsupportedText)
                 )
             } else {
@@ -2052,7 +2053,7 @@ private struct APIUsageSettingsView: View {
                                 TokenHeatmapCard(layout: layout)
                                     .listRowInsets(EdgeInsets(top: 14, leading: 16, bottom: 14, trailing: 16))
                             } else {
-                                Text("部署 v0.30 及以上的后端后即可查看每日 Token 热力图。")
+                                Text("每日 Token 热力图暂不可用，请稍后再试。")
                                     .font(.subheadline)
                                     .foregroundStyle(AdvisorTheme.secondaryInk)
                             }
@@ -2486,14 +2487,6 @@ private struct IndexSettingsView: View {
 
 // MARK: - 5. 账号与同步
 
-private enum InviteExpiryOption: Int, CaseIterable, Identifiable {
-    case day1 = 1
-    case day7 = 7
-    case day30 = 30
-    var id: Int { rawValue }
-    var label: String { rawValue == 1 ? String(localized: "1 天") : String(localized: "\(rawValue) 天") }
-}
-
 private struct AccountSyncSettingsView: View {
     @ObservedObject var model: AdvisorModel
     @Environment(\.openURL) private var openURL
@@ -2505,13 +2498,7 @@ private struct AccountSyncSettingsView: View {
     @State private var newPassword = ""
     @State private var isChangingPassword = false
 
-    @State private var inviteNote = ""
-    @State private var inviteExpiry: InviteExpiryOption = .day7
-    @State private var showPastInvites = false
     @State private var exportedArchiveURL: URL?
-
-    private var activeInvites: [InviteDTO] { model.invites.filter { $0.state == "active" } }
-    private var pastInvites: [InviteDTO] { model.invites.filter { $0.state != "active" } }
 
     var body: some View {
         Form {
@@ -2554,7 +2541,7 @@ private struct AccountSyncSettingsView: View {
                 } header: {
                     Text("上传失败")
                 } footer: {
-                    Text("这些内容被服务器拒绝了，需要你决定重试还是放弃。")
+                    Text("这些内容没能同步成功，需要你决定重试还是放弃。")
                 }
             }
 
@@ -2602,9 +2589,9 @@ private struct AccountSyncSettingsView: View {
                     .disabled(!model.online)
                 } else {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("旧版访问密码连接")
+                        Text("尚未登录个人账号")
                             .font(.subheadline.weight(.medium))
-                        Text("当前仍用服务器访问密码连接。建议登录或创建个人账号，与 Mac 保持一致。")
+                        Text("登录或创建个人账号后，对话与记忆会和 Mac 保持同步。")
                             .font(.caption)
                             .foregroundStyle(AdvisorTheme.secondaryInk)
                     }
@@ -2623,92 +2610,8 @@ private struct AccountSyncSettingsView: View {
                 }
             }
 
-            // 邀请码（同 macOS）
-            Section {
-                TextField("备注（可选），如：家里的 iPad", text: $inviteNote)
-                    .disabled(!model.online)
-
-                Picker("有效期", selection: $inviteExpiry) {
-                    ForEach(InviteExpiryOption.allCases) { opt in
-                        Text(opt.label).tag(opt)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .disabled(!model.online)
-
-                Button {
-                    let note = inviteNote
-                    Task {
-                        await model.createInvite(expiresDays: inviteExpiry.rawValue, note: note)
-                        inviteNote = ""
-                    }
-                } label: {
-                    HStack {
-                        Text(model.isCreatingInvite ? "生成中…" : "生成邀请码")
-                        if model.isCreatingInvite {
-                            Spacer()
-                            ProgressView()
-                        }
-                    }
-                }
-                .disabled(!model.online || model.isCreatingInvite)
-
-                if let code = model.freshInviteCode {
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack {
-                            Text(code)
-                                .font(.headline.monospaced())
-                                .textSelection(.enabled)
-                            Spacer()
-                            Button("复制") {
-                                UIPasteboard.general.string = code
-                                model.notice = String(localized: "已复制邀请码。")
-                            }
-                            .buttonStyle(.bordered)
-                            .font(.caption)
-                            Button("关闭") {
-                                model.freshInviteCode = nil
-                            }
-                            .buttonStyle(.bordered)
-                            .font(.caption)
-                        }
-                        Text("已复制到剪贴板，关闭后无法再次查看完整邀请码。")
-                            .font(.caption)
-                            .foregroundStyle(AdvisorTheme.secondaryInk)
-                    }
-                    .padding(.vertical, 4)
-                }
-
-                if model.isLoadingInvites && model.invites.isEmpty {
-                    HStack(spacing: 8) {
-                        ProgressView()
-                        Text("加载邀请码…")
-                            .font(.subheadline)
-                            .foregroundStyle(AdvisorTheme.secondaryInk)
-                    }
-                } else if activeInvites.isEmpty {
-                    Text("暂无可用的邀请码")
-                        .font(.subheadline)
-                        .foregroundStyle(AdvisorTheme.secondaryInk)
-                } else {
-                    ForEach(activeInvites) { invite in
-                        inviteRow(invite, canRevoke: true)
-                    }
-                }
-
-                if !pastInvites.isEmpty {
-                    DisclosureGroup("已使用 / 已失效（\(pastInvites.count)）", isExpanded: $showPastInvites) {
-                        ForEach(pastInvites) { invite in
-                            inviteRow(invite, canRevoke: false)
-                        }
-                    }
-                }
-            } header: {
-                Text("邀请码")
-            }
-
-            // 备份与外部接入
-            Section("备份与外部接入") {
+            // 备份与网页后台
+            Section("备份与网页后台") {
                 Button {
                     Task {
                         if let url = await model.exportVaultArchiveFile() {
@@ -2720,7 +2623,7 @@ private struct AccountSyncSettingsView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(model.isExportingVault ? "正在导出记忆库…" : "导出记忆库归档")
                                 .foregroundStyle(AdvisorTheme.ink)
-                            Text("下载云端 Markdown 记忆库 ZIP，可存入 iCloud 云盘或文件")
+                            Text("下载 Markdown 记忆库 ZIP，可存入 iCloud 云盘或文件")
                                 .font(.caption)
                                 .foregroundStyle(AdvisorTheme.secondaryInk)
                         }
@@ -2743,7 +2646,12 @@ private struct AccountSyncSettingsView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("网页管理后台")
                                     .foregroundStyle(AdvisorTheme.ink)
-                                Text("在 Safari 查看服务状态、管理设备与邀请码")
+                                Text(adminURL.absoluteString)
+                                    .font(.caption.monospaced())
+                                    .foregroundStyle(AdvisorTheme.secondaryInk)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                                Text("邀请码、设备管理、ChatGPT 连接器等都在网页后台")
                                     .font(.caption)
                                     .foregroundStyle(AdvisorTheme.secondaryInk)
                             }
@@ -2752,55 +2660,37 @@ private struct AccountSyncSettingsView: View {
                                 .foregroundStyle(AdvisorTheme.accentInk)
                         }
                     }
-                }
-
-                if !model.mcpEndpointURLString.isEmpty {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("ChatGPT 连接器地址 (MCP)")
-                                .font(.subheadline)
-                            Text(model.mcpEndpointURLString)
-                                .font(.caption.monospaced())
-                                .foregroundStyle(AdvisorTheme.secondaryInk)
-                                .lineLimit(1)
-                                .truncationMode(.middle)
+                    .contextMenu {
+                        Button("复制地址", systemImage: "doc.on.doc") {
+                            UIPasteboard.general.string = adminURL.absoluteString
+                            model.notice = String(localized: "已复制后台地址。")
                         }
-                        Spacer()
-                        Button("复制") {
-                            UIPasteboard.general.string = model.mcpEndpointURLString
-                            model.notice = String(localized: "已复制连接器地址。")
-                        }
-                        .buttonStyle(.bordered)
-                        .font(.caption)
                     }
                 }
             }
 
             Section {
-                LabeledContent("服务器", value: model.server)
                 Button("退出登录", role: .destructive) { confirmDisconnect = true }
                     .disabled(model.busy)
             } footer: {
-                Text("聊天、速记和新建的记忆都保存在服务器上；退出登录会清除手机上的缓存和未上传的内容。")
+                Text("聊天、速记和新建的记忆都同步在你的账号里；退出登录会清除手机上的缓存和未上传的内容。")
             }
         }
         .navigationTitle("账号与同步")
         .navigationBarTitleDisplayMode(.inline)
         .task {
             await model.refreshAccountMe()
-            await model.refreshInvites()
         }
         .refreshable {
             await model.sync()
             await model.refreshAccountMe()
-            await model.refreshInvites()
         }
         .confirmationDialog("退出登录？", isPresented: $confirmDisconnect, titleVisibility: .visible) {
             Button("退出登录", role: .destructive, action: model.disconnect)
         } message: {
             Text(model.pendingCount > 0
                 ? "还有 \(model.pendingCount) 条内容没上传，退出后会一起删除。"
-                : "VPS 上的数据不受影响。")
+                : "账号里的数据不受影响。")
         }
         .sheet(isPresented: $showAccountAuthSheet) {
             AccountAuthSheet(model: model)
@@ -2825,57 +2715,6 @@ private struct AccountSyncSettingsView: View {
                 .foregroundStyle(AdvisorTheme.onAccent)
         }
         .frame(width: 38, height: 38)
-    }
-
-    private func inviteRow(_ invite: InviteDTO, canRevoke: Bool) -> some View {
-        HStack(spacing: 10) {
-            Circle()
-                .fill(invite.state == "active" ? AdvisorTheme.accent : AdvisorTheme.tertiaryInk)
-                .frame(width: 7, height: 7)
-
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text("DA-••••-\(invite.hint)")
-                        .font(.subheadline.monospaced())
-                        .foregroundStyle(invite.state == "active" ? AdvisorTheme.ink : AdvisorTheme.secondaryInk)
-                    if !invite.note.isEmpty {
-                        Text(invite.note)
-                            .font(.caption)
-                            .foregroundStyle(AdvisorTheme.secondaryInk)
-                            .lineLimit(1)
-                    }
-                }
-                Text(inviteStatusText(invite))
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(AdvisorTheme.tertiaryInk)
-            }
-
-            Spacer()
-
-            if canRevoke {
-                Button("撤销", role: .destructive) {
-                    Task { await model.revokeInvite(invite.id) }
-                }
-                .buttonStyle(.bordered)
-                .font(.caption)
-                .disabled(!model.online)
-            }
-        }
-    }
-
-    private func inviteStatusText(_ invite: InviteDTO) -> String {
-        switch invite.state {
-        case "active": return String(localized: "\(shortISO(invite.expiresAt)) 到期")
-        case "used": return String(localized: "已被 @\(invite.usedBy ?? "?") 使用 · \(shortISO(invite.usedAt))")
-        case "revoked": return String(localized: "已撤销")
-        case "expired": return String(localized: "已过期")
-        default: return invite.state
-        }
-    }
-
-    private func shortISO(_ iso: String?) -> String {
-        guard let iso, iso.count >= 16 else { return "—" }
-        return String(iso.dropFirst(5).prefix(11)).replacingOccurrences(of: "T", with: " ")
     }
 }
 
@@ -3056,11 +2895,7 @@ private struct AboutSettingsView: View {
         Form {
             Section("版本信息") {
                 LabeledContent("iOS App 版本", value: appVersion)
-                LabeledContent("服务器版本", value: model.health?.version.map { "v\($0)" } ?? "—")
-                if let mode = model.health?.deploymentMode, !mode.isEmpty {
-                    LabeledContent("部署模式", value: mode)
-                }
-                LabeledContent("服务状态") {
+                LabeledContent("同步状态") {
                     HStack(spacing: 6) {
                         Circle()
                             .fill(model.online ? AdvisorTheme.accent : AdvisorTheme.warning)

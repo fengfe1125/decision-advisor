@@ -804,20 +804,13 @@ struct SettingsView: View {
                 }
             }
 
-            if state.isSignedIn {
-                VStack(alignment: .leading, spacing: 8) {
-                    SettingsSectionLabel(String(localized: "邀请码"))
-                    InviteCodesCard()
-                }
-            }
-
             VStack(alignment: .leading, spacing: 8) {
-                SettingsSectionLabel(String(localized: "备份与外部接入"))
+                SettingsSectionLabel(String(localized: "备份与网页后台"))
 
                 SettingsGroup {
                     SettingsActionRow(
                         title: String(localized: "备份记忆库到本机 iCloud"),
-                        subtitle: String(localized: "将云端 Markdown 记忆库另存到本地 iCloud 目录")
+                        subtitle: String(localized: "将 Markdown 记忆库另存一份到本机 iCloud 目录")
                     ) {
                         HStack(spacing: 8) {
                             Button {
@@ -846,34 +839,29 @@ struct SettingsView: View {
 
                     SettingsRowDivider(leadingInset: 16)
 
-                    SettingsActionRow(
-                        title: String(localized: "网页管理后台"),
-                        subtitle: String(localized: "在浏览器查看服务状态、管理设备与邀请码")
-                    ) {
-                        Button("打开后台") {
-                            state.openStatusPage()
-                        }
-                        .buttonStyle(SubtleOutlineButtonStyle(compact: true))
-                    }
-
-                    SettingsRowDivider(leadingInset: 16)
-
-                    let mcpURL = "\(state.activeBaseURL)/mcp"
+                    let adminURL = state.statusPageURL?.absoluteString ?? ""
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("ChatGPT 连接器地址 (MCP)")
+                            Text("网页管理后台")
                                 .font(.system(size: 13, weight: .medium))
                                 .foregroundStyle(Theme.textPrimary)
-                            Text(mcpURL)
+                            Text(adminURL)
                                 .font(.system(size: 11.5, design: .monospaced))
                                 .foregroundStyle(Theme.textTertiary)
                                 .textSelection(.enabled)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
+                            Text("邀请码、设备管理、ChatGPT 连接器等都在网页后台")
+                                .font(.system(size: 11.5))
+                                .foregroundStyle(Theme.textTertiary)
                         }
                         Spacer()
                         Button("复制") {
-                            copyToPasteboard(mcpURL, label: String(localized: "连接器地址"))
+                            copyToPasteboard(adminURL, label: String(localized: "后台地址"))
+                        }
+                        .buttonStyle(SubtleOutlineButtonStyle(compact: true))
+                        Button("打开") {
+                            state.openStatusPage()
                         }
                         .buttonStyle(SubtleOutlineButtonStyle(compact: true))
                     }
@@ -951,12 +939,6 @@ struct SettingsView: View {
                     SettingsMetricColumn(label: String(localized: "当前版本"), value: "v\(updater.currentVersion)", isNumeric: true)
                     verticalDivider
                     SettingsMetricColumn(label: String(localized: "最新发布"), value: updater.latest.map { "v\($0.version)" } ?? "—", isNumeric: true)
-                    verticalDivider
-                    SettingsMetricColumn(
-                        label: String(localized: "服务状态"),
-                        value: state.isOnline ? String(localized: "已同步") : String(localized: "离线"),
-                        statusDot: state.isOnline ? .ready : .warning
-                    )
                 }
                 .padding(.vertical, 14)
 

@@ -462,7 +462,7 @@ struct GitHistoryResponseDTO: Decodable, Sendable {
     let items: [GitSnapshotItemDTO]
 }
 
-// MARK: - Account & Invites
+// MARK: - Account
 
 struct AccountDTO: Decodable, Hashable, Sendable {
     let username: String
@@ -483,27 +483,6 @@ struct AccountMeResponseDTO: Decodable, Sendable {
     let account: AccountDTO?
     let legacyToken: Bool
     let sessionId: String?
-}
-
-struct InviteDTO: Decodable, Identifiable, Hashable, Sendable {
-    let id: String
-    let hint: String
-    let note: String
-    let createdBy: String
-    let createdAt: String
-    let expiresAt: String
-    let usedBy: String?
-    let usedAt: String?
-    let state: String
-}
-
-struct InviteListResponseDTO: Decodable, Sendable {
-    let items: [InviteDTO]
-}
-
-struct InviteCreateResponseDTO: Decodable, Sendable {
-    let code: String
-    let invite: InviteDTO
 }
 
 struct SimpleAckDTO: Decodable, Sendable {

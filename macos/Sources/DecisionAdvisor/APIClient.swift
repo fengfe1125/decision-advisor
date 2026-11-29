@@ -150,21 +150,6 @@ final class APIClient: Sendable {
         let _: Ack? = try? await perform("/api/account/logout", method: "POST", timeout: 10)
     }
 
-    func listInvites() async throws -> [InviteDTO] {
-        let res: InviteListResponse = try await perform("/api/account/invites")
-        return res.items
-    }
-
-    func createInvite(expiresDays: Int, note: String) async throws -> InviteCreateResponse {
-        let data = try JSONSerialization.data(withJSONObject: ["expires_days": expiresDays, "note": note])
-        return try await perform("/api/account/invites", method: "POST", body: data, timeout: 30)
-    }
-
-    func revokeInvite(id: String) async throws {
-        struct Ack: Decodable { let ok: Bool }
-        let _: Ack = try await perform("/api/account/invites/\(id)", method: "DELETE", timeout: 30)
-    }
-
     func changePassword(old: String, new: String) async throws {
         struct Ack: Decodable { let ok: Bool }
         let data = try JSONSerialization.data(withJSONObject: ["old_password": old, "new_password": new])

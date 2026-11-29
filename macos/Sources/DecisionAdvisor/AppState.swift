@@ -358,50 +358,6 @@ final class AppState {
         }
     }
 
-    // MARK: - Invite Codes
-
-    var invites: [InviteDTO] = []
-    var isLoadingInvites = false
-    var isCreatingInvite = false
-    /// 刚生成的邀请码明文（只在生成当下可见，服务端只存哈希）。
-    var freshInviteCode: String? = nil
-
-    func refreshInvites() async {
-        isLoadingInvites = true
-        defer { isLoadingInvites = false }
-        do {
-            invites = try await api.listInvites()
-        } catch {
-            showBanner(String(localized: "❌ 读取邀请码失败：\(Self.accountErrorText(error))"))
-        }
-    }
-
-    func createInvite(expiresDays: Int, note: String) async {
-        guard !isCreatingInvite else { return }
-        isCreatingInvite = true
-        defer { isCreatingInvite = false }
-        do {
-            let res = try await api.createInvite(expiresDays: expiresDays, note: note)
-            freshInviteCode = res.code
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(res.code, forType: .string)
-            showBanner(String(localized: "✅ 邀请码已生成并复制"))
-            await refreshInvites()
-        } catch {
-            showBanner("❌ \(Self.accountErrorText(error))")
-        }
-    }
-
-    func revokeInvite(_ id: String) async {
-        do {
-            try await api.revokeInvite(id: id)
-            showBanner(String(localized: "已撤销邀请码"))
-            await refreshInvites()
-        } catch {
-            showBanner("❌ \(Self.accountErrorText(error))")
-        }
-    }
-
     /// 校验已保存的登录状态；会话失效时弹出登录窗口。
     func refreshAccount() async {
         guard !remoteAccessToken.isEmpty else {
@@ -483,7 +439,7 @@ final class AppState {
                 showBanner(String(localized: "❌ 解压同步失败 (exit \(proc.terminationStatus))"))
             }
         } catch {
-            showBanner(String(localized: "❌ 云端备份失败：\(error.localizedDescription)"))
+            showBanner(String(localized: "❌ 备份失败：\(error.localizedDescription)"))
         }
     }
 

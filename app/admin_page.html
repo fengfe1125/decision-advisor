@@ -334,6 +334,13 @@
         </form>
         <div class="err" id="pw-err"></div>
       </section>
+      <section class="card panel">
+        <div class="panel-head"><h2>ChatGPT 连接器</h2><span class="sub">在 ChatGPT 开发者模式里添加自定义连接器（MCP）时填写</span></div>
+        <div class="me-grid">
+          <span class="k">连接器地址</span>
+          <div class="form-row" style="margin:0"><code id="mcp-url" style="user-select:all;word-break:break-all"></code><button type="button" id="mcp-copy">复制</button></div>
+        </div>
+      </section>
     </main>
   </div>
 </div>
@@ -649,6 +656,10 @@
       `<span class="k">创建于</span><span>${fmtDate(me.created_at)}</span>` +
       `<span class="k">最近登录</span><span>${fmtDate(me.last_login_at)}</span>`;
   }
+
+  const MCP_URL = `${location.origin}/mcp`;
+  $("mcp-url").textContent = MCP_URL;
+  $("mcp-copy").addEventListener("click", () => copyText(MCP_URL));
 
   $("pw-form").addEventListener("submit", async (e) => {
     e.preventDefault();

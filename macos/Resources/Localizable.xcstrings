@@ -19,16 +19,16 @@
     },
     "%@ · %@ Token · %lld 条消息": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "new",
-            "value": "%1$@ · %2$@ Token · %3$lld 条消息"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ · %@ tokens · %lld messages"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ · %2$@ Token · %3$lld 条消息"
           }
         }
       }
@@ -45,16 +45,16 @@
     },
     "%@ · %lld 条消息，未记录 Token": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "new",
-            "value": "%1$@ · %2$lld 条消息，未记录 Token"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ · %lld messages, tokens not recorded"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ · %2$lld 条消息，未记录 Token"
           }
         }
       }
@@ -95,16 +95,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ · %lld chats (%lld messages)"
-          }
-        }
-      }
-    },
-    "%@ 到期": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Expires %@"
           }
         }
       }
@@ -177,28 +167,6 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld conversations"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld 天": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld day"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld days"
                 }
               }
             }
@@ -300,16 +268,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 week ago"
-          }
-        }
-      }
-    },
-    "1 天": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 day"
           }
         }
       }
@@ -517,6 +475,16 @@
         }
       }
     },
+    "API 用量统计暂不可用，请稍后再试。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API usage stats aren't available right now. Please try again later."
+          }
+        }
+      }
+    },
     "BAAI/bge-small-zh-v1.5": {
       "shouldTranslate": false
     },
@@ -600,16 +568,6 @@
         }
       }
     },
-    "ChatGPT 连接器地址 (MCP)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ChatGPT connector URL (MCP)"
-          }
-        }
-      }
-    },
     "Claude 原生 API": {
       "localizations": {
         "en": {
@@ -639,9 +597,6 @@
           }
         }
       }
-    },
-    "DA-••••-%@": {
-      "shouldTranslate": false
     },
     "DeepSeek 官方": {
       "localizations": {
@@ -1164,32 +1119,12 @@
         }
       }
     },
-    "✅ 邀请码已生成并复制": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "✅ Invite code created and copied"
-          }
-        }
-      }
-    },
     "❌ ChatGPT 授权失败：%@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "❌ ChatGPT sign-in failed: %@"
-          }
-        }
-      }
-    },
-    "❌ 云端备份失败：%@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "❌ Cloud backup failed: %@"
           }
         }
       }
@@ -1210,6 +1145,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "❌ Callback authorization failed: %@"
+          }
+        }
+      }
+    },
+    "❌ 备份失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "❌ Backup failed: %@"
           }
         }
       }
@@ -1270,16 +1215,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "❌ Memory extraction failed: %@"
-          }
-        }
-      }
-    },
-    "❌ 读取邀请码失败：%@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "❌ Couldn't load invite codes: %@"
           }
         }
       }
@@ -2347,16 +2282,6 @@
         }
       }
     },
-    "加载中…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Loading…"
-          }
-        }
-      }
-    },
     "加载历史对话失败：%@": {
       "localizations": {
         "en": {
@@ -2523,6 +2448,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Name"
+          }
+        }
+      }
+    },
+    "后台地址": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Admin URL"
           }
         }
       }
@@ -2707,16 +2642,6 @@
         }
       }
     },
-    "在浏览器查看服务状态、管理设备与邀请码": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "View server status and manage devices and invite codes in your browser"
-          }
-        }
-      }
-    },
     "在记忆库中打开": {
       "localizations": {
         "en": {
@@ -2757,12 +2682,12 @@
         }
       }
     },
-    "备份与外部接入": {
+    "备份与网页后台": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Backup & integrations"
+            "value": "Backup & Web Admin"
           }
         }
       }
@@ -2803,16 +2728,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Back up the vault to local iCloud"
-          }
-        }
-      }
-    },
-    "备注（可选），如：家里的 iPad": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Note (optional), e.g. home iPad"
           }
         }
       }
@@ -3097,12 +3012,12 @@
         }
       }
     },
-    "将云端 Markdown 记忆库另存到本地 iCloud 目录": {
+    "将 Markdown 记忆库另存一份到本机 iCloud 目录": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save a copy of the cloud Markdown vault to your local iCloud folder"
+            "value": "Save a copy of the Markdown memory vault to your local iCloud folder"
           }
         }
       }
@@ -3194,16 +3109,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Show memory list"
-          }
-        }
-      }
-    },
-    "已使用 / 已失效（%lld）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Used / expired (%lld)"
           }
         }
       }
@@ -3328,32 +3233,12 @@
         }
       }
     },
-    "已复制到剪贴板，关闭后无法再次查看完整邀请码": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copied to clipboard. You won't be able to see the full code again after closing"
-          }
-        }
-      }
-    },
     "已复制迁移提示词，直接发给 ChatGPT / Claude / Gemini 即可": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Migration prompt copied. Send it to ChatGPT / Claude / Gemini"
-          }
-        }
-      }
-    },
-    "已复制邀请码": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Invite code copied"
           }
         }
       }
@@ -3448,26 +3333,6 @@
         }
       }
     },
-    "已撤销": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Revoked"
-          }
-        }
-      }
-    },
-    "已撤销邀请码": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Invite code revoked"
-          }
-        }
-      }
-    },
     "已收录 %lld 篇记忆节点，暂未发现显式关联边": {
       "localizations": {
         "en": {
@@ -3550,32 +3415,12 @@
         }
       }
     },
-    "已被 @%@ 使用 · %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Used by @%@ · %@"
-          }
-        }
-      }
-    },
     "已记录 Token 的 %@ 次": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ with tokens recorded"
-          }
-        }
-      }
-    },
-    "已过期": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Expired"
           }
         }
       }
@@ -3767,26 +3612,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Current conversation"
-          }
-        }
-      }
-    },
-    "当前服务器尚未提供 API 用量统计，部署 v0.25 及以上的后端后即可查看。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This server doesn't provide API usage stats yet. Deploy backend v0.25 or later to see them."
-          }
-        }
-      }
-    },
-    "当前服务器尚未提供聊天日历，部署 v0.25 及以上的后端后即可查看。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This server doesn't provide the chat calendar yet. Deploy backend v0.25 or later to see it."
           }
         }
       }
@@ -4053,16 +3878,6 @@
         }
       }
     },
-    "打开后台": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open Admin"
-          }
-        }
-      }
-    },
     "打开本机备份目录": {
       "localizations": {
         "en": {
@@ -4259,16 +4074,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Search titles, people, feelings…"
-          }
-        }
-      }
-    },
-    "撤销": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Revoke"
           }
         }
       }
@@ -4675,16 +4480,6 @@
         }
       }
     },
-    "暂无可用的邀请码": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No active invite codes"
-          }
-        }
-      }
-    },
     "暂无图谱关联": {
       "localizations": {
         "en": {
@@ -4801,16 +4596,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Active days"
-          }
-        }
-      }
-    },
-    "服务状态": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Server status"
           }
         }
       }
@@ -5279,6 +5064,16 @@
         }
       }
     },
+    "每日 Token 热力图暂不可用，请稍后再试。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The daily token heatmap isn't available right now. Please try again later."
+          }
+        }
+      }
+    },
     "每条消息最多附带 %lld 张图片": {
       "localizations": {
         "en": {
@@ -5476,26 +5271,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Balanced"
-          }
-        }
-      }
-    },
-    "生成中…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Creating…"
-          }
-        }
-      }
-    },
-    "生成邀请码": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Create Invite Code"
           }
         }
       }
@@ -6021,6 +5796,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chat calendar"
+          }
+        }
+      }
+    },
+    "聊天日历暂不可用，请稍后再试。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The chat calendar isn't available right now. Please try again later."
           }
         }
       }
@@ -6856,16 +6641,6 @@
         }
       }
     },
-    "连接器地址": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connector URL"
-          }
-        }
-      }
-    },
     "迷茫": {
       "localizations": {
         "en": {
@@ -7036,22 +6811,12 @@
         }
       }
     },
-    "邀请码有效期": {
+    "邀请码、设备管理、ChatGPT 连接器等都在网页后台": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Invite code expiry"
-          }
-        }
-      }
-    },
-    "部署 v0.30 及以上的后端后即可查看每日 Token 热力图。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deploy backend v0.30 or later to see the daily token heatmap."
+            "value": "Invite codes, devices, the ChatGPT connector and more live in the web admin"
           }
         }
       }
@@ -7227,12 +6992,12 @@
         }
       }
     },
-    "顾问每次回复消耗的 Token 与各模型调用情况，数据来自当前连接的服务器": {
+    "顾问每次回复消耗的 Token 与各模型调用情况": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tokens used by each advisor reply and calls per model, from the connected server"
+            "value": "Tokens used by each advisor reply and calls per model"
           }
         }
       }

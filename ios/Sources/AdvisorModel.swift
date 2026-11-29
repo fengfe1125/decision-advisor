@@ -137,8 +137,6 @@ final class AdvisorModel: ObservableObject {
     @Published private(set) var importPromptTemplates: [ImportPromptTemplateDTO] = []
     @Published private(set) var gitHistory: [GitSnapshotItemDTO] = []
     @Published private(set) var accountMe: AccountMeResponseDTO?
-    @Published private(set) var invites: [InviteDTO] = []
-    @Published var freshInviteCode: String?
     @Published var chatgptAuthURL: String = ""
 
     @Published private(set) var isLoadingSettings = false
@@ -152,8 +150,6 @@ final class AdvisorModel: ObservableObject {
     @Published private(set) var isStartingChatGPTAuth = false
     @Published private(set) var isCompletingChatGPTCallback = false
     @Published private(set) var isRefreshingChatGPTModels = false
-    @Published private(set) var isLoadingInvites = false
-    @Published private(set) var isCreatingInvite = false
     @Published private(set) var isExportingVault = false
 
     private var connectionID = UUID()
@@ -316,7 +312,7 @@ final class AdvisorModel: ObservableObject {
             client.password = session.token
             let result: AdvisorAPI.Verification = try await client.request("api/auth/verify", method: "POST")
             guard result.deploymentMode == "remote_vps" else {
-                throw AdvisorAPI.APIError(errorDescription: String(localized: "该地址没有启用 VPS 模式。"))
+                throw AdvisorAPI.APIError(errorDescription: String(localized: "该地址不是可用的同步服务。"))
             }
             // 换了服务器或换了账号：本机缓存属于上一个身份，先清掉再进入。
             // 旧版用访问密码连接时没有记账号，同一服务器首次登录保留未上传的内容。
@@ -372,8 +368,6 @@ final class AdvisorModel: ObservableObject {
         importPromptTemplates = []
         gitHistory = []
         accountMe = nil
-        invites = []
-        freshInviteCode = nil
         chatgptAuthURL = ""
         newConversation()
         AdvisorStore.erase()
@@ -867,7 +861,7 @@ final class AdvisorModel: ObservableObject {
     func extract() async {
         guard let active, !active.messages.isEmpty, !extracting else { return }
         guard !active.isLocal else {
-            notice = String(localized: "这段对话还没上传到 VPS，上传后再提炼记忆。")
+            notice = String(localized: "这段对话还没同步完成，同步后再提炼记忆。")
             return
         }
         extracting = true
@@ -951,7 +945,7 @@ final class AdvisorModel: ObservableObject {
             outbox.removeLast()
             return false
         }
-        if !online { notice = String(localized: "已存到手机，联网后会自动上传到 VPS。") }
+        if !online { notice = String(localized: "已存到手机，联网后会自动同步。") }
         return true
     }
 
@@ -1029,14 +1023,6 @@ final class AdvisorModel: ObservableObject {
 
     var adminPageURL: URL? {
         try? AdvisorAPI.validateURL(server).appending(path: "admin")
-    }
-
-    var mcpEndpointURLString: String {
-        if let mcp = config?.mcpEndpointUrl, !mcp.isEmpty {
-            return mcp
-        }
-        let cleaned = server.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        return cleaned.isEmpty ? "" : "\(cleaned)/mcp"
     }
 
     private func handleSettingsError(_ err: Error, prefix: String? = nil, silent: Bool = false) {
@@ -1134,53 +1120,6 @@ final class AdvisorModel: ObservableObject {
         }
     }
 
-    func refreshInvites() async {
-        guard connected, online else { return }
-        let id = connectionID
-        isLoadingInvites = true
-        defer { if id == connectionID { isLoadingInvites = false } }
-        do {
-            let list = try await api().listInvites()
-            guard id == connectionID else { return }
-            self.invites = list
-        } catch {
-            guard id == connectionID else { return }
-            handleSettingsError(error, prefix: String(localized: "读取邀请码失败"))
-        }
-    }
-
-    func createInvite(expiresDays: Int, note: String) async {
-        guard connected, online, !isCreatingInvite else { return }
-        let id = connectionID
-        isCreatingInvite = true
-        defer { if id == connectionID { isCreatingInvite = false } }
-        do {
-            let res = try await api().createInvite(expiresDays: expiresDays, note: note)
-            guard id == connectionID else { return }
-            freshInviteCode = res.code
-            UIPasteboard.general.string = res.code
-            notice = String(localized: "邀请码已生成并复制到剪贴板。")
-            await refreshInvites()
-        } catch {
-            guard id == connectionID else { return }
-            handleSettingsError(error, prefix: String(localized: "生成邀请码失败"))
-        }
-    }
-
-    func revokeInvite(_ inviteID: String) async {
-        guard connected, online else { return }
-        let id = connectionID
-        do {
-            try await api().revokeInvite(id: inviteID)
-            guard id == connectionID else { return }
-            notice = String(localized: "已撤销邀请码。")
-            await refreshInvites()
-        } catch {
-            guard id == connectionID else { return }
-            handleSettingsError(error, prefix: String(localized: "撤销邀请码失败"))
-        }
-    }
-
     func changeAccountPassword(old: String, new: String) async -> Bool {
         guard connected, online else {
             error = String(localized: "当前离线，这个操作需要联网。")
@@ -1218,7 +1157,6 @@ final class AdvisorModel: ObservableObject {
             self.password = res.token
             savedAccount = res.account.username
             await refreshAccountMe()
-            await refreshInvites()
             notice = String(localized: "已登录账号 \(res.account.displayName)。")
             return true
         } catch {
@@ -1249,7 +1187,6 @@ final class AdvisorModel: ObservableObject {
             self.password = res.token
             savedAccount = res.account.username
             await refreshAccountMe()
-            await refreshInvites()
             notice = String(localized: "账号已创建，欢迎 \(res.account.displayName)。")
             return true
         } catch {

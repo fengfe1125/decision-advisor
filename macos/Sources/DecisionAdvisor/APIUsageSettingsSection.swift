@@ -12,7 +12,7 @@ struct APIUsageSettingsSection: View {
     @State private var errorText: String?
     @State private var refreshNonce = 0
 
-    private static let unsupportedText = String(localized: "当前服务器尚未提供 API 用量统计，部署 v0.25 及以上的后端后即可查看。")
+    private static let unsupportedText = String(localized: "API 用量统计暂不可用，请稍后再试。")
 
     private var currentData: APIUsageDTO? {
         data?.range == range.rawValue ? data : nil
@@ -26,12 +26,12 @@ struct APIUsageSettingsSection: View {
         VStack(alignment: .leading, spacing: 24) {
             SettingsPageHeader(
                 title: String(localized: "API 用量"),
-                subtitle: String(localized: "顾问每次回复消耗的 Token 与各模型调用情况，数据来自当前连接的服务器")
+                subtitle: String(localized: "顾问每次回复消耗的 Token 与各模型调用情况")
             )
 
             if !state.serverSupportsAPIUsage {
                 SettingsGroup {
-                    CalmEmptyState(icon: "server.rack", title: String(localized: "暂不可用"), subtitle: Self.unsupportedText)
+                    CalmEmptyState(icon: "chart.bar.xaxis", title: String(localized: "暂不可用"), subtitle: Self.unsupportedText)
                         .frame(height: 180)
                 }
             } else {
@@ -128,7 +128,7 @@ struct APIUsageSettingsSection: View {
                     CalmEmptyState(
                         icon: "square.grid.3x3",
                         title: String(localized: "暂不可用"),
-                        subtitle: String(localized: "部署 v0.30 及以上的后端后即可查看每日 Token 热力图。")
+                        subtitle: String(localized: "每日 Token 热力图暂不可用，请稍后再试。")
                     )
                     .frame(height: 140)
                 }

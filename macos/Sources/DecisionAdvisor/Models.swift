@@ -360,36 +360,6 @@ struct AccountMeResponse: Codable, Sendable {
     }
 }
 
-struct InviteDTO: Codable, Identifiable, Hashable, Sendable {
-    let id: String
-    let hint: String
-    let note: String
-    let createdBy: String
-    let createdAt: String
-    let expiresAt: String
-    let usedBy: String?
-    let usedAt: String?
-    let state: String
-
-    enum CodingKeys: String, CodingKey {
-        case id, hint, note, state
-        case createdBy = "created_by"
-        case createdAt = "created_at"
-        case expiresAt = "expires_at"
-        case usedBy = "used_by"
-        case usedAt = "used_at"
-    }
-}
-
-struct InviteListResponse: Codable, Sendable {
-    let items: [InviteDTO]
-}
-
-struct InviteCreateResponse: Codable, Sendable {
-    let code: String
-    let invite: InviteDTO
-}
-
 struct AuthStatusResponse: Codable, Sendable {
     let authRequired: Bool
     let authenticated: Bool

@@ -82,7 +82,7 @@ struct ChatCalendarCard: View {
     @State private var errorText: String?
     @State private var refreshNonce = 0
 
-    private static let unsupportedText = String(localized: "当前服务器尚未提供聊天日历，部署 v0.25 及以上的后端后即可查看。")
+    private static let unsupportedText = String(localized: "聊天日历暂不可用，请稍后再试。")
 
     private static var calendar: Calendar {
         var cal = Calendar(identifier: .gregorian)
@@ -119,7 +119,7 @@ struct ChatCalendarCard: View {
         VStack(alignment: .leading, spacing: 10) {
             header
             if !state.serverSupportsChatCalendar {
-                message(icon: "server.rack", text: Self.unsupportedText)
+                message(icon: "calendar", text: Self.unsupportedText)
             } else if let data, data.month == monthKey {
                 counts(data)
                 CalendarGrid(month: month, calendar: Self.calendar, data: data)
