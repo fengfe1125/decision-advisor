@@ -839,8 +839,8 @@ struct SettingsView: View {
             }
 
             SettingsSectionContainer(
-                title: "备份与服务状态",
-                subtitle: "把记忆库另存一份到本机 iCloud，或查看服务运行情况"
+                title: "备份与网页后台",
+                subtitle: "把记忆库另存一份到本机 iCloud，或在浏览器打开网页后台查看服务状态、管理邀请码和设备"
             ) {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 10) {
@@ -871,10 +871,10 @@ struct SettingsView: View {
                         Button {
                             state.openStatusPage()
                         } label: {
-                            Label("服务状态", systemImage: "waveform.path.ecg")
+                            Label("打开网页后台", systemImage: "waveform.path.ecg")
                         }
                         .buttonStyle(SubtleOutlineButtonStyle())
-                        .help("在浏览器中打开服务状态监控页")
+                        .help("在浏览器中打开网页后台")
                     }
                 }
                 .padding(18)

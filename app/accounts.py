@@ -89,6 +89,16 @@ def init_account_tables() -> None:
             );
             """
         )
+        cols = {r["name"] for r in conn.execute("PRAGMA table_info(accounts)").fetchall()}
+        if "is_admin" not in cols:
+            conn.execute("ALTER TABLE accounts ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0")
+        # Every server keeps at least one admin: promote the oldest account if none is.
+        has_admin = conn.execute("SELECT 1 FROM accounts WHERE is_admin = 1 LIMIT 1").fetchone()
+        if not has_admin:
+            conn.execute(
+                "UPDATE accounts SET is_admin = 1 WHERE username = "
+                "(SELECT username FROM accounts ORDER BY created_at ASC LIMIT 1)"
+            )
 
 
 def hash_password(password: str) -> str:
@@ -154,6 +164,7 @@ def _public_account(row: Any) -> dict[str, Any]:
         "display_name": row["display_name"] or row["username"],
         "created_at": row["created_at"],
         "last_login_at": row["last_login_at"],
+        "is_admin": bool(row["is_admin"]) if "is_admin" in row.keys() else False,
     }
 
 
@@ -298,9 +309,11 @@ def register_account(
                     "revoked": "邀请码已被撤销",
                 }.get(_invite_state(invite_row, now_dt), "邀请码不可用")
                 raise AccountError(reason, status_code=403)
+        is_first = conn.execute("SELECT 1 FROM accounts LIMIT 1").fetchone() is None
+        is_admin = 1 if (is_first or via_password) else 0
         conn.execute(
-            "INSERT INTO accounts (username, display_name, password_hash, created_at) VALUES (?, ?, ?, ?)",
-            (username, display_name.strip()[:40], hash_password(password), now),
+            "INSERT INTO accounts (username, display_name, password_hash, created_at, is_admin) VALUES (?, ?, ?, ?, ?)",
+            (username, display_name.strip()[:40], hash_password(password), now, is_admin),
         )
         if invite_row is not None:
             conn.execute(
@@ -410,3 +423,76 @@ def count_active_sessions() -> int:
             (_iso(_now()),),
         ).fetchone()
     return int(row["n"]) if row else 0
+
+
+# ---------- Admin: accounts & device sessions ----------
+
+
+def _session_id(token_hash: str) -> str:
+    return token_hash[:16]
+
+
+def session_id_for_token(token: str) -> str:
+    return _session_id(_token_hash(token))
+
+
+def list_accounts_with_sessions() -> list[dict[str, Any]]:
+    init_account_tables()
+    now = _now()
+    with get_conn() as conn:
+        accts = conn.execute("SELECT * FROM accounts ORDER BY created_at ASC").fetchall()
+        sessions = conn.execute(
+            "SELECT * FROM account_sessions WHERE expires_at >= ? ORDER BY last_seen_at DESC",
+            (_iso(now),),
+        ).fetchall()
+    by_user: dict[str, list[dict[str, Any]]] = {}
+    for s in sessions:
+        by_user.setdefault(s["username"].lower(), []).append(
+            {
+                "id": _session_id(s["token_hash"]),
+                "device": s["device"] or "未知设备",
+                "created_at": s["created_at"],
+                "last_seen_at": s["last_seen_at"],
+                "expires_at": s["expires_at"],
+            }
+        )
+    out = []
+    for a in accts:
+        item = _public_account(a)
+        item["sessions"] = by_user.get(a["username"].lower(), [])
+        out.append(item)
+    return out
+
+
+def revoke_session(session_id: str) -> bool:
+    if not re.fullmatch(r"[0-9a-f]{16}", session_id or ""):
+        return False
+    init_account_tables()
+    with get_conn() as conn:
+        cur = conn.execute("DELETE FROM account_sessions WHERE substr(token_hash, 1, 16) = ?", (session_id,))
+        return cur.rowcount > 0
+
+
+def revoke_all_sessions(username: str, *, keep_token: str = "") -> int:
+    init_account_tables()
+    with get_conn() as conn:
+        cur = conn.execute(
+            "DELETE FROM account_sessions WHERE username = ? AND token_hash != ?",
+            (username, _token_hash(keep_token) if keep_token else ""),
+        )
+        return cur.rowcount
+
+
+def set_admin(username: str, is_admin: bool) -> dict[str, Any]:
+    init_account_tables()
+    with get_conn() as conn:
+        row = conn.execute("SELECT * FROM accounts WHERE username = ?", (username,)).fetchone()
+        if not row:
+            raise AccountError("账号不存在", status_code=404)
+        if not is_admin:
+            admins = conn.execute("SELECT COUNT(*) AS n FROM accounts WHERE is_admin = 1").fetchone()["n"]
+            if row["is_admin"] and admins <= 1:
+                raise AccountError("至少需要保留一位管理员", status_code=409)
+        conn.execute("UPDATE accounts SET is_admin = ? WHERE username = ?", (1 if is_admin else 0, row["username"]))
+        fresh = conn.execute("SELECT * FROM accounts WHERE username = ?", (row["username"],)).fetchone()
+    return _public_account(fresh)

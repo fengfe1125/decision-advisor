@@ -133,10 +133,10 @@ final class APIClient: Sendable {
         return try await perform("/api/account/login", method: "POST", body: data, timeout: 30)
     }
 
-    func register(username: String, password: String, inviteCode: String, displayName: String) async throws -> AccountSessionResponse {
+    func register(username: String, password: String, inviteCode: String, displayName: String, device: String) async throws -> AccountSessionResponse {
         let data = try JSONSerialization.data(withJSONObject: [
             "username": username, "password": password,
-            "invite_code": inviteCode, "display_name": displayName,
+            "invite_code": inviteCode, "display_name": displayName, "device": device,
         ])
         return try await perform("/api/account/register", method: "POST", body: data, timeout: 30)
     }

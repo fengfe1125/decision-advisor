@@ -48,7 +48,7 @@ _last_sample_at = 0.0
 
 # Paths that only feed the dashboard itself; tracked separately so polling
 # the page does not drown out real traffic.
-_SELF_PATHS = ("/status", "/api/status/")
+_SELF_PATHS = ("/status", "/admin", "/api/status/")
 
 
 def _route_key(path: str) -> str:

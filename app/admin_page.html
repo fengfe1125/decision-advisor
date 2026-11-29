@@ -1,0 +1,773 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>决策顾问 · 后台</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f4f6f4;
+    --surface-1: #fcfcfb;
+    --surface-2: #f1f3f1;
+    --border: #e1e0d9;
+    --grid: #e9e8e2;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted: #85847f;
+    --series-1: #1baf7a;
+    --series-1-soft: rgba(27, 175, 122, 0.14);
+    --good: #0ca30c;
+    --good-ink: #006300;
+    --warning: #fab219;
+    --warning-ink: #8a5a00;
+    --critical: #d03b3b;
+    --accent: #2f9d73;
+    --accent-soft: rgba(47, 157, 115, 0.12);
+    --shadow: 0 1px 2px rgba(20, 40, 30, 0.05), 0 6px 24px rgba(20, 40, 30, 0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #121312;
+      --surface-1: #1a1a19;
+      --surface-2: #222321;
+      --border: #2c2c2a;
+      --grid: #2a2a28;
+      --text-primary: #f0efec;
+      --text-secondary: #c3c2b7;
+      --text-muted: #8d8c85;
+      --series-1: #199e70;
+      --series-1-soft: rgba(25, 158, 112, 0.22);
+      --good-ink: #0ca30c;
+      --warning-ink: #fab219;
+      --accent: #4fc597;
+      --accent-soft: rgba(79, 197, 151, 0.14);
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 22px 24px 48px; }
+  header.top { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; flex-wrap: wrap; }
+  header.top h1 { font-size: 19px; font-weight: 650; margin: 0; letter-spacing: 0.2px; }
+  .sub { color: var(--text-muted); font-size: 12.5px; }
+  .spacer { flex: 1; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 4px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+    background: var(--surface-1); border: 1px solid var(--border);
+  }
+  .badge { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+  .badge.muted { background: var(--surface-2); color: var(--text-muted); }
+  .icon { font-size: 11px; font-weight: 700; width: 16px; height: 16px; border-radius: 50%;
+          display: inline-grid; place-items: center; color: #fff; flex: none; }
+  .icon.ok { background: var(--good); }
+  .icon.warn { background: var(--warning); color: #0b0b0b; }
+  .icon.down { background: var(--critical); }
+  button, .btn {
+    font: inherit; font-size: 12.5px; padding: 6px 12px; border-radius: 8px; cursor: pointer;
+    background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border);
+  }
+  button.primary { background: var(--accent); color: #fff; border-color: transparent; font-weight: 600; }
+  button.danger { color: var(--critical); }
+  button.small { padding: 3px 9px; font-size: 12px; }
+  button:disabled { opacity: 0.55; cursor: default; }
+  input, select {
+    font: inherit; font-size: 13px; padding: 8px 10px; border-radius: 9px;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary);
+  }
+  input:focus, select:focus { outline: 2px solid var(--series-1-soft); border-color: var(--series-1); }
+
+  nav.tabs { display: flex; gap: 4px; margin-bottom: 18px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  nav.tabs a {
+    padding: 8px 14px; font-size: 13.5px; color: var(--text-secondary); text-decoration: none;
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+  }
+  nav.tabs a.active { color: var(--text-primary); font-weight: 600; border-bottom-color: var(--accent); }
+  nav.tabs a:hover { color: var(--text-primary); }
+
+  .card {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px;
+    box-shadow: var(--shadow);
+  }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .tile { padding: 14px 16px; }
+  .tile .label { color: var(--text-secondary); font-size: 12px; }
+  .tile .value { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .tile .value small { font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-left: 2px; }
+  .tile .hint { color: var(--text-muted); font-size: 11.5px; margin-top: 2px; }
+
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+  @media (max-width: 820px) { .grid2 { grid-template-columns: 1fr; } }
+  .panel { padding: 16px 18px 12px; min-width: 0; margin-bottom: 14px; }
+  .grid2 .panel { margin-bottom: 0; }
+  .panel h2 { font-size: 13.5px; font-weight: 620; margin: 0; }
+  .panel .panel-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+  .panel .panel-head .sub { margin-left: auto; }
+  .legend { display: flex; gap: 14px; font-size: 11.5px; color: var(--text-secondary); margin: -2px 0 6px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .chart { position: relative; height: 170px; }
+  .chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .chart .axis text { fill: var(--text-muted); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+  .chart .gridline { stroke: var(--grid); stroke-width: 1; }
+  .chart .baseline { stroke: var(--border); stroke-width: 1; }
+  .chart .empty { fill: var(--text-muted); font-size: 12px; }
+  .tooltip {
+    position: absolute; pointer-events: none; z-index: 5; display: none;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 9px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); white-space: nowrap;
+  }
+  .tooltip .t { color: var(--text-muted); font-size: 11px; }
+  .tooltip .row { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+  .tooltip .sw { width: 8px; height: 8px; border-radius: 2px; }
+  details.data { margin-top: 6px; font-size: 12px; color: var(--text-secondary); }
+  details.data summary { cursor: pointer; color: var(--text-muted); font-size: 11.5px; }
+  details.data .scroll { max-height: 180px; overflow: auto; margin-top: 6px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  th { color: var(--text-muted); font-weight: 550; font-size: 11.5px; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.actions { text-align: right; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  code, .mono { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+
+  .components { display: grid; gap: 2px; }
+  .comp { display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-bottom: 1px solid var(--border); }
+  .comp:last-child { border-bottom: 0; }
+  .comp .name { font-weight: 560; min-width: 78px; }
+  .comp .summary { color: var(--text-secondary); font-size: 12.5px; flex: 1; min-width: 0; }
+  .comp .state { font-size: 12px; font-weight: 600; }
+  .state.ok { color: var(--good-ink); }
+  .state.warn { color: var(--warning-ink); }
+  .state.down { color: var(--critical); }
+
+  .bar-row { display: grid; grid-template-columns: minmax(0, 1fr) 54px; gap: 10px; align-items: center; padding: 5px 0; font-size: 12.5px; }
+  .bar-row .track { height: 6px; background: var(--surface-2); border-radius: 4px; overflow: hidden; margin-top: 4px; }
+  .bar-row .fill { height: 100%; background: var(--series-1); border-radius: 4px; }
+  .bar-row code { color: var(--text-secondary); font-size: 11.5px; }
+
+  .meter { margin-bottom: 12px; }
+  .meter .top { display: flex; justify-content: space-between; font-size: 12.5px; }
+  .meter .top span:last-child { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .meter .track { height: 8px; background: var(--surface-2); border-radius: 5px; overflow: hidden; margin-top: 5px; }
+  .meter .fill { height: 100%; border-radius: 5px; background: var(--series-1); }
+  .meter .fill.warn { background: var(--warning); }
+  .meter .fill.down { background: var(--critical); }
+
+  .form-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .form-row label { font-size: 12px; color: var(--text-secondary); }
+  .fresh-code {
+    display: flex; align-items: center; gap: 14px; padding: 12px 14px; margin-top: 14px;
+    border-radius: 12px; background: var(--accent-soft);
+  }
+  .fresh-code .code { font: 600 20px/1.2 ui-monospace, Menlo, monospace; letter-spacing: 1px; }
+  .fresh-code .note { color: var(--text-secondary); font-size: 12px; }
+
+  .acct { padding: 14px 18px; margin-bottom: 12px; }
+  .acct-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+            background: linear-gradient(135deg, #8fd8b4, #3fae80); color: #fff; font-weight: 650; flex: none; }
+  .acct-head .who { display: flex; flex-direction: column; }
+  .acct-head .who b { font-size: 14px; }
+  .acct-head .who span { color: var(--text-muted); font-size: 12px; }
+  .acct-head .meta { color: var(--text-muted); font-size: 12px; margin-left: auto; text-align: right; }
+  .acct-actions { display: flex; gap: 8px; margin-left: 12px; }
+  .acct table { margin-top: 10px; }
+
+  #login { max-width: 360px; margin: 8vh auto 0; padding: 28px 26px 22px; }
+  #login h2 { margin: 0 0 4px; font-size: 19px; }
+  #login p { margin: 0 0 18px; color: var(--text-secondary); font-size: 13px; }
+  #login label { display: block; font-size: 12px; color: var(--text-secondary); margin: 10px 0 5px; }
+  #login input { width: 100%; padding: 9px 11px; }
+  #login .actions { margin-top: 18px; }
+  #login .actions button { width: 100%; padding: 9px; }
+  .err { color: var(--critical); font-size: 12.5px; min-height: 18px; margin-top: 10px; }
+  .ok-text { color: var(--good-ink); font-size: 12.5px; min-height: 18px; margin-top: 10px; }
+  .hidden { display: none !important; }
+  .muted-empty { color: var(--text-muted); font-size: 12.5px; padding: 10px 2px; }
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+    background: var(--text-primary); color: var(--surface-1); padding: 8px 14px; border-radius: 10px;
+    font-size: 13px; box-shadow: 0 6px 24px rgba(0,0,0,0.18); z-index: 50;
+  }
+  .me-grid { display: grid; grid-template-columns: 120px minmax(0, 320px); gap: 10px 14px; align-items: center; }
+  .me-grid .k { color: var(--text-secondary); font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>决策顾问 · 后台</h1>
+      <div class="sub" id="subline">正在检测…</div>
+    </div>
+    <div class="spacer"></div>
+    <span class="pill" id="overall"><span class="icon">·</span><span>检测中</span></span>
+    <span class="pill hidden" id="who"></span>
+    <button id="logout" class="hidden">退出登录</button>
+  </header>
+
+  <form id="login" class="card hidden" autocomplete="on">
+    <h2>登录后台</h2>
+    <p>使用 App 里的同一个账号和密码登录。</p>
+    <label for="username">账号</label>
+    <input id="username" name="username" autocomplete="username" required>
+    <label for="password">密码</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <div class="actions"><button class="primary" type="submit" id="login-btn">登录</button></div>
+    <div class="err" id="login-err"></div>
+  </form>
+
+  <div id="app" class="hidden">
+    <nav class="tabs" id="tabs">
+      <a href="#status" data-view="status">服务状态</a>
+      <a href="#invites" data-view="invites">邀请码</a>
+      <a href="#accounts" data-view="accounts" data-admin="1">账号与设备</a>
+      <a href="#me" data-view="me">我的账号</a>
+    </nav>
+
+    <!-- 服务状态 -->
+    <main id="view-status" class="view">
+      <section class="tiles">
+        <div class="card tile"><div class="label">运行时长</div><div class="value" id="k-uptime">—</div><div class="hint" id="k-started"></div></div>
+        <div class="card tile"><div class="label">近 1 小时请求</div><div class="value" id="k-req">—</div><div class="hint" id="k-req-total"></div></div>
+        <div class="card tile"><div class="label">错误率（5xx）</div><div class="value" id="k-err">—</div><div class="hint" id="k-err-n"></div></div>
+        <div class="card tile"><div class="label">响应时间 p95</div><div class="value" id="k-p95">—</div><div class="hint" id="k-p50"></div></div>
+        <div class="card tile"><div class="label">进程内存</div><div class="value" id="k-rss">—</div><div class="hint" id="k-cpu"></div></div>
+      </section>
+
+      <section class="grid2">
+        <div class="card panel">
+          <div class="panel-head"><h2>每分钟请求数</h2><span class="sub">近 60 分钟</span></div>
+          <div class="legend"><span><i style="background:var(--series-1)"></i>成功</span><span><i style="background:var(--critical)"></i>服务端错误</span></div>
+          <div class="chart" id="c-req"></div>
+          <details class="data"><summary>查看数据表</summary><div class="scroll" id="t-req"></div></details>
+        </div>
+        <div class="card panel">
+          <div class="panel-head"><h2>响应时间 p95（毫秒）</h2><span class="sub">近 60 分钟 · 流式对话按首字节计</span></div>
+          <div class="chart" id="c-lat"></div>
+          <details class="data"><summary>查看数据表</summary><div class="scroll" id="t-lat"></div></details>
+        </div>
+        <div class="card panel">
+          <div class="panel-head"><h2>进程内存（MB）</h2><span class="sub">每 15 秒采样</span></div>
+          <div class="chart" id="c-mem"></div>
+        </div>
+        <div class="card panel">
+          <div class="panel-head"><h2>进程 CPU（%）</h2><span class="sub">每 15 秒采样</span></div>
+          <div class="chart" id="c-cpu"></div>
+        </div>
+      </section>
+
+      <section class="grid2">
+        <div class="card panel">
+          <div class="panel-head"><h2>组件健康</h2></div>
+          <div class="components" id="components"></div>
+        </div>
+        <div class="card panel">
+          <div class="panel-head"><h2>主机资源</h2><span class="sub" id="host-sub"></span></div>
+          <div id="meters"></div>
+          <div class="panel-head" style="margin-top:14px"><h2>热门接口</h2><span class="sub">自启动以来</span></div>
+          <div id="routes"></div>
+        </div>
+      </section>
+
+      <section class="card panel">
+        <div class="panel-head"><h2>最近的服务端错误</h2><span class="sub">最多 20 条</span></div>
+        <div id="errors"></div>
+      </section>
+    </main>
+
+    <!-- 邀请码 -->
+    <main id="view-invites" class="view hidden">
+      <section class="card panel">
+        <div class="panel-head"><h2>生成邀请码</h2><span class="sub">每个邀请码只能用一次，到期自动失效</span></div>
+        <form class="form-row" id="invite-form">
+          <input id="invite-note" maxlength="40" placeholder="备注（可选），如：家里的 iPad" style="min-width:260px">
+          <label for="invite-days">有效期</label>
+          <select id="invite-days"><option value="1">1 天</option><option value="7" selected>7 天</option><option value="30">30 天</option></select>
+          <button class="primary" type="submit" id="invite-btn">生成邀请码</button>
+        </form>
+        <div class="fresh-code hidden" id="fresh">
+          <span class="icon ok">✓</span>
+          <div style="flex:1">
+            <div class="code" id="fresh-code"></div>
+            <div class="note">完整邀请码只显示这一次，请现在复制发给对方。</div>
+          </div>
+          <button type="button" id="fresh-copy">复制</button>
+          <button type="button" id="fresh-close" title="关闭">✕</button>
+        </div>
+      </section>
+      <section class="card panel">
+        <div class="panel-head"><h2>邀请码列表</h2><span class="sub" id="invite-count"></span></div>
+        <div id="invite-list"></div>
+      </section>
+    </main>
+
+    <!-- 账号与设备 -->
+    <main id="view-accounts" class="view hidden">
+      <div class="sub" style="margin-bottom:10px">管理员可以查看所有账号和已登录设备，把设备踢下线，或调整管理员权限。</div>
+      <div id="account-list"></div>
+    </main>
+
+    <!-- 我的账号 -->
+    <main id="view-me" class="view hidden">
+      <section class="card panel">
+        <div class="panel-head"><h2>账号信息</h2></div>
+        <div class="me-grid" id="me-info"></div>
+      </section>
+      <section class="card panel">
+        <div class="panel-head"><h2>修改密码</h2><span class="sub">修改后其他设备需要重新登录</span></div>
+        <form id="pw-form" class="me-grid" autocomplete="off">
+          <label class="k" for="pw-old">当前密码</label><input id="pw-old" type="password" autocomplete="current-password" required>
+          <label class="k" for="pw-new">新密码</label><input id="pw-new" type="password" autocomplete="new-password" minlength="6" required placeholder="至少 6 位">
+          <label class="k" for="pw-new2">确认新密码</label><input id="pw-new2" type="password" autocomplete="new-password" minlength="6" required>
+          <span></span><div><button class="primary" type="submit" id="pw-btn">修改密码</button></div>
+        </form>
+        <div class="err" id="pw-err"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+(() => {
+  const TOKEN_KEY = "da_admin_token";
+  const REFRESH_MS = 10000;
+  const $ = (id) => document.getElementById(id);
+  let timer = null;
+  let me = null;
+  let mySessionId = null;
+  let currentView = "status";
+
+  // ---------- helpers ----------
+  const fmtInt = (n) => Number(n || 0).toLocaleString("zh-CN");
+  const fmtTime = (t) => new Date(t * 1000).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" });
+  const fmtDate = (iso) => iso ? new Date(iso).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
+  const fmtUptime = (sec) => {
+    const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
+    if (d) return `${d}<small>天</small> ${h}<small>时</small>`;
+    if (h) return `${h}<small>时</small> ${m}<small>分</small>`;
+    return `${m}<small>分</small>`;
+  };
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const STATE_LABEL = { ok: "正常", warn: "需关注", down: "异常" };
+  const STATE_ICON = { ok: "✓", warn: "!", down: "×" };
+
+  function toast(msg) {
+    const el = document.createElement("div");
+    el.className = "toast";
+    el.textContent = msg;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 2600);
+  }
+
+  function setOverall(state, text) {
+    $("overall").innerHTML = `<span class="icon ${state}">${STATE_ICON[state] || "?"}</span><span>${esc(text)}</span>`;
+  }
+
+  class AuthError extends Error {}
+  async function api(path, opts = {}) {
+    const token = localStorage.getItem(TOKEN_KEY);
+    const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
+    if (token) headers["X-Access-Token"] = token;
+    const r = await fetch(path, { ...opts, headers, cache: "no-store" });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401) throw new AuthError(j.detail || "登录已失效，请重新登录");
+    if (!r.ok) throw new Error(j.detail || `请求失败（${r.status}）`);
+    return j;
+  }
+
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); toast("已复制"); }
+    catch { toast("复制失败，请手动选择复制"); }
+  }
+
+  // ---------- charts (single y-axis, thin marks, hover tooltip) ----------
+  function niceMax(v) {
+    if (v <= 0) return 1;
+    const p = Math.pow(10, Math.floor(Math.log10(v)));
+    const n = v / p;
+    return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p;
+  }
+
+  function chart(el, points, opts) {
+    const w = el.clientWidth || 400, h = el.clientHeight || 170;
+    const m = { l: 40, r: 8, t: 8, b: 22 };
+    const iw = w - m.l - m.r, ih = h - m.t - m.b;
+    const series = opts.series;
+    const totals = points.map((p) => series.reduce((s, k) => s + (Number(p[k.key]) || 0), 0));
+    const has = points.some((p) => series.some((k) => p[k.key] != null && p[k.key] > 0));
+    const max = niceMax(Math.max(0, ...totals) * 1.05);
+    const n = points.length;
+    const x = (i) => m.l + (n <= 1 ? iw / 2 : (i * iw) / (n - 1));
+    const y = (v) => m.t + ih - (v / max) * ih;
+    let svg = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(opts.label)}"><g class="axis">`;
+    for (let i = 0; i <= 3; i++) {
+      const v = (max * i) / 3, yy = y(v);
+      svg += `<line class="${i ? "gridline" : "baseline"}" x1="${m.l}" x2="${w - m.r}" y1="${yy}" y2="${yy}"/>`;
+      svg += `<text x="${m.l - 6}" y="${yy + 3.5}" text-anchor="end">${v >= 100 ? Math.round(v) : +v.toFixed(1)}</text>`;
+    }
+    const ticks = n > 1 ? [0, Math.floor((n - 1) / 2), n - 1] : [0];
+    for (const i of ticks) {
+      if (!points[i]) continue;
+      svg += `<text x="${x(i)}" y="${h - 5}" text-anchor="${i === 0 ? "start" : i === n - 1 ? "end" : "middle"}">${fmtTime(points[i].t)}</text>`;
+    }
+    svg += `</g>`;
+    if (!has) {
+      svg += `<text class="empty" x="${m.l + iw / 2}" y="${m.t + ih / 2}" text-anchor="middle">暂无数据</text>`;
+    } else if (opts.type === "bar") {
+      const slot = iw / n, bw = Math.max(1.5, Math.min(10, slot - 2));
+      points.forEach((p, i) => {
+        let base = 0;
+        series.forEach((k) => {
+          const v = Number(p[k.key]) || 0;
+          if (!v) return;
+          const gap = base > 0 ? 2 : 0;
+          const y0 = y(base), y1 = y(base + v);
+          const hh = Math.max(1, y0 - y1 - gap);
+          const cx = m.l + slot * i + slot / 2 - bw / 2;
+          svg += `<rect x="${cx}" y="${y0 - hh - gap}" width="${bw}" height="${hh}" rx="${Math.min(2, bw / 2)}" fill="${k.color}"/>`;
+          base += v;
+        });
+      });
+    } else {
+      const k = series[0];
+      let d = "", started = false, last = null;
+      points.forEach((p, i) => {
+        const v = p[k.key];
+        if (v == null) { started = false; return; }
+        d += `${started ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`;
+        started = true; last = i;
+      });
+      const valid = points.map((p, i) => [p, i]).filter(([p]) => p[k.key] != null);
+      if (valid.length > 1) {
+        const area = `M${x(valid[0][1])},${y(0)}` + valid.map(([p, i]) => `L${x(i).toFixed(1)},${y(p[k.key]).toFixed(1)}`).join("") + `L${x(valid[valid.length - 1][1])},${y(0)}Z`;
+        svg += `<path d="${area}" fill="var(--series-1-soft)" stroke="none"/>`;
+      }
+      svg += `<path d="${d}" fill="none" stroke="${k.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+      if (last != null) svg += `<circle cx="${x(last)}" cy="${y(points[last][k.key])}" r="4" fill="${k.color}" stroke="var(--surface-1)" stroke-width="2"/>`;
+    }
+    svg += `<line class="cursor" x1="0" x2="0" y1="${m.t}" y2="${m.t + ih}" stroke="var(--text-muted)" stroke-dasharray="3 3" style="display:none"/>`;
+    svg += `<rect class="hit" x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent"/></svg>`;
+    el.innerHTML = svg + `<div class="tooltip"></div>`;
+
+    const hit = el.querySelector(".hit"), tip = el.querySelector(".tooltip"), cursor = el.querySelector(".cursor");
+    const svgEl = el.querySelector("svg");
+    hit.addEventListener("mousemove", (evt) => {
+      const rect = svgEl.getBoundingClientRect();
+      const px = ((evt.clientX - rect.left) / rect.width) * w;
+      let i = opts.type === "bar" ? Math.floor(((px - m.l) / iw) * n) : Math.round(((px - m.l) / iw) * (n - 1));
+      i = Math.max(0, Math.min(n - 1, i));
+      const p = points[i];
+      if (!p) return;
+      const cx = opts.type === "bar" ? m.l + (iw / n) * i + iw / n / 2 : x(i);
+      cursor.setAttribute("x1", cx); cursor.setAttribute("x2", cx); cursor.style.display = "";
+      tip.innerHTML = `<div class="t">${fmtTime(p.t)}</div>` + series.map((k) =>
+        `<div class="row"><span class="sw" style="background:${k.color}"></span>${esc(k.name)}：<b>${p[k.key] == null ? "—" : (+p[k.key]).toLocaleString("zh-CN")}</b>${k.unit || ""}</div>`).join("");
+      tip.style.display = "block";
+      const left = (cx / w) * rect.width;
+      tip.style.left = Math.min(rect.width - tip.offsetWidth, Math.max(0, left - tip.offsetWidth / 2)) + "px";
+      tip.style.top = "-6px";
+    });
+    hit.addEventListener("mouseleave", () => { tip.style.display = "none"; cursor.style.display = "none"; });
+  }
+
+  function table(el, points, cols) {
+    const rows = points.filter((p) => cols.some((c) => p[c.key])).slice().reverse();
+    if (!rows.length) { el.innerHTML = `<div class="muted-empty">暂无数据</div>`; return; }
+    el.innerHTML = `<table><thead><tr><th>时间</th>${cols.map((c) => `<th class="num">${esc(c.name)}</th>`).join("")}</tr></thead><tbody>` +
+      rows.map((p) => `<tr><td>${fmtTime(p.t)}</td>${cols.map((c) => `<td class="num">${p[c.key] ?? "—"}</td>`).join("")}</tr>`).join("") + `</tbody></table>`;
+  }
+
+  function meter(label, used, total, unit) {
+    if (!total) return "";
+    const pct = Math.min(100, (used / total) * 100);
+    const cls = pct >= 90 ? "down" : pct >= 75 ? "warn" : "";
+    return `<div class="meter"><div class="top"><span>${esc(label)}</span><span>${(+used).toLocaleString("zh-CN", { maximumFractionDigits: 1 })} / ${(+total).toLocaleString("zh-CN", { maximumFractionDigits: 1 })} ${unit} · ${pct.toFixed(0)}%</span></div><div class="track"><div class="fill ${cls}" style="width:${pct}%"></div></div></div>`;
+  }
+
+  // ---------- 服务状态 ----------
+  let lastStatus = null;
+  function renderStatus(d) {
+    lastStatus = d;
+    setOverall(d.overall, { ok: "全部正常", warn: "部分需关注", down: "存在异常" }[d.overall] || "未知");
+    $("subline").textContent = `v${d.version} · 更新于 ${new Date(d.generated_at * 1000).toLocaleTimeString("zh-CN")} · 每 10 秒自动刷新`;
+    $("k-uptime").innerHTML = fmtUptime(d.uptime_sec);
+    $("k-started").textContent = `启动于 ${new Date(d.started_at * 1000).toLocaleString("zh-CN")}`;
+    $("k-req").textContent = fmtInt(d.hour.requests);
+    $("k-req-total").textContent = `自启动 ${fmtInt(d.totals.requests)} 次`;
+    $("k-err").innerHTML = `${(d.hour.error_rate * 100).toFixed(2)}<small>%</small>`;
+    $("k-err-n").textContent = `近 1 小时 ${fmtInt(d.hour.server_errors)} 次`;
+    $("k-p95").innerHTML = `${fmtInt(Math.round(d.hour.p95_ms))}<small>ms</small>`;
+    $("k-p50").textContent = `中位数 ${fmtInt(Math.round(d.hour.p50_ms))} ms`;
+    $("k-rss").innerHTML = `${fmtInt(Math.round(d.system.rss_mb))}<small>MB</small>`;
+    $("k-cpu").textContent = `CPU ${d.system.cpu_pct}% · 负载 ${d.system.load[0]}`;
+
+    const okPoints = d.series.map((p) => ({ ...p, ok: Math.max(0, p.requests - p.errors) }));
+    chart($("c-req"), okPoints, { type: "bar", label: "每分钟请求数", series: [
+      { key: "ok", name: "成功", color: "var(--series-1)", unit: " 次" },
+      { key: "errors", name: "服务端错误", color: "var(--critical)", unit: " 次" },
+    ] });
+    table($("t-req"), d.series, [{ key: "requests", name: "请求" }, { key: "errors", name: "5xx" }, { key: "client_errors", name: "4xx" }]);
+    chart($("c-lat"), d.series, { type: "line", label: "响应时间 p95", series: [{ key: "p95_ms", name: "p95", color: "var(--series-1)", unit: " ms" }] });
+    table($("t-lat"), d.series, [{ key: "p95_ms", name: "p95 (ms)" }, { key: "avg_ms", name: "平均 (ms)" }]);
+    chart($("c-mem"), d.samples, { type: "line", label: "进程内存", series: [{ key: "rss_mb", name: "内存", color: "var(--series-1)", unit: " MB" }] });
+    chart($("c-cpu"), d.samples, { type: "line", label: "进程 CPU", series: [{ key: "cpu_pct", name: "CPU", color: "var(--series-1)", unit: "%" }] });
+
+    $("components").innerHTML = d.components.map((c) =>
+      `<div class="comp"><span class="icon ${c.state}">${STATE_ICON[c.state]}</span><span class="name">${esc(c.label)}</span><span class="summary">${esc(c.summary)}</span><span class="state ${c.state}">${STATE_LABEL[c.state]}</span></div>`).join("");
+
+    const s = d.system;
+    $("host-sub").textContent = `${s.platform} · ${s.cpu_count} 核 · Python ${s.python}`;
+    $("meters").innerHTML =
+      meter("系统内存", s.sys_mem_used_mb, s.sys_mem_total_mb, "MB") +
+      meter("磁盘", s.disk.used_gb, s.disk.total_gb, "GB") +
+      meter("1 分钟负载", s.load[0], s.cpu_count, "") ||
+      `<div class="muted-empty">当前平台不提供主机资源数据</div>`;
+
+    const maxRoute = Math.max(1, ...d.top_routes.map((r) => r.count));
+    $("routes").innerHTML = d.top_routes.length ? d.top_routes.map((r) =>
+      `<div class="bar-row"><div><code>${esc(r.route)}</code><div class="track"><div class="fill" style="width:${(r.count / maxRoute) * 100}%"></div></div></div><span style="text-align:right">${fmtInt(r.count)}</span></div>`).join("")
+      : `<div class="muted-empty">暂无请求</div>`;
+
+    $("errors").innerHTML = d.recent_errors.length
+      ? `<table><thead><tr><th>时间</th><th>请求</th><th class="num">状态</th><th>详情</th></tr></thead><tbody>` +
+        d.recent_errors.map((e) => `<tr><td>${esc(new Date(e.at).toLocaleString("zh-CN"))}</td><td><code>${esc(e.method)} ${esc(e.path)}</code></td><td class="num">${e.status}</td><td>${esc(e.detail || "—")}</td></tr>`).join("") +
+        `</tbody></table>`
+      : `<div class="muted-empty"><span class="icon ok">✓</span> 近期没有服务端错误</div>`;
+  }
+
+  async function loadStatus() { renderStatus(await api("/api/status/metrics")); }
+
+  // ---------- 邀请码 ----------
+  const INVITE_STATE = { active: ["可用", "ok"], used: ["已使用", ""], expired: ["已过期", "muted"], revoked: ["已撤销", "muted"] };
+  async function loadInvites() {
+    const { items } = await api("/api/account/invites");
+    const active = items.filter((i) => i.state === "active").length;
+    $("invite-count").textContent = `${active} 个可用 · 共 ${items.length} 个`;
+    $("invite-list").innerHTML = items.length
+      ? `<table><thead><tr><th>邀请码</th><th>备注</th><th>状态</th><th>创建</th><th>到期 / 使用</th><th></th></tr></thead><tbody>` +
+        items.map((i) => {
+          const [label, cls] = INVITE_STATE[i.state] || [i.state, "muted"];
+          const when = i.state === "used" ? `@${esc(i.used_by)} · ${fmtDate(i.used_at)}` : fmtDate(i.expires_at);
+          return `<tr><td class="mono">DA-••••-${esc(i.hint)}</td><td>${esc(i.note) || "—"}</td>` +
+            `<td><span class="badge ${cls}">${label}</span></td><td>${esc(i.created_by)} · ${fmtDate(i.created_at)}</td><td>${when}</td>` +
+            `<td class="actions">${i.state === "active" ? `<button class="small danger" data-revoke="${esc(i.id)}">撤销</button>` : ""}</td></tr>`;
+        }).join("") + `</tbody></table>`
+      : `<div class="muted-empty">还没有生成过邀请码</div>`;
+  }
+
+  $("invite-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = $("invite-btn");
+    btn.disabled = true;
+    try {
+      const res = await api("/api/account/invites", {
+        method: "POST",
+        body: JSON.stringify({ note: $("invite-note").value.trim(), expires_days: Number($("invite-days").value) }),
+      });
+      $("fresh-code").textContent = res.code;
+      $("fresh").classList.remove("hidden");
+      $("invite-note").value = "";
+      await loadInvites();
+    } catch (err) { handleError(err); }
+    finally { btn.disabled = false; }
+  });
+  $("fresh-copy").addEventListener("click", () => copyText($("fresh-code").textContent));
+  $("fresh-close").addEventListener("click", () => { $("fresh").classList.add("hidden"); $("fresh-code").textContent = ""; });
+  $("invite-list").addEventListener("click", async (e) => {
+    const id = e.target.dataset.revoke;
+    if (!id || !confirm("撤销后这个邀请码将无法再使用，确定吗？")) return;
+    try { await api(`/api/account/invites/${encodeURIComponent(id)}`, { method: "DELETE" }); toast("已撤销"); await loadInvites(); }
+    catch (err) { handleError(err); }
+  });
+
+  // ---------- 账号与设备 ----------
+  async function loadAccounts() {
+    const { items } = await api("/api/admin/accounts");
+    $("account-list").innerHTML = items.length ? items.map((a) => {
+      const isSelf = me && me.username.toLowerCase() === a.username.toLowerCase();
+      const sessions = a.sessions.length
+        ? `<table><thead><tr><th>设备</th><th>登录于</th><th>最近活动</th><th>到期</th><th></th></tr></thead><tbody>` +
+          a.sessions.map((s) => {
+            const current = s.id === mySessionId;
+            return `<tr><td>${esc(s.device)}${current ? ' <span class="badge">当前浏览器</span>' : ""}</td><td>${fmtDate(s.created_at)}</td><td>${fmtDate(s.last_seen_at)}</td><td>${fmtDate(s.expires_at)}</td>` +
+              `<td class="actions">${current ? "" : `<button class="small danger" data-kick="${esc(s.id)}">下线</button>`}</td></tr>`;
+          }).join("") + `</tbody></table>`
+        : `<div class="muted-empty">没有已登录的设备</div>`;
+      return `<section class="card acct"><div class="acct-head">` +
+        `<div class="avatar">${esc((a.display_name || a.username).slice(0, 1).toUpperCase())}</div>` +
+        `<div class="who"><b>${esc(a.display_name)} ${a.is_admin ? '<span class="badge">管理员</span>' : ""} ${isSelf ? '<span class="badge muted">我</span>' : ""}</b><span>@${esc(a.username)}</span></div>` +
+        `<div class="meta">创建于 ${fmtDate(a.created_at)}<br>最近登录 ${fmtDate(a.last_login_at)}</div>` +
+        `<div class="acct-actions">` +
+          `<button class="small" data-role="${esc(a.username)}" data-admin="${a.is_admin ? 0 : 1}">${a.is_admin ? "取消管理员" : "设为管理员"}</button>` +
+          (a.sessions.length ? `<button class="small danger" data-signout="${esc(a.username)}">全部下线</button>` : "") +
+        `</div></div>${sessions}</section>`;
+    }).join("") : `<div class="muted-empty">还没有账号</div>`;
+  }
+
+  $("account-list").addEventListener("click", async (e) => {
+    const t = e.target;
+    try {
+      if (t.dataset.kick) {
+        if (!confirm("让这台设备退出登录？")) return;
+        await api(`/api/admin/sessions/${encodeURIComponent(t.dataset.kick)}`, { method: "DELETE" });
+        toast("已下线");
+      } else if (t.dataset.signout) {
+        if (!confirm(`让 @${t.dataset.signout} 的所有设备退出登录？（不包括你当前这个浏览器）`)) return;
+        const r = await api(`/api/admin/accounts/${encodeURIComponent(t.dataset.signout)}/signout`, { method: "POST" });
+        toast(`已下线 ${r.revoked} 台设备`);
+      } else if (t.dataset.role) {
+        const makeAdmin = t.dataset.admin === "1";
+        if (!confirm(makeAdmin ? `把 @${t.dataset.role} 设为管理员？` : `取消 @${t.dataset.role} 的管理员权限？`)) return;
+        await api(`/api/admin/accounts/${encodeURIComponent(t.dataset.role)}/role`, { method: "POST", body: JSON.stringify({ is_admin: makeAdmin }) });
+        toast("已更新");
+      } else {
+        return;
+      }
+      await refreshMe();
+      await loadAccounts();
+    } catch (err) { handleError(err); }
+  });
+
+  // ---------- 我的账号 ----------
+  function renderMe() {
+    if (!me) return;
+    $("me-info").innerHTML =
+      `<span class="k">昵称</span><span>${esc(me.display_name)}</span>` +
+      `<span class="k">账号</span><span>@${esc(me.username)}</span>` +
+      `<span class="k">身份</span><span>${me.is_admin ? '<span class="badge">管理员</span>' : '<span class="badge muted">普通成员</span>'}</span>` +
+      `<span class="k">创建于</span><span>${fmtDate(me.created_at)}</span>` +
+      `<span class="k">最近登录</span><span>${fmtDate(me.last_login_at)}</span>`;
+  }
+
+  $("pw-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("pw-err").textContent = "";
+    if ($("pw-new").value !== $("pw-new2").value) { $("pw-err").textContent = "两次输入的新密码不一致"; return; }
+    $("pw-btn").disabled = true;
+    try {
+      await api("/api/account/password", { method: "POST", body: JSON.stringify({ old_password: $("pw-old").value, new_password: $("pw-new").value }) });
+      $("pw-form").reset();
+      toast("密码已修改，其他设备需要重新登录");
+    } catch (err) { if (err instanceof AuthError) handleError(err); else $("pw-err").textContent = err.message; }
+    finally { $("pw-btn").disabled = false; }
+  });
+
+  // ---------- routing / auth ----------
+  function handleError(err) {
+    if (err instanceof AuthError) { localStorage.removeItem(TOKEN_KEY); showLogin(err.message); return; }
+    toast(err.message);
+  }
+
+  async function refreshMe() {
+    const res = await api("/api/account/me");
+    if (!res.account) throw new AuthError("请使用账号密码登录");
+    me = res.account;
+    mySessionId = res.session_id;
+    $("who").innerHTML = `<span>${esc(me.display_name)}</span>${me.is_admin ? '<span class="badge">管理员</span>' : ""}`;
+    document.querySelectorAll('[data-admin="1"]').forEach((el) => {
+      if (el.tagName === "A") el.classList.toggle("hidden", !me.is_admin);
+    });
+    renderMe();
+  }
+
+  function viewFromHash() {
+    const v = (location.hash || "#status").slice(1);
+    if (v === "accounts" && !(me && me.is_admin)) return "status";
+    return ["status", "invites", "accounts", "me"].includes(v) ? v : "status";
+  }
+
+  async function showView(v) {
+    currentView = v;
+    document.querySelectorAll(".view").forEach((el) => el.classList.toggle("hidden", el.id !== `view-${v}`));
+    document.querySelectorAll("#tabs a").forEach((a) => a.classList.toggle("active", a.dataset.view === v));
+    try {
+      if (v === "status") await loadStatus();
+      if (v === "invites") await loadInvites();
+      if (v === "accounts") await loadAccounts();
+      if (v === "me") renderMe();
+    } catch (err) { handleError(err); }
+  }
+
+  function showLogin(message) {
+    clearInterval(timer);
+    me = null;
+    $("app").classList.add("hidden");
+    $("who").classList.add("hidden");
+    $("logout").classList.add("hidden");
+    $("login").classList.remove("hidden");
+    $("login-err").textContent = message || "";
+    ping();
+  }
+
+  async function ping() {
+    try {
+      const j = await (await fetch("/api/status/ping", { cache: "no-store" })).json();
+      setOverall("ok", "在线");
+      $("subline").textContent = `v${j.version} · 已运行 ${Math.floor(j.uptime_sec / 60)} 分钟`;
+    } catch {
+      setOverall("down", "无法连接");
+      $("subline").textContent = "服务暂时不可达";
+    }
+  }
+
+  async function enter() {
+    try { await refreshMe(); }
+    catch (err) { localStorage.removeItem(TOKEN_KEY); showLogin(err instanceof AuthError ? err.message : ""); return; }
+    $("login").classList.add("hidden");
+    $("app").classList.remove("hidden");
+    $("who").classList.remove("hidden");
+    $("logout").classList.remove("hidden");
+    await showView(viewFromHash());
+    clearInterval(timer);
+    timer = setInterval(() => { if (!document.hidden && currentView === "status") loadStatus().catch(handleError); }, REFRESH_MS);
+  }
+
+  $("login").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = $("login-btn");
+    btn.disabled = true;
+    $("login-err").textContent = "";
+    try {
+      const r = await fetch("/api/account/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: $("username").value.trim(), password: $("password").value, device: "网页后台" }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.detail || "登录失败");
+      localStorage.setItem(TOKEN_KEY, j.token);
+      $("password").value = "";
+      await enter();
+    } catch (err) {
+      $("login-err").textContent = err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $("logout").addEventListener("click", async () => {
+    try { await api("/api/account/logout", { method: "POST" }); } catch {}
+    localStorage.removeItem(TOKEN_KEY);
+    showLogin();
+  });
+
+  window.addEventListener("hashchange", () => { if (me) showView(viewFromHash()); });
+  window.addEventListener("resize", () => { if (lastStatus && currentView === "status") renderStatus(lastStatus); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && me && currentView === "status") loadStatus().catch(handleError); });
+
+  if (localStorage.getItem(TOKEN_KEY)) enter(); else showLogin();
+})();
+</script>
+</body>
+</html>

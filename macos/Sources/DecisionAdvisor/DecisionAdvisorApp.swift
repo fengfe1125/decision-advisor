@@ -81,7 +81,7 @@ struct DecisionAdvisorApp: App {
                     appState.openAccountSettings()
                 }
 
-                Button("服务状态…") {
+                Button("网页后台…") {
                     appState.openStatusPage()
                 }
 

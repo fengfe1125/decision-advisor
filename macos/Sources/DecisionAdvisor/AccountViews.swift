@@ -122,8 +122,8 @@ struct SidebarAccountFooter: View {
             .help("设置 (⌘,)")
             .keyboardShortcut(",", modifiers: .command)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 8)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 10)
     }
 }
 
@@ -160,7 +160,7 @@ private struct AccountMenuPopover: View {
             MenuRow(icon: "gearshape", title: "设置", shortcut: "⌘,") {
                 close(); state.selectSection(.settings)
             }
-            MenuRow(icon: "waveform.path.ecg", title: "服务状态", trailingIcon: "arrow.up.right") {
+            MenuRow(icon: "waveform.path.ecg", title: "网页后台", trailingIcon: "arrow.up.right") {
                 close(); state.openStatusPage()
             }
 
@@ -262,6 +262,7 @@ private enum AccountSheetMode: String, CaseIterable, Identifiable {
 
 struct AccountSheetView: View {
     @Environment(AppState.self) private var state
+    @Environment(\.dismiss) private var dismiss
     @State private var mode: AccountSheetMode = .login
     @State private var username = ""
     @State private var password = ""
@@ -362,24 +363,31 @@ struct AccountSheetView: View {
             .disabled(!canSubmit)
             .keyboardShortcut(.defaultAction)
             .padding(.top, 6)
-
-            if state.isSignedIn {
-                Button("取消") { state.showAccountSheet = false }
-                    .buttonStyle(.plain)
-                    .font(.system(size: 12))
-                    .foregroundStyle(Theme.textTertiary)
-                    .padding(.top, 12)
-            }
         }
         .padding(.horizontal, 30)
         .padding(.bottom, 24)
         .frame(width: 380)
+        .overlay(alignment: .topTrailing) {
+            Button {
+                state.accountError = nil
+                state.showAccountSheet = false
+                dismiss()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 12, weight: .semibold))
+            }
+            .buttonStyle(GhostIconButtonStyle(size: 28))
+            .keyboardShortcut(.cancelAction)
+            .help("关闭 (Esc)")
+            .accessibilityLabel("关闭")
+            .padding(.top, 12)
+            .padding(.trailing, 12)
+        }
         .onAppear {
             if username.isEmpty { username = state.accountUsername }
             focused = username.isEmpty ? .username : .password
         }
         .onChange(of: mode) { _, _ in state.accountError = nil }
-        .interactiveDismissDisabled(!state.isSignedIn)
     }
 
     private func field<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {

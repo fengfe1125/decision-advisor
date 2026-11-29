@@ -15,8 +15,6 @@ struct ContentView: View {
                     UnifiedSidebarView()
                         .frame(width: Theme.sidebarWidth)
                         .sidebarPanel()
-                        .padding(.leading, Theme.panelInset)
-                        .padding(.vertical, Theme.panelInset)
                         .transition(.move(edge: .leading).combined(with: .opacity))
                 }
 
@@ -107,7 +105,7 @@ struct SidebarRevealButtons: View {
     }
 }
 
-// MARK: - Floating Glass Sidebar
+// MARK: - Docked Sidebar
 
 private struct UnifiedSidebarView: View {
     @Environment(AppState.self) private var state
@@ -115,8 +113,8 @@ private struct UnifiedSidebarView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // Traffic-light row
-            ZStack {
+            // Traffic-light row (button centered at y = 15pt to align with window traffic lights)
+            ZStack(alignment: .top) {
                 WindowDragHandle()
                 HStack(spacing: 8) {
                     Spacer()
@@ -132,10 +130,10 @@ private struct UnifiedSidebarView: View {
                     .help("隐藏侧边栏 (⌘\\)")
                 }
                 .padding(.leading, Theme.trafficLightClearance)
-                .padding(.trailing, 8)
+                .padding(.trailing, 10)
+                .frame(height: 30)
             }
-            .frame(height: 38)
-            .padding(.bottom, 6)
+            .frame(height: 44)
 
             // New chat field-style button
             Button {

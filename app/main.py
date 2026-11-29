@@ -369,6 +369,7 @@ class AccountRegisterRequest(BaseModel):
     password: str = Field(min_length=1, max_length=200)
     invite_code: str = Field(default="", max_length=200)
     display_name: str = Field(default="", max_length=40)
+    device: str = Field(default="", max_length=80)
 
 
 class AccountLoginRequest(BaseModel):
@@ -410,7 +411,7 @@ def account_register(req: AccountRegisterRequest, request: Request) -> dict[str,
             display_name=req.display_name,
             client_key=_client_key(request),
         )
-        session = accounts.login(req.username, req.password, device="", client_key=_client_key(request))
+        session = accounts.login(req.username, req.password, device=req.device, client_key=_client_key(request))
     except accounts.AccountError as exc:
         raise _account_error(exc) from exc
     return {"ok": True, "account": account, "token": session["token"], "expires_at": session["expires_at"]}
@@ -432,7 +433,12 @@ def account_me(
 ) -> dict[str, Any]:
     token = _extract_token(authorization, x_access_token)
     account = accounts.account_for_token(token)
-    return {"ok": True, "account": account, "legacy_token": account is None}
+    return {
+        "ok": True,
+        "account": account,
+        "legacy_token": account is None,
+        "session_id": accounts.session_id_for_token(token) if account else None,
+    }
 
 
 @app.post("/api/account/logout")
@@ -441,6 +447,59 @@ def account_logout(
     x_access_token: str | None = Header(default=None),
 ) -> dict[str, Any]:
     return {"ok": True, "revoked": accounts.logout(_extract_token(authorization, x_access_token))}
+
+
+def require_admin(
+    authorization: str | None = Header(default=None),
+    x_access_token: str | None = Header(default=None),
+) -> None:
+    """Admin = an account with is_admin, or the legacy server access password."""
+    cfg = load_config()
+    token = _extract_token(authorization, x_access_token)
+    if not _auth_required(cfg):
+        return
+    if cfg.access_token and token and hmac.compare_digest(token, cfg.access_token):
+        return
+    account = accounts.account_for_token(token)
+    if account is None:
+        raise HTTPException(status_code=401, detail="登录已失效，请重新登录")
+    if not account.get("is_admin"):
+        raise HTTPException(status_code=403, detail="需要管理员权限")
+
+
+class AdminRoleRequest(BaseModel):
+    is_admin: bool
+
+
+@app.get("/api/admin/accounts", dependencies=[Depends(require_admin)])
+def admin_list_accounts() -> dict[str, Any]:
+    return {"ok": True, "items": accounts.list_accounts_with_sessions()}
+
+
+@app.delete("/api/admin/sessions/{session_id}", dependencies=[Depends(require_admin)])
+def admin_revoke_session(session_id: str) -> dict[str, Any]:
+    if not accounts.revoke_session(session_id):
+        raise HTTPException(status_code=404, detail="设备会话不存在或已退出")
+    return {"ok": True}
+
+
+@app.post("/api/admin/accounts/{username}/signout", dependencies=[Depends(require_admin)])
+def admin_signout_account(
+    username: str,
+    authorization: str | None = Header(default=None),
+    x_access_token: str | None = Header(default=None),
+) -> dict[str, Any]:
+    keep = _extract_token(authorization, x_access_token)
+    return {"ok": True, "revoked": accounts.revoke_all_sessions(username, keep_token=keep)}
+
+
+@app.post("/api/admin/accounts/{username}/role", dependencies=[Depends(require_admin)])
+def admin_set_role(username: str, req: AdminRoleRequest) -> dict[str, Any]:
+    try:
+        account = accounts.set_admin(username, req.is_admin)
+    except accounts.AccountError as exc:
+        raise _account_error(exc) from exc
+    return {"ok": True, "account": account}
 
 
 def _current_username(authorization: str | None, x_access_token: str | None) -> str:
@@ -1535,15 +1594,25 @@ async def chatgpt_oauth_logout(req: ChatGPTOAuthLogoutRequest | None = None) -> 
 
 # ---------- Service Status Dashboard ----------
 
-STATUS_PAGE_PATH = Path(__file__).resolve().parent / "status_page.html"
+ADMIN_PAGE_PATH = Path(__file__).resolve().parent / "admin_page.html"
 
 
-@app.get("/status", response_class=HTMLResponse, include_in_schema=False)
-def status_page() -> HTMLResponse:
+@app.get("/admin", response_class=HTMLResponse, include_in_schema=False)
+def admin_page() -> HTMLResponse:
     return HTMLResponse(
-        STATUS_PAGE_PATH.read_text(encoding="utf-8"),
-        headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"},
+        ADMIN_PAGE_PATH.read_text(encoding="utf-8"),
+        headers={
+            "Cache-Control": "no-store",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Frame-Options": "DENY",
+            "Referrer-Policy": "no-referrer",
+        },
     )
+
+
+@app.get("/status", include_in_schema=False)
+def status_page_redirect() -> Response:
+    return Response(status_code=307, headers={"Location": "/admin"})
 
 
 @app.get("/api/status/ping")

@@ -306,28 +306,27 @@ struct GlassCapsuleModifier: ViewModifier {
     }
 }
 
-/// 侧边栏面板：更深的底色 + 清晰外缘描边 + 稍重的投影，与右侧白色画布形成明确分界。
+/// 侧边栏面板：紧贴窗口上/下/左边缘（无外边距、无圆角边框），右侧以一条贯通上下的直线分割线与主画布分隔。
 struct SidebarPanelModifier: ViewModifier {
-    var cornerRadius: CGFloat = Theme.panelRadius
-
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         content
             .background {
                 ZStack {
                     VisualEffectBackground(material: .sidebar, blendingMode: .withinWindow)
                     Theme.sidebarDeep
                 }
-                .clipShape(shape)
             }
-            .overlay(shape.strokeBorder(Theme.sidebarEdge, lineWidth: 1))
-            .shadow(color: Color.black.opacity(0.10), radius: 16, x: 2, y: 4)
+            .overlay(alignment: .trailing) {
+                Rectangle()
+                    .fill(Theme.sidebarEdge)
+                    .frame(width: 1)
+            }
     }
 }
 
 extension View {
-    func sidebarPanel(cornerRadius: CGFloat = Theme.panelRadius) -> some View {
-        modifier(SidebarPanelModifier(cornerRadius: cornerRadius))
+    func sidebarPanel() -> some View {
+        modifier(SidebarPanelModifier())
     }
 
     func glassPanel(cornerRadius: CGFloat = Theme.panelRadius, tint: Color = Theme.sidebarBg, shadow: Bool = true) -> some View {

@@ -33,8 +33,8 @@ final class AppState {
         return String(first).uppercased()
     }
 
-    /// 服务状态监控网站地址。
-    var statusPageURL: URL? { URL(string: "\(activeBaseURL)/status") }
+    /// 网页后台（服务状态、邀请码、账号与设备）地址。
+    var statusPageURL: URL? { URL(string: "\(activeBaseURL)/admin") }
 
     private enum PrefKeys {
         static let remoteURL = "da.remote_server_url"
@@ -300,7 +300,8 @@ final class AppState {
                 username: username.trimmingCharacters(in: .whitespacesAndNewlines),
                 password: password,
                 inviteCode: inviteCode.trimmingCharacters(in: .whitespacesAndNewlines),
-                displayName: displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+                displayName: displayName.trimmingCharacters(in: .whitespacesAndNewlines),
+                device: deviceName
             )
             applyAccountSession(res)
             showAccountSheet = false
@@ -485,6 +486,10 @@ final class AppState {
     }
 
     func refreshHealthAndConfig() async {
+        guard !remoteAccessToken.isEmpty else {
+            self.isOnline = false
+            return
+        }
         do {
             async let h = api.fetchHealth()
             async let c = api.fetchConfig()
