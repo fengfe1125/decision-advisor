@@ -7,12 +7,88 @@ struct AdvisorApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
-        WindowGroup {
-            AdvisorRoot(model: model)
-                .tint(AdvisorTheme.accentInk)
-        }
+        // SwiftUI can evaluate the window's content builder during asynchronous rendering.
+        let root = AdvisorRoot(model: model)
+        WindowGroup { @Sendable in root }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await model.sync() } }
+        }
+    }
+}
+
+/// A window-level tap also reaches navigation bars and presented sheets.
+private struct KeyboardDismissGestureHost: UIViewRepresentable {
+    func makeUIView(context: Context) -> GestureView {
+        GestureView()
+    }
+
+    func updateUIView(_ uiView: GestureView, context: Context) {}
+
+    static func dismantleUIView(_ uiView: GestureView, coordinator: ()) {
+        uiView.detachGesture()
+    }
+
+    final class GestureView: UIView, UIGestureRecognizerDelegate {
+        private weak var activeInput: UIView?
+        private weak var inputToDismiss: UIView?
+        private lazy var tap = UITapGestureRecognizer(target: self, action: #selector(dismissKeyboard))
+
+        init() {
+            super.init(frame: .zero)
+            isUserInteractionEnabled = false
+            tap.cancelsTouchesInView = false
+            tap.delegate = self
+
+            let notifications: [Notification.Name] = [
+                UITextField.textDidBeginEditingNotification,
+                UITextView.textDidBeginEditingNotification
+            ]
+            for name in notifications {
+                NotificationCenter.default.addObserver(self, selector: #selector(inputDidBeginEditing), name: name, object: nil)
+            }
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { fatalError() }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            detachGesture()
+            window?.addGestureRecognizer(tap)
+        }
+
+        func detachGesture() {
+            tap.view?.removeGestureRecognizer(tap)
+        }
+
+        @objc private func inputDidBeginEditing(_ notification: Notification) {
+            if let input = notification.object as? UIView, input.window === window {
+                activeInput = input
+            }
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            guard let activeInput, activeInput.isFirstResponder else { return false }
+            var hitView = touch.view
+            while let view = hitView {
+                if view is UITextInput || view is UIControl { return false }
+                hitView = view.superview
+            }
+            // A simultaneous tap action may move focus before this recognizer fires.
+            inputToDismiss = activeInput
+            return true
+        }
+
+        func gestureRecognizer(
+            _ gestureRecognizer: UIGestureRecognizer,
+            shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
+        ) -> Bool { true }
+
+        @objc private func dismissKeyboard() {
+            if let inputToDismiss, inputToDismiss.isFirstResponder {
+                inputToDismiss.resignFirstResponder()
+            }
+            inputToDismiss = nil
         }
     }
 }
@@ -54,6 +130,8 @@ private struct AdvisorRoot: View {
                 AdvisorLogin(model: model)
             }
         }
+        .tint(AdvisorTheme.accentInk)
+        .background { KeyboardDismissGestureHost() }
         .task { await model.sync() }
         .sheet(isPresented: Binding(
             get: { model.memoryFile != nil }, set: { if !$0 { model.memoryFile = nil } }
@@ -316,7 +394,24 @@ private struct MessageRow: View {
                     .buttonStyle(.bordered)
                 }
             }
-        case .sent, .streaming:
+        case .sent:
+            if let failure = message.failure {
+                VStack(alignment: .trailing, spacing: 5) {
+                    Label("回复失败：\(failure)", systemImage: "exclamationmark.circle")
+                        .font(.caption)
+                        .foregroundStyle(AdvisorTheme.coral)
+                        .multilineTextAlignment(.trailing)
+                    if let item = model.outboxItem(for: message) {
+                        HStack(spacing: 8) {
+                            Button("取消重试") { model.discard(item) }
+                            Button("重试回复") { Task { await model.retry(item) } }
+                        }
+                        .font(.caption)
+                        .buttonStyle(.bordered)
+                    }
+                }
+            }
+        case .streaming:
             EmptyView()
         }
     }
@@ -710,68 +805,21 @@ private struct AdvisorChat: View {
     @ObservedObject var model: AdvisorModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var composerFocused = false
-    @State private var isAtBottom = true
-    @State private var lastAutoScrollTime: Date = .distantPast
+    @State private var followsLatest = true
+    @State private var lastLayout: ChatScrollLayout?
+    @State private var pendingScroll = 0
 
-    private var streamActivitySignature: Int {
-        guard let last = model.messages.last else { return 0 }
-        return last.content.count + (last.reasoning?.count ?? 0)
+    private struct ChatScrollLayout: Equatable, Sendable {
+        let contentHeight: CGFloat
+        let viewportHeight: CGFloat
+        let offset: CGFloat
+
+        var isNearBottom: Bool { contentHeight - viewportHeight - offset <= 24 }
     }
 
     var body: some View {
         ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 18) {
-                    if model.messages.isEmpty {
-                        VStack(spacing: 6) {
-                            XiaosiMascot(size: 120)
-                            Text(model.mode.heroTitle)
-                                .font(.title3.weight(.semibold))
-                                .foregroundStyle(AdvisorTheme.ink)
-                                .multilineTextAlignment(.center)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 72)
-                        .transition(.opacity)
-                    }
-
-                    ForEach(model.messages) { message in
-                        MessageRow(model: model, message: message) { content in
-                            model.draft = content
-                            composerFocused = true
-                        }
-                        .id(message.id)
-                    }
-
-                    Color.clear
-                        .frame(height: 12)
-                        .id("latest")
-                        .onAppear { isAtBottom = true }
-                        .onDisappear { isAtBottom = false }
-                }
-                .frame(maxWidth: AdvisorTheme.contentWidth)
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, 16)
-                .padding(.top, 12)
-            }
-            .scrollDismissesKeyboard(.interactively)
-            .softBottomScrollEdge()
-            .onChange(of: model.messages.count) { _, _ in
-                scrollToBottom(proxy, animated: true)
-            }
-            .onChange(of: streamActivitySignature) { _, _ in
-                guard isAtBottom else { return }
-                let now = Date()
-                if now.timeIntervalSince(lastAutoScrollTime) >= 0.12 {
-                    lastAutoScrollTime = now
-                    proxy.scrollTo("latest", anchor: .bottom)
-                }
-            }
-            .onChange(of: model.activeID) { _, _ in
-                isAtBottom = true
-                scrollToBottom(proxy, animated: false)
-            }
-            .safeAreaInset(edge: .top, spacing: 0) {
+            VStack(spacing: 0) {
                 if !model.online {
                     HStack(spacing: 6) {
                         Image(systemName: "wifi.slash")
@@ -783,38 +831,86 @@ private struct AdvisorChat: View {
                     .frame(maxWidth: .infinity)
                     .background(.bar)
                 }
-            }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                VStack(spacing: 6) {
-                    if !isAtBottom && !model.messages.isEmpty {
-                        HStack {
-                            Spacer()
-                            Button {
-                                scrollToBottom(proxy, animated: true)
-                            } label: {
-                                Image(systemName: "arrow.down")
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(AdvisorTheme.ink)
-                                    .frame(width: 34, height: 34)
-                                    .floatingGlassCircle()
-                            }
-                            .buttonStyle(.plain)
-                            .padding(.trailing, 16)
-                            .accessibilityLabel("回到底部")
-                            .transition(.scale(scale: 0.8).combined(with: .opacity))
-                        }
-                    }
 
-                    AdvisorComposer(model: model, isFocused: $composerFocused) { focused in
-                        if focused && !model.messages.isEmpty {
-                            Task {
-                                try? await Task.sleep(for: .milliseconds(220))
-                                scrollToBottom(proxy, animated: true)
+                trackScrollPosition(ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 18) {
+                        if model.messages.isEmpty {
+                            VStack(spacing: 6) {
+                                XiaosiMascot(size: 120)
+                                Text(model.mode.heroTitle)
+                                    .font(.title3.weight(.semibold))
+                                    .foregroundStyle(AdvisorTheme.ink)
+                                    .multilineTextAlignment(.center)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 72)
+                        }
+
+                        ForEach(model.messages) { message in
+                            MessageRow(model: model, message: message) { content in
+                                model.draft = content
+                                composerFocused = true
                             }
                         }
+
+                        Color.clear
+                            .frame(height: 12)
+                            .id("latest")
+                    }
+                    .frame(maxWidth: AdvisorTheme.contentWidth)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 12)
+                    .onGeometryChange(for: ChatScrollLayout?.self) { geometry in
+                        guard let viewport = geometry.bounds(of: .scrollView(axis: .vertical)),
+                              viewport.height > 0 else { return nil }
+                        return ChatScrollLayout(
+                            contentHeight: geometry.size.height,
+                            viewportHeight: viewport.height,
+                            offset: viewport.minY
+                        )
+                    } action: { layout in
+                        guard #unavailable(iOS 18) else { return }
+                        guard let layout else { return }
+                        updateScroll(layout)
+                    }
+                })
+                .scrollDismissesKeyboard(.interactively)
+                .softBottomScrollEdge()
+                .frame(maxHeight: .infinity)
+                .overlay(alignment: .bottomTrailing) {
+                    if !followsLatest && !model.messages.isEmpty {
+                        Button {
+                            requestLatest()
+                        } label: {
+                            Image(systemName: "arrow.down")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(AdvisorTheme.ink)
+                                .frame(width: 34, height: 34)
+                                .floatingGlassCircle()
+                        }
+                        .buttonStyle(.plain)
+                        .padding([.bottom, .trailing], 16)
+                        .accessibilityLabel("回到底部")
                     }
                 }
-                .animation(.snappy(duration: 0.2), value: isAtBottom)
+
+                AdvisorComposer(model: model, isFocused: $composerFocused)
+            }
+            .onChange(of: model.activeID) { oldID, _ in
+                // 新会话取得服务器编号时仍是同一屏对话。
+                guard oldID?.hasPrefix("local-") != true || !model.isReplying else { return }
+                requestLatest()
+            }
+            .onChange(of: model.messages.last(where: { $0.role == "user" })?.id) { _, _ in
+                if model.messages.last(where: { $0.role == "user" })?.state == .pending {
+                    requestLatest()
+                }
+            }
+            .task(id: pendingScroll) {
+                guard #unavailable(iOS 18), pendingScroll > 0 else { return }
+                await Task.yield()
+                if !Task.isCancelled && followsLatest { scrollToBottom(proxy) }
             }
         }
         .background(AdvisorTheme.paper.ignoresSafeArea())
@@ -845,14 +941,107 @@ private struct AdvisorChat: View {
         }
     }
 
-    private func scrollToBottom(_ proxy: ScrollViewProxy, animated: Bool) {
-        if animated {
-            withAnimation(.easeOut(duration: 0.22)) {
-                proxy.scrollTo("latest", anchor: .bottom)
-            }
+    @ViewBuilder
+    private func trackScrollPosition<Content: View>(_ content: Content) -> some View {
+        if #available(iOS 18, *) {
+            content.modifier(AdvisorChatScrollPosition(followsLatest: $followsLatest, scrollRequest: pendingScroll))
         } else {
+            content
+        }
+    }
+
+    private func requestLatest() {
+        followsLatest = true
+        pendingScroll += 1
+    }
+
+    private func updateScroll(_ layout: ChatScrollLayout) {
+        let previous = lastLayout
+        lastLayout = layout
+
+        let resized = previous?.contentHeight != layout.contentHeight
+            || previous?.viewportHeight != layout.viewportHeight
+        // 视口大小不变且滚动位置向历史移动时，暂停追随新回复。
+        if let previous, previous.viewportHeight == layout.viewportHeight,
+           previous.contentHeight <= layout.contentHeight, layout.offset < previous.offset - 2,
+           !layout.isNearBottom {
+            followsLatest = false
+        }
+        if resized && followsLatest {
+            if layout.contentHeight - layout.viewportHeight - layout.offset > 1 {
+                pendingScroll += 1
+            }
+        } else if !resized || layout.contentHeight <= layout.viewportHeight {
+            followsLatest = layout.isNearBottom
+        }
+    }
+
+    private func scrollToBottom(_ proxy: ScrollViewProxy) {
+        var transaction = Transaction(animation: nil)
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
             proxy.scrollTo("latest", anchor: .bottom)
         }
+    }
+}
+
+@available(iOS 18, *)
+private struct AdvisorChatScrollPosition: ViewModifier {
+    @Binding var followsLatest: Bool
+    let scrollRequest: Int
+    @State private var position = ScrollPosition(edge: .bottom)
+    @State private var isUserScrolling = false
+
+    private struct Layout: Equatable {
+        let contentHeight: CGFloat
+        let viewportHeight: CGFloat
+        let distanceFromBottom: CGFloat
+
+        init(_ geometry: ScrollGeometry) {
+            contentHeight = geometry.contentSize.height
+            viewportHeight = geometry.containerSize.height
+            distanceFromBottom = contentHeight - geometry.visibleRect.maxY
+        }
+
+        var isNearBottom: Bool { distanceFromBottom <= 24 }
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .scrollPosition($position)
+            .onScrollGeometryChange(for: Layout.self, of: Layout.init) { previous, layout in
+                if isUserScrolling {
+                    followsLatest = layout.isNearBottom
+                } else if followsLatest && layout.distanceFromBottom > 1,
+                          previous.contentHeight != layout.contentHeight || previous.viewportHeight != layout.viewportHeight {
+                    // A growing reply can change the measured height of the same lazy row.
+                    // Scrolling past the new endpoint lets SwiftUI clamp to its current bottom.
+                    withoutScrollAnimation {
+                        position.scrollTo(y: layout.contentHeight + layout.viewportHeight)
+                    }
+                }
+            }
+            .onScrollPhaseChange { _, phase, context in
+                if phase == .idle && isUserScrolling {
+                    followsLatest = Layout(context.geometry).isNearBottom
+                    if followsLatest { pinToBottom() }
+                }
+                isUserScrolling = phase == .interacting || phase == .decelerating
+            }
+            .onChange(of: scrollRequest) { _, _ in pinToBottom() }
+    }
+
+    private func pinToBottom() {
+        withoutScrollAnimation {
+            followsLatest = true
+            position.scrollTo(edge: .bottom)
+        }
+    }
+
+    private func withoutScrollAnimation(_ update: () -> Void) {
+        var transaction = Transaction(animation: nil)
+        transaction.disablesAnimations = true
+        withTransaction(transaction, update)
     }
 }
 

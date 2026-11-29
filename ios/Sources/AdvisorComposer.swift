@@ -309,7 +309,6 @@ struct AdvisorComposer: View {
                     contextChipsStrip
                 }
 
-                // 顶部：全宽自适应多行输入区（仅在底层背景捕获周边空白点击，绝不拦截 UITextView 内光标与选词手势，且不撑开高度）
                 ComposerTextView(
                     text: $model.draft,
                     isFocused: $isFocused,
@@ -326,9 +325,8 @@ struct AdvisorComposer: View {
                 .background {
                     Color.clear
                         .contentShape(Rectangle())
-                        .onTapGesture {
-                            if !isFocused { isFocused = true }
-                        }
+                        .onTapGesture { isFocused = true }
+                        .allowsHitTesting(!isFocused)
                 }
                 .overlay(alignment: .topTrailing) {
                     if showExpandAffordance {

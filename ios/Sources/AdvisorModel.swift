@@ -150,9 +150,7 @@ final class AdvisorModel: ObservableObject {
     private var connectionID = UUID()
     private let monitor = NWPathMonitor()
     private var cachedMemories: [CachedMemory] = []
-    private var streamErrors: [String: String] = [:]
     private var activeStreamTask: Task<Void, Error>?
-    private var activeStreamMetaReceived = false
 
     private static let pinnedDefaultsKey = "advisor-pinned-conversation-ids"
 
@@ -202,7 +200,7 @@ final class AdvisorModel: ObservableObject {
     var active: StoredConversation? { conversations.first { $0.id == activeID } }
     var messages: [StoredMessage] { active?.messages ?? [] }
     var isReplying: Bool { messages.contains { $0.state == .streaming } }
-    var pendingCount: Int { outbox.filter { $0.failure == nil }.count }
+    var pendingCount: Int { outbox.filter { $0.failure == nil && !isChatAcknowledged($0) }.count }
     var failedItems: [OutboxItem] { outbox.filter { $0.failure != nil } }
 
     var formattedAsOf: String {
@@ -345,7 +343,6 @@ final class AdvisorModel: ObservableObject {
         isHistoryDrawerOpen = false
         stopReplying()
         activeStreamTask = nil
-        streamErrors.removeAll()
         syncing = false
     }
 
@@ -434,8 +431,8 @@ final class AdvisorModel: ObservableObject {
             do {
                 try checkConnection(id)
                 switch item.kind {
-                case .chat(let conversationID, let messageID):
-                    try await deliverChat(item, conversationID: conversationID, messageID: messageID, client: client)
+                case .chat(_, let messageID):
+                    try await deliverChat(item, messageID: messageID, client: client)
                 case .note(let text):
                     let _: AdvisorAPI.SaveResult = try await client.request(
                         "api/inbox", method: "POST", body: ["text": text, "client_id": item.clientID]
@@ -455,7 +452,7 @@ final class AdvisorModel: ObservableObject {
                 throw CancellationError()
             } catch {
                 try checkConnection(id)
-                if Self.isTransient(error) { throw error }
+                if Self.isTransient(error), !isChatAcknowledged(item) { throw error }
                 fail(item, reason: error.localizedDescription)
             }
         }
@@ -470,10 +467,17 @@ final class AdvisorModel: ObservableObject {
         guard let index = outbox.firstIndex(where: { $0.clientID == item.clientID }) else { return }
         outbox[index].failure = reason
         if case .chat(_, let messageID) = item.kind, let (c, m) = locate(messageID) {
-            conversations[c].messages[m].state = .failed
+            if conversations[c].messages[m].state != .sent {
+                conversations[c].messages[m].state = .failed
+            }
             conversations[c].messages[m].failure = reason
         }
         persist()
+    }
+
+    private func isChatAcknowledged(_ item: OutboxItem) -> Bool {
+        guard case .chat(_, let messageID) = item.kind, let (c, m) = locate(messageID) else { return false }
+        return conversations[c].messages[m].state == .sent
     }
 
     private func locate(_ messageID: String) -> (Int, Int)? {
@@ -484,7 +488,7 @@ final class AdvisorModel: ObservableObject {
     }
 
     private func deliverChat(
-        _ item: OutboxItem, conversationID: String, messageID: String, client: AdvisorAPI
+        _ item: OutboxItem, messageID: String, client: AdvisorAPI
     ) async throws {
         guard let (c, m) = locate(messageID) else { return finish(item) }
         let conversation = conversations[c]
@@ -506,9 +510,6 @@ final class AdvisorModel: ObservableObject {
         conversations[c].messages.insert(
             StoredMessage(id: replyID, role: "assistant", content: "", state: .streaming), at: m + 1
         )
-        streamErrors[replyID] = nil
-        activeStreamMetaReceived = false
-
         let bodyData = try JSONSerialization.data(withJSONObject: body)
         let id = connectionID
         let streamTask = Task {
@@ -516,15 +517,15 @@ final class AdvisorModel: ObservableObject {
                 guard let self, self.connectionID == id else { return }
                 switch event.type {
                 case "meta":
-                    self.activeStreamMetaReceived = true
-                    if let id = event.sessionId { self.adopt(serverID: id, forMessage: messageID) }
+                    // 服务端已经保存用户消息，保留队列项以便用同一 clientID 重试回复。
+                    if let serverID = event.sessionId { self.adopt(serverID: serverID, forMessage: messageID) }
+                    self.acknowledgeChat(messageID)
                     self.applyMeta(event, to: replyID)
+                    self.persist()
                 case "reasoning":
                     self.appendReasoning(event.delta ?? "", to: replyID)
                 case "text":
                     self.appendReply(event.delta ?? "", to: replyID)
-                case "error":
-                    self.streamErrors[replyID] = event.detail ?? "模型没有回应。"
                 default:
                     break
                 }
@@ -537,12 +538,12 @@ final class AdvisorModel: ObservableObject {
             try await streamTask.value
         } catch is CancellationError {
             try checkConnection(id)
-            handleCancelledStream(item: item, messageID: messageID, replyID: replyID)
+            handleCancelledStream(item: item, replyID: replyID)
             throw CancellationError()
         } catch {
             try checkConnection(id)
             if streamTask.isCancelled || (error as? URLError)?.code == .cancelled {
-                handleCancelledStream(item: item, messageID: messageID, replyID: replyID)
+                handleCancelledStream(item: item, replyID: replyID)
                 throw CancellationError()
             }
             removeReply(replyID)
@@ -550,25 +551,24 @@ final class AdvisorModel: ObservableObject {
         }
 
         try checkConnection(id)
-        if let streamError = streamErrors.removeValue(forKey: replyID) {
-            removeReply(replyID)
-            throw AdvisorAPI.APIError(errorDescription: streamError, status: 400)
-        }
         if let (rc, rm) = locate(replyID) {
             conversations[rc].messages[rm].state = .sent
             if conversations[rc].messages[rm].content.isEmpty && (conversations[rc].messages[rm].reasoning ?? "").isEmpty {
                 conversations[rc].messages.remove(at: rm)
             }
         }
-        if let (uc, um) = locate(messageID) {
-            conversations[uc].messages[um].state = .sent
-            conversations[uc].messages[um].failure = nil
-            conversations[uc].updatedAt = Self.now()
-        }
+        acknowledgeChat(messageID)
         finish(item)
     }
 
-    private func handleCancelledStream(item: OutboxItem, messageID: String, replyID: String) {
+    private func acknowledgeChat(_ messageID: String) {
+        guard let (c, m) = locate(messageID) else { return }
+        conversations[c].messages[m].state = .sent
+        conversations[c].messages[m].failure = nil
+        conversations[c].updatedAt = Self.now()
+    }
+
+    private func handleCancelledStream(item: OutboxItem, replyID: String) {
         if let (rc, rm) = locate(replyID) {
             let hasContent = !conversations[rc].messages[rm].content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             if hasContent {
@@ -577,12 +577,8 @@ final class AdvisorModel: ObservableObject {
                 conversations[rc].messages.remove(at: rm)
             }
         }
-        if activeStreamMetaReceived {
+        if isChatAcknowledged(item) {
             // 服务器已经收到请求，结束排队避免下次同步重复重发。
-            if let (uc, um) = locate(messageID) {
-                conversations[uc].messages[um].state = .sent
-                conversations[uc].messages[um].failure = nil
-            }
             finish(item)
         } else {
             // 尚未到达服务器前即手动取消，标记失败以便用户决定重试或删除。
@@ -630,7 +626,6 @@ final class AdvisorModel: ObservableObject {
                 outbox[index].kind = .chat(conversationID: serverID, messageID: mid)
             }
         }
-        persist()
     }
 
     private func pullSessions(_ client: AdvisorAPI, id: UUID) async throws {
@@ -662,9 +657,12 @@ final class AdvisorModel: ObservableObject {
 
     private func loadMessages(_ id: String, client: AdvisorAPI) async throws {
         let connection = connectionID
+        guard !hasQueuedChat(in: id),
+              let previousMessages = conversations.first(where: { $0.id == id })?.messages else { return }
         let detail: AdvisorAPI.Session = try await client.request("api/sessions/\(id)")
         guard let index = conversations.firstIndex(where: { $0.id == id }) else { return }
         try checkConnection(connection)
+        guard !hasQueuedChat(in: id), conversations[index].messages == previousMessages else { return }
         let unsent = conversations[index].messages.filter { $0.state != .sent }
         conversations[index].messages = (detail.messages ?? []).map {
             StoredMessage(
@@ -679,6 +677,13 @@ final class AdvisorModel: ObservableObject {
         } + unsent
         conversations[index].loaded = true
         persist()
+    }
+
+    private func hasQueuedChat(in id: String) -> Bool {
+        outbox.contains {
+            if case .chat(let conversationID, _) = $0.kind { return conversationID == id }
+            return false
+        }
     }
 
     private static let iso = ISO8601DateFormatter()
@@ -768,7 +773,9 @@ final class AdvisorModel: ObservableObject {
         guard let index = outbox.firstIndex(where: { $0.clientID == item.clientID }) else { return }
         outbox[index].failure = nil
         if case .chat(_, let messageID) = item.kind, let (c, m) = locate(messageID) {
-            conversations[c].messages[m].state = .pending
+            if conversations[c].messages[m].state != .sent {
+                conversations[c].messages[m].state = .pending
+            }
             conversations[c].messages[m].failure = nil
         }
         persist()
@@ -778,10 +785,14 @@ final class AdvisorModel: ObservableObject {
     func discard(_ item: OutboxItem) {
         outbox.removeAll { $0.clientID == item.clientID }
         if case .chat(_, let messageID) = item.kind, let (c, m) = locate(messageID) {
-            conversations[c].messages.remove(at: m)
-            if conversations[c].isLocal && conversations[c].messages.isEmpty {
-                if activeID == conversations[c].id { newConversation() }
-                conversations.remove(at: c)
+            if conversations[c].messages[m].state == .sent {
+                conversations[c].messages[m].failure = nil
+            } else {
+                conversations[c].messages.remove(at: m)
+                if conversations[c].isLocal && conversations[c].messages.isEmpty {
+                    if activeID == conversations[c].id { newConversation() }
+                    conversations.remove(at: c)
+                }
             }
         }
         persist()

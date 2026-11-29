@@ -179,12 +179,17 @@ struct AdvisorAPI: Sendable {
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         var buffer: [UInt8] = []
         var dataLines: [String] = []
-        func dispatch() async {
+        func dispatch() async throws -> Bool {
             defer { dataLines.removeAll() }
             guard !dataLines.isEmpty,
                   let event = try? decoder.decode(StreamEvent.self, from: Data(dataLines.joined(separator: "\n").utf8))
-            else { return }
+            else { return false }
+            if event.type == "error" {
+                throw APIError(errorDescription: event.detail ?? "模型没有回应。", status: 400)
+            }
+            if event.type == "done" { return true }
             await onEvent(event)
+            return false
         }
         for try await byte in bytes {
             try Task.checkCancellation()
@@ -193,12 +198,14 @@ struct AdvisorAPI: Sendable {
             let line = String(decoding: buffer, as: UTF8.self)
             buffer.removeAll(keepingCapacity: true)
             if line.isEmpty {
-                await dispatch()
+                if try await dispatch() { return }
             } else if line.hasPrefix("data:") {
                 dataLines.append(String(line.dropFirst(5)).trimmingCharacters(in: .whitespaces))
             }
         }
-        await dispatch()
+        try Task.checkCancellation()
+        if try await dispatch() { return }
+        throw APIError(errorDescription: "回复连接中断，请重试。")
     }
 }
 
