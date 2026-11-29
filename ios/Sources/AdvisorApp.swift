@@ -36,17 +36,19 @@ private struct AdvisorRoot: View {
     var body: some View {
         Group {
             if model.connected {
-                TabView(selection: $model.selectedTab) {
-                    NavigationStack { AdvisorChat(model: model) }
-                        .tabItem { Label("对话", systemImage: "bubble.left.and.bubble.right") }
-                        .tag(AdvisorTab.chat)
-                    NavigationStack { AdvisorMemories(model: model) }
-                        .tabItem { Label("记忆", systemImage: "book.closed") }
-                        .tag(AdvisorTab.memories)
-                    NavigationStack { AdvisorSettings(model: model) }
-                        .tabItem { Label("设置", systemImage: "gearshape") }
-                        .badge(model.failedItems.count)
-                        .tag(AdvisorTab.settings)
+                HistoryDrawerContainer(model: model) {
+                    TabView(selection: $model.selectedTab) {
+                        NavigationStack { AdvisorChat(model: model) }
+                            .tabItem { Label("对话", systemImage: "bubble.left.and.bubble.right") }
+                            .tag(AdvisorTab.chat)
+                        NavigationStack { AdvisorMemories(model: model) }
+                            .tabItem { Label("记忆", systemImage: "book.closed") }
+                            .tag(AdvisorTab.memories)
+                        NavigationStack { AdvisorSettings(model: model) }
+                            .tabItem { Label("设置", systemImage: "gearshape") }
+                            .badge(model.failedItems.count)
+                            .tag(AdvisorTab.settings)
+                    }
                 }
             } else {
                 AdvisorLogin(model: model)
@@ -706,8 +708,8 @@ private struct MarkdownMessageView: View {
 
 private struct AdvisorChat: View {
     @ObservedObject var model: AdvisorModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var composerFocused = false
-    @State private var showHistory = false
     @State private var isAtBottom = true
     @State private var lastAutoScrollTime: Date = .distantPast
 
@@ -822,8 +824,16 @@ private struct AdvisorChat: View {
             ToolbarItem(placement: .topBarLeading) {
                 Button("历史会话", systemImage: "clock") {
                     composerFocused = false
-                    showHistory = true
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    let anim: Animation = reduceMotion
+                        ? .easeOut(duration: 0.22)
+                        : .spring(response: 0.34, dampingFraction: 0.90)
+                    withAnimation(anim) {
+                        model.isHistoryDrawerOpen = true
+                    }
                 }
+                .accessibilityLabel("打开历史对话")
+                .accessibilityIdentifier("advisor-history-button")
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button("新对话", systemImage: "square.and.pencil") {
@@ -833,7 +843,6 @@ private struct AdvisorChat: View {
                 .disabled(model.isReplying)
             }
         }
-        .sheet(isPresented: $showHistory) { AdvisorHistory(model: model) }
     }
 
     private func scrollToBottom(_ proxy: ScrollViewProxy, animated: Bool) {
@@ -843,45 +852,6 @@ private struct AdvisorChat: View {
             }
         } else {
             proxy.scrollTo("latest", anchor: .bottom)
-        }
-    }
-}
-
-private struct AdvisorHistory: View {
-    @ObservedObject var model: AdvisorModel
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            List {
-                ForEach(model.conversations) { conversation in
-                    Button {
-                        Task { await model.open(conversation) }
-                        dismiss()
-                    } label: {
-                        HStack {
-                            Text(conversation.title).foregroundStyle(.primary).lineLimit(2)
-                            Spacer()
-                            if conversation.isLocal {
-                                Image(systemName: "icloud.and.arrow.up")
-                                    .foregroundStyle(.secondary)
-                                    .accessibilityLabel("等待上传")
-                            }
-                        }
-                    }
-                    .swipeActions {
-                        Button("删除", role: .destructive) { Task { await model.delete(conversation) } }
-                    }
-                }
-            }
-            .overlay {
-                if model.conversations.isEmpty {
-                    ContentUnavailableView("还没有会话", systemImage: "clock")
-                }
-            }
-            .refreshable { await model.sync() }
-            .navigationTitle("历史会话")
-            .toolbar { Button("关闭") { dismiss() } }
         }
     }
 }

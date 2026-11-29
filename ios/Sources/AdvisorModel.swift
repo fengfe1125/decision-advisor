@@ -99,6 +99,8 @@ final class AdvisorModel: ObservableObject {
     @Published var password = ""
     @Published var connected = false
     @Published var selectedTab: AdvisorTab = .chat
+    @Published var isHistoryDrawerOpen = false
+    @Published private(set) var pinnedConversationIDs: Set<String> = []
     @Published var error: String?
     @Published var notice: String?
     @Published var busy = false
@@ -152,9 +154,14 @@ final class AdvisorModel: ObservableObject {
     private var activeStreamTask: Task<Void, Error>?
     private var activeStreamMetaReceived = false
 
+    private static let pinnedDefaultsKey = "advisor-pinned-conversation-ids"
+
     init() {
         server = savedServer
         password = AdvisorPassword.load(server: savedServer)
+        if let savedPins = UserDefaults.standard.stringArray(forKey: Self.pinnedDefaultsKey) {
+            pinnedConversationIDs = Set(savedPins)
+        }
         let (snapshot, issue) = AdvisorStore.load()
         switch issue {
         case .quarantined(let fileName):
@@ -205,6 +212,36 @@ final class AdvisorModel: ObservableObject {
     var canExtractMemories: Bool {
         guard let active else { return false }
         return !active.messages.isEmpty && !active.isLocal && !busy && !extracting && !isReplying && online
+    }
+
+    var accountInitials: String {
+        let candidate = (accountMe?.account?.displayName ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let fallback = (accountMe?.account?.username ?? savedAccount)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let source = candidate.isEmpty ? fallback : candidate
+        guard !source.isEmpty else { return "" }
+        if let first = source.unicodeScalars.first, first.value > 127 {
+            return String(source.prefix(1))
+        }
+        let parts = source.split { !$0.isLetter && !$0.isNumber }
+        if parts.count >= 2, let a = parts[0].first, let b = parts[1].first {
+            return "\(a)\(b)".uppercased()
+        }
+        return String(source.prefix(2)).uppercased()
+    }
+
+    func isPinned(_ conversationID: String) -> Bool {
+        pinnedConversationIDs.contains(conversationID)
+    }
+
+    func togglePin(_ conversation: StoredConversation) {
+        if pinnedConversationIDs.contains(conversation.id) {
+            pinnedConversationIDs.remove(conversation.id)
+        } else {
+            pinnedConversationIDs.insert(conversation.id)
+        }
+        UserDefaults.standard.set(Array(pinnedConversationIDs), forKey: Self.pinnedDefaultsKey)
     }
 
     func outboxItem(for message: StoredMessage) -> OutboxItem? {
@@ -305,6 +342,7 @@ final class AdvisorModel: ObservableObject {
 
     private func invalidateConnection() {
         connectionID = UUID()
+        isHistoryDrawerOpen = false
         stopReplying()
         activeStreamTask = nil
         streamErrors.removeAll()
@@ -315,6 +353,8 @@ final class AdvisorModel: ObservableObject {
         invalidateConnection()
         memoryFile = nil
         conversations = []
+        pinnedConversationIDs = []
+        UserDefaults.standard.removeObject(forKey: Self.pinnedDefaultsKey)
         outbox = []
         memories = []
         cachedMemories = []
@@ -581,6 +621,10 @@ final class AdvisorModel: ObservableObject {
         conversations[c2].id = serverID
         conversations[c2].loaded = true
         if activeID == old { activeID = serverID }
+        if pinnedConversationIDs.remove(old) != nil {
+            pinnedConversationIDs.insert(serverID)
+            UserDefaults.standard.set(Array(pinnedConversationIDs), forKey: Self.pinnedDefaultsKey)
+        }
         for index in outbox.indices {
             if case .chat(let cid, let mid) = outbox[index].kind, cid == old {
                 outbox[index].kind = .chat(conversationID: serverID, messageID: mid)
@@ -638,6 +682,11 @@ final class AdvisorModel: ObservableObject {
     }
 
     private static let iso = ISO8601DateFormatter()
+    private static let isoFractional: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f
+    }()
     private static let dayFormatter: DateFormatter = {
         let f = DateFormatter()
         f.calendar = Calendar(identifier: .gregorian)
@@ -646,7 +695,10 @@ final class AdvisorModel: ObservableObject {
         return f
     }()
     private static func now() -> String { iso.string(from: Date()) }
-    private static func date(_ text: String) -> Date { iso.date(from: text) ?? .distantPast }
+    static func parseISO8601(_ text: String) -> Date? {
+        iso.date(from: text) ?? isoFractional.date(from: text)
+    }
+    private static func date(_ text: String) -> Date { parseISO8601(text) ?? .distantPast }
 
     // MARK: - 对话
 
@@ -749,8 +801,38 @@ final class AdvisorModel: ObservableObject {
             return false
         }
         conversations.removeAll { $0.id == conversation.id }
+        if pinnedConversationIDs.remove(conversation.id) != nil {
+            UserDefaults.standard.set(Array(pinnedConversationIDs), forKey: Self.pinnedDefaultsKey)
+        }
         if activeID == conversation.id { newConversation() }
         persist()
+    }
+
+    func rename(_ conversation: StoredConversation, to rawTitle: String) async {
+        let trimmed = rawTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed != conversation.title else { return }
+        let title = String(trimmed.prefix(80))
+        if !conversation.isLocal {
+            let id = connectionID
+            await perform {
+                let res: AdvisorAPI.Session = try await api().request(
+                    "api/sessions/\(conversation.id)",
+                    method: "PATCH",
+                    body: ["title": title]
+                )
+                guard id == connectionID,
+                      let index = conversations.firstIndex(where: { $0.id == conversation.id }) else { return }
+                conversations[index].title = res.title
+                if let updatedAt = res.updatedAt, !updatedAt.isEmpty {
+                    conversations[index].updatedAt = updatedAt
+                    conversations.sort { Self.date($0.updatedAt) > Self.date($1.updatedAt) }
+                }
+                persist()
+            }
+        } else if let index = conversations.firstIndex(where: { $0.id == conversation.id }) {
+            conversations[index].title = title
+            persist()
+        }
     }
 
     func changeMode(_ value: ChatMode) {

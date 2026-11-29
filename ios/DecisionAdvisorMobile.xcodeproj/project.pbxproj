@@ -16,12 +16,14 @@
 		869FF912BD0FC59443152B5F /* AdvisorAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = D92225C2C46C011EEA0FB74E /* AdvisorAPI.swift */; };
 		E1391158704BC14227CC82E3 /* AdvisorSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA66DD495EF8B29D66E8AC15 /* AdvisorSettings.swift */; };
 		F0E8D82803DA4FA332C61209 /* AdvisorSettingsModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEE8F443EF52C41C68AC8506 /* AdvisorSettingsModels.swift */; };
+		F5B4DCF27B63CACD2A240B3E /* AdvisorHistoryDrawer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B09BB1C971058DE82F584CD /* AdvisorHistoryDrawer.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		26DBDFF4B5FEE6F583133906 /* AdvisorModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdvisorModel.swift; sourceTree = "<group>"; };
 		4D3FF0ECF35748154CE3DEC1 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		57241539A643A769A3753A8E /* MurmurControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MurmurControls.swift; sourceTree = "<group>"; };
+		8B09BB1C971058DE82F584CD /* AdvisorHistoryDrawer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdvisorHistoryDrawer.swift; sourceTree = "<group>"; };
 		B0DACED03132865420225C68 /* DecisionAdvisorMobile.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = DecisionAdvisorMobile.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B5C3E1EE2EAD1007E0C8FDB0 /* AdvisorStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdvisorStore.swift; sourceTree = "<group>"; };
 		B6E963ED3A223936EFB08CB9 /* AdvisorApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdvisorApp.swift; sourceTree = "<group>"; };
@@ -38,6 +40,7 @@
 				D92225C2C46C011EEA0FB74E /* AdvisorAPI.swift */,
 				B6E963ED3A223936EFB08CB9 /* AdvisorApp.swift */,
 				C4D1133C7E278E792992E12D /* AdvisorComposer.swift */,
+				8B09BB1C971058DE82F584CD /* AdvisorHistoryDrawer.swift */,
 				26DBDFF4B5FEE6F583133906 /* AdvisorModel.swift */,
 				FA66DD495EF8B29D66E8AC15 /* AdvisorSettings.swift */,
 				EEE8F443EF52C41C68AC8506 /* AdvisorSettingsModels.swift */,
@@ -137,6 +140,7 @@
 				869FF912BD0FC59443152B5F /* AdvisorAPI.swift in Sources */,
 				757412D08CB36C58CDC61E79 /* AdvisorApp.swift in Sources */,
 				320D86821AF0F15C4A60A1A4 /* AdvisorComposer.swift in Sources */,
+				F5B4DCF27B63CACD2A240B3E /* AdvisorHistoryDrawer.swift in Sources */,
 				716D9F13CD436218806863E4 /* AdvisorModel.swift in Sources */,
 				E1391158704BC14227CC82E3 /* AdvisorSettings.swift in Sources */,
 				F0E8D82803DA4FA332C61209 /* AdvisorSettingsModels.swift in Sources */,

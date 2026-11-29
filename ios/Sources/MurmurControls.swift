@@ -39,6 +39,16 @@ enum AdvisorTheme {
         light: (0.955, 0.965, 0.959),
         dark: (0.105, 0.125, 0.118)
     )
+    static let drawerSurface = dynamic(
+        light: (0.968, 0.976, 0.972),
+        dark: (0.075, 0.088, 0.083)
+    )
+    static let drawerSelectionFill = dynamic(
+        light: (0.145, 0.455, 0.335),
+        dark: (0.355, 0.785, 0.615),
+        lightAlpha: 0.10,
+        darkAlpha: 0.16
+    )
 
     // Ink & Rules
     static let ink = Color.primary
