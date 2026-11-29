@@ -149,7 +149,7 @@ struct InboxView: View {
 
                         // Bottom Action Bar
                         HStack {
-                            Text("追加保存至 VPS 云端 99-收件箱/inbox.md · 与手机端实时互通")
+                            Text("保存到 99-收件箱 · 与手机端实时同步")
                             .font(.system(size: 11.5))
                             .foregroundStyle(Theme.textTertiary)
 

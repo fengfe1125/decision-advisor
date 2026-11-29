@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>服务状态</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f4f6f4;
+    --surface-1: #fcfcfb;
+    --surface-2: #f1f3f1;
+    --border: #e1e0d9;
+    --grid: #e9e8e2;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted: #85847f;
+    --series-1: #1baf7a;
+    --series-1-soft: rgba(27, 175, 122, 0.14);
+    --good: #0ca30c;
+    --good-ink: #006300;
+    --warning: #fab219;
+    --warning-ink: #8a5a00;
+    --critical: #d03b3b;
+    --accent: #2f9d73;
+    --shadow: 0 1px 2px rgba(20, 40, 30, 0.05), 0 6px 24px rgba(20, 40, 30, 0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #121312;
+      --surface-1: #1a1a19;
+      --surface-2: #222321;
+      --border: #2c2c2a;
+      --grid: #2a2a28;
+      --text-primary: #f0efec;
+      --text-secondary: #c3c2b7;
+      --text-muted: #8d8c85;
+      --series-1: #199e70;
+      --series-1-soft: rgba(25, 158, 112, 0.22);
+      --good-ink: #0ca30c;
+      --warning-ink: #fab219;
+      --accent: #4fc597;
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 28px 24px 48px; }
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; flex-wrap: wrap; }
+  header h1 { font-size: 20px; font-weight: 650; margin: 0; letter-spacing: 0.2px; }
+  .sub { color: var(--text-muted); font-size: 12.5px; }
+  .spacer { flex: 1; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 4px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+    background: var(--surface-1); border: 1px solid var(--border);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); flex: none; }
+  .dot.ok { background: var(--good); }
+  .dot.warn { background: var(--warning); }
+  .dot.down { background: var(--critical); }
+  .icon { font-size: 11px; font-weight: 700; width: 16px; height: 16px; border-radius: 50%;
+          display: inline-grid; place-items: center; color: #fff; flex: none; }
+  .icon.ok { background: var(--good); }
+  .icon.warn { background: var(--warning); color: #0b0b0b; }
+  .icon.down { background: var(--critical); }
+  button, .btn {
+    font: inherit; font-size: 12.5px; padding: 6px 12px; border-radius: 8px; cursor: pointer;
+    background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border);
+  }
+  button.primary { background: var(--accent); color: #fff; border-color: transparent; font-weight: 600; }
+  button:disabled { opacity: 0.6; cursor: default; }
+
+  .card {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px;
+    box-shadow: var(--shadow);
+  }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .tile { padding: 14px 16px; }
+  .tile .label { color: var(--text-secondary); font-size: 12px; }
+  .tile .value { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .tile .value small { font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-left: 2px; }
+  .tile .hint { color: var(--text-muted); font-size: 11.5px; margin-top: 2px; }
+
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+  @media (max-width: 820px) { .grid2 { grid-template-columns: 1fr; } }
+  .panel { padding: 16px 18px 12px; min-width: 0; }
+  .panel h2 { font-size: 13.5px; font-weight: 620; margin: 0; }
+  .panel .panel-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+  .panel .panel-head .sub { margin-left: auto; }
+  .legend { display: flex; gap: 14px; font-size: 11.5px; color: var(--text-secondary); margin: -2px 0 6px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .chart { position: relative; height: 170px; }
+  .chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .chart .axis text { fill: var(--text-muted); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+  .chart .gridline { stroke: var(--grid); stroke-width: 1; }
+  .chart .baseline { stroke: var(--border); stroke-width: 1; }
+  .chart .empty { fill: var(--text-muted); font-size: 12px; }
+  .tooltip {
+    position: absolute; pointer-events: none; z-index: 5; display: none;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 9px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); white-space: nowrap;
+  }
+  .tooltip .t { color: var(--text-muted); font-size: 11px; }
+  .tooltip .row { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+  .tooltip .sw { width: 8px; height: 8px; border-radius: 2px; }
+  details.data { margin-top: 6px; font-size: 12px; color: var(--text-secondary); }
+  details.data summary { cursor: pointer; color: var(--text-muted); font-size: 11.5px; }
+  details.data .scroll { max-height: 180px; overflow: auto; margin-top: 6px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--text-muted); font-weight: 550; font-size: 11.5px; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr:last-child td { border-bottom: 0; }
+
+  .components { display: grid; gap: 2px; }
+  .comp { display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-bottom: 1px solid var(--border); }
+  .comp:last-child { border-bottom: 0; }
+  .comp .name { font-weight: 560; min-width: 78px; }
+  .comp .summary { color: var(--text-secondary); font-size: 12.5px; flex: 1; min-width: 0; }
+  .comp .state { font-size: 12px; font-weight: 600; }
+  .state.ok { color: var(--good-ink); }
+  .state.warn { color: var(--warning-ink); }
+  .state.down { color: var(--critical); }
+
+  .bar-row { display: grid; grid-template-columns: minmax(0, 1fr) 54px; gap: 10px; align-items: center; padding: 5px 0; font-size: 12.5px; }
+  .bar-row .track { height: 6px; background: var(--surface-2); border-radius: 4px; overflow: hidden; margin-top: 4px; }
+  .bar-row .fill { height: 100%; background: var(--series-1); border-radius: 4px; }
+  .bar-row code { font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; color: var(--text-secondary); }
+
+  .meter { margin-bottom: 12px; }
+  .meter .top { display: flex; justify-content: space-between; font-size: 12.5px; }
+  .meter .top span:last-child { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .meter .track { height: 8px; background: var(--surface-2); border-radius: 5px; overflow: hidden; margin-top: 5px; }
+  .meter .fill { height: 100%; border-radius: 5px; background: var(--series-1); }
+  .meter .fill.warn { background: var(--warning); }
+  .meter .fill.down { background: var(--critical); }
+
+  #login { max-width: 360px; margin: 9vh auto 0; padding: 26px 26px 22px; }
+  #login h2 { margin: 0 0 4px; font-size: 18px; }
+  #login p { margin: 0 0 18px; color: var(--text-secondary); font-size: 13px; }
+  #login label { display: block; font-size: 12px; color: var(--text-secondary); margin: 10px 0 5px; }
+  #login input {
+    width: 100%; font: inherit; padding: 9px 11px; border-radius: 9px;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary);
+  }
+  #login input:focus { outline: 2px solid var(--series-1-soft); border-color: var(--series-1); }
+  #login .actions { display: flex; align-items: center; gap: 10px; margin-top: 18px; }
+  #login .actions button.primary { flex: 1; padding: 9px; }
+  .linkish { background: none; border: 0; padding: 0; color: var(--accent); font-size: 12px; cursor: pointer; }
+  .err { color: var(--critical); font-size: 12.5px; min-height: 18px; margin-top: 10px; }
+  .hidden { display: none !important; }
+  .muted-empty { color: var(--text-muted); font-size: 12.5px; padding: 10px 2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>服务状态</h1>
+      <div class="sub" id="subline">正在检测…</div>
+    </div>
+    <div class="spacer"></div>
+    <span class="pill" id="overall"><span class="dot"></span><span>检测中</span></span>
+    <button id="refresh" class="hidden" title="立即刷新">刷新</button>
+    <button id="logout" class="hidden">退出</button>
+  </header>
+
+  <form id="login" class="card hidden" autocomplete="on">
+    <h2>登录查看详细指标</h2>
+    <p>使用 App 中的同一账号登录。</p>
+    <div id="account-fields">
+      <label for="username">账号</label>
+      <input id="username" name="username" autocomplete="username" required>
+      <label for="password">密码</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+    </div>
+    <div id="token-fields" class="hidden">
+      <label for="token">访问密码</label>
+      <input id="token" name="token" type="password" autocomplete="off">
+    </div>
+    <div class="actions">
+      <button class="primary" type="submit" id="login-btn">登录</button>
+      <button class="linkish" type="button" id="toggle-mode">改用访问密码</button>
+    </div>
+    <div class="err" id="login-err"></div>
+  </form>
+
+  <main id="dash" class="hidden">
+    <section class="tiles">
+      <div class="card tile"><div class="label">运行时长</div><div class="value" id="k-uptime">—</div><div class="hint" id="k-started"></div></div>
+      <div class="card tile"><div class="label">近 1 小时请求</div><div class="value" id="k-req">—</div><div class="hint" id="k-req-total"></div></div>
+      <div class="card tile"><div class="label">错误率（5xx）</div><div class="value" id="k-err">—</div><div class="hint" id="k-err-n"></div></div>
+      <div class="card tile"><div class="label">响应时间 p95</div><div class="value" id="k-p95">—</div><div class="hint" id="k-p50"></div></div>
+      <div class="card tile"><div class="label">进程内存</div><div class="value" id="k-rss">—</div><div class="hint" id="k-cpu"></div></div>
+    </section>
+
+    <section class="grid2">
+      <div class="card panel">
+        <div class="panel-head"><h2>每分钟请求数</h2><span class="sub">近 60 分钟</span></div>
+        <div class="legend"><span><i style="background:var(--series-1)"></i>成功</span><span><i style="background:var(--critical)"></i>服务端错误</span></div>
+        <div class="chart" id="c-req"></div>
+        <details class="data"><summary>查看数据表</summary><div class="scroll" id="t-req"></div></details>
+      </div>
+      <div class="card panel">
+        <div class="panel-head"><h2>响应时间 p95（毫秒）</h2><span class="sub">近 60 分钟 · 流式对话按首字节计</span></div>
+        <div class="chart" id="c-lat"></div>
+        <details class="data"><summary>查看数据表</summary><div class="scroll" id="t-lat"></div></details>
+      </div>
+      <div class="card panel">
+        <div class="panel-head"><h2>进程内存（MB）</h2><span class="sub">每 15 秒采样</span></div>
+        <div class="chart" id="c-mem"></div>
+      </div>
+      <div class="card panel">
+        <div class="panel-head"><h2>进程 CPU（%）</h2><span class="sub">每 15 秒采样</span></div>
+        <div class="chart" id="c-cpu"></div>
+      </div>
+    </section>
+
+    <section class="grid2">
+      <div class="card panel">
+        <div class="panel-head"><h2>组件健康</h2></div>
+        <div class="components" id="components"></div>
+      </div>
+      <div class="card panel">
+        <div class="panel-head"><h2>主机资源</h2><span class="sub" id="host-sub"></span></div>
+        <div id="meters"></div>
+        <div class="panel-head" style="margin-top:14px"><h2>热门接口</h2><span class="sub">自启动以来</span></div>
+        <div id="routes"></div>
+      </div>
+    </section>
+
+    <section class="card panel">
+      <div class="panel-head"><h2>最近的服务端错误</h2><span class="sub">最多 20 条</span></div>
+      <div id="errors"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const TOKEN_KEY = "da_status_token";
+  const REFRESH_MS = 10000;
+  const $ = (id) => document.getElementById(id);
+  let timer = null;
+  let useTokenMode = false;
+
+  const fmtInt = (n) => Number(n || 0).toLocaleString("zh-CN");
+  const fmtTime = (t) => {
+    const d = new Date(t * 1000);
+    return d.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" });
+  };
+  const fmtUptime = (sec) => {
+    const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
+    if (d) return `${d}<small>天</small> ${h}<small>时</small>`;
+    if (h) return `${h}<small>时</small> ${m}<small>分</small>`;
+    return `${m}<small>分</small>`;
+  };
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const STATE_LABEL = { ok: "正常", warn: "需关注", down: "异常" };
+  const STATE_ICON = { ok: "✓", warn: "!", down: "×" };
+
+  function setOverall(state, text) {
+    const el = $("overall");
+    el.innerHTML = `<span class="icon ${state}">${STATE_ICON[state] || "?"}</span><span>${esc(text)}</span>`;
+  }
+
+  // ---------- Charts (single y-axis, thin marks, hover tooltip) ----------
+  function niceMax(v) {
+    if (v <= 0) return 1;
+    const p = Math.pow(10, Math.floor(Math.log10(v)));
+    const n = v / p;
+    return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p;
+  }
+
+  function chart(el, points, opts) {
+    const w = el.clientWidth || 400, h = el.clientHeight || 170;
+    const m = { l: 40, r: 8, t: 8, b: 22 };
+    const iw = w - m.l - m.r, ih = h - m.t - m.b;
+    const series = opts.series;
+    const totals = points.map((p) => series.reduce((s, k) => s + (Number(p[k.key]) || 0), 0));
+    const has = points.some((p) => series.some((k) => p[k.key] != null && p[k.key] > 0));
+    const max = niceMax(Math.max(0, ...totals) * 1.05);
+    const n = points.length;
+    const x = (i) => m.l + (n <= 1 ? iw / 2 : (i * iw) / (n - 1));
+    const y = (v) => m.t + ih - (v / max) * ih;
+    let svg = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(opts.label)}">`;
+    svg += `<g class="axis">`;
+    for (let i = 0; i <= 3; i++) {
+      const v = (max * i) / 3, yy = y(v);
+      svg += `<line class="${i ? "gridline" : "baseline"}" x1="${m.l}" x2="${w - m.r}" y1="${yy}" y2="${yy}"/>`;
+      svg += `<text x="${m.l - 6}" y="${yy + 3.5}" text-anchor="end">${v >= 100 ? Math.round(v) : +v.toFixed(1)}</text>`;
+    }
+    const ticks = n > 1 ? [0, Math.floor((n - 1) / 2), n - 1] : [0];
+    for (const i of ticks) {
+      if (!points[i]) continue;
+      svg += `<text x="${x(i)}" y="${h - 5}" text-anchor="${i === 0 ? "start" : i === n - 1 ? "end" : "middle"}">${fmtTime(points[i].t)}</text>`;
+    }
+    svg += `</g>`;
+    if (!has) {
+      svg += `<text class="empty" x="${m.l + iw / 2}" y="${m.t + ih / 2}" text-anchor="middle">暂无数据</text>`;
+    } else if (opts.type === "bar") {
+      const slot = iw / n, bw = Math.max(1.5, Math.min(10, slot - 2));
+      points.forEach((p, i) => {
+        let base = 0;
+        series.forEach((k, si) => {
+          const v = Number(p[k.key]) || 0;
+          if (!v) return;
+          const y0 = y(base), y1 = y(base + v);
+          const hh = Math.max(1, y0 - y1 - (base > 0 ? 2 : 0));
+          const cx = m.l + slot * i + slot / 2 - bw / 2;
+          const r = Math.min(2, bw / 2);
+          svg += `<rect x="${cx}" y="${y0 - hh - (base > 0 ? 2 : 0)}" width="${bw}" height="${hh}" rx="${r}" fill="${k.color}"/>`;
+          base += v;
+        });
+      });
+    } else {
+      const k = series[0];
+      let d = "", area = "", started = false, last = null;
+      points.forEach((p, i) => {
+        const v = p[k.key];
+        if (v == null) { started = false; return; }
+        d += `${started ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`;
+        started = true; last = i;
+      });
+      const valid = points.map((p, i) => [p, i]).filter(([p]) => p[k.key] != null);
+      if (valid.length > 1) {
+        area = `M${x(valid[0][1])},${y(0)}` + valid.map(([p, i]) => `L${x(i).toFixed(1)},${y(p[k.key]).toFixed(1)}`).join("") + `L${x(valid[valid.length - 1][1])},${y(0)}Z`;
+        svg += `<path d="${area}" fill="var(--series-1-soft)" stroke="none"/>`;
+      }
+      svg += `<path d="${d}" fill="none" stroke="${k.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+      if (last != null) svg += `<circle cx="${x(last)}" cy="${y(points[last][k.key])}" r="4" fill="${k.color}" stroke="var(--surface-1)" stroke-width="2"/>`;
+    }
+    svg += `<line class="cursor" x1="0" x2="0" y1="${m.t}" y2="${m.t + ih}" stroke="var(--text-muted)" stroke-dasharray="3 3" style="display:none"/>`;
+    svg += `<rect class="hit" x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent"/></svg>`;
+    el.innerHTML = svg + `<div class="tooltip"></div>`;
+
+    const hit = el.querySelector(".hit"), tip = el.querySelector(".tooltip"), cursor = el.querySelector(".cursor");
+    const svgEl = el.querySelector("svg");
+    const move = (evt) => {
+      const rect = svgEl.getBoundingClientRect();
+      const px = ((evt.clientX - rect.left) / rect.width) * w;
+      let i = opts.type === "bar" ? Math.floor(((px - m.l) / iw) * n) : Math.round(((px - m.l) / iw) * (n - 1));
+      i = Math.max(0, Math.min(n - 1, i));
+      const p = points[i];
+      if (!p) return;
+      const cx = opts.type === "bar" ? m.l + (iw / n) * i + iw / n / 2 : x(i);
+      cursor.setAttribute("x1", cx); cursor.setAttribute("x2", cx); cursor.style.display = "";
+      tip.innerHTML = `<div class="t">${fmtTime(p.t)}</div>` + series.map((k) =>
+        `<div class="row"><span class="sw" style="background:${k.color}"></span>${esc(k.name)}：<b>${p[k.key] == null ? "—" : (+p[k.key]).toLocaleString("zh-CN")}</b>${k.unit || ""}</div>`).join("");
+      tip.style.display = "block";
+      const left = (cx / w) * rect.width;
+      tip.style.left = Math.min(rect.width - tip.offsetWidth, Math.max(0, left - tip.offsetWidth / 2)) + "px";
+      tip.style.top = "-6px";
+    };
+    hit.addEventListener("mousemove", move);
+    hit.addEventListener("mouseleave", () => { tip.style.display = "none"; cursor.style.display = "none"; });
+  }
+
+  function table(el, points, cols) {
+    const rows = points.filter((p) => cols.some((c) => p[c.key])).slice().reverse();
+    if (!rows.length) { el.innerHTML = `<div class="muted-empty">暂无数据</div>`; return; }
+    el.innerHTML = `<table><thead><tr><th>时间</th>${cols.map((c) => `<th class="num">${esc(c.name)}</th>`).join("")}</tr></thead><tbody>` +
+      rows.map((p) => `<tr><td>${fmtTime(p.t)}</td>${cols.map((c) => `<td class="num">${p[c.key] ?? "—"}</td>`).join("")}</tr>`).join("") + `</tbody></table>`;
+  }
+
+  function meter(label, used, total, unit) {
+    if (!total) return "";
+    const pct = Math.min(100, (used / total) * 100);
+    const cls = pct >= 90 ? "down" : pct >= 75 ? "warn" : "";
+    return `<div class="meter"><div class="top"><span>${esc(label)}</span><span>${(+used).toLocaleString("zh-CN", { maximumFractionDigits: 1 })} / ${(+total).toLocaleString("zh-CN", { maximumFractionDigits: 1 })} ${unit} · ${pct.toFixed(0)}%</span></div><div class="track"><div class="fill ${cls}" style="width:${pct}%"></div></div></div>`;
+  }
+
+  // ---------- Data ----------
+  let lastData = null;
+  function render(d) {
+    lastData = d;
+    const overallText = { ok: "全部正常", warn: "部分需关注", down: "存在异常" }[d.overall] || "未知";
+    setOverall(d.overall, overallText);
+    $("subline").textContent = `v${d.version} · 更新于 ${new Date(d.generated_at * 1000).toLocaleTimeString("zh-CN")} · 每 10 秒自动刷新`;
+    $("k-uptime").innerHTML = fmtUptime(d.uptime_sec);
+    $("k-started").textContent = `启动于 ${new Date(d.started_at * 1000).toLocaleString("zh-CN")}`;
+    $("k-req").textContent = fmtInt(d.hour.requests);
+    $("k-req-total").textContent = `自启动 ${fmtInt(d.totals.requests)} 次`;
+    $("k-err").innerHTML = `${(d.hour.error_rate * 100).toFixed(2)}<small>%</small>`;
+    $("k-err-n").textContent = `近 1 小时 ${fmtInt(d.hour.server_errors)} 次`;
+    $("k-p95").innerHTML = `${fmtInt(Math.round(d.hour.p95_ms))}<small>ms</small>`;
+    $("k-p50").textContent = `中位数 ${fmtInt(Math.round(d.hour.p50_ms))} ms`;
+    $("k-rss").innerHTML = `${fmtInt(Math.round(d.system.rss_mb))}<small>MB</small>`;
+    $("k-cpu").textContent = `CPU ${d.system.cpu_pct}% · 负载 ${d.system.load[0]}`;
+
+    const okPoints = d.series.map((p) => ({ ...p, ok: Math.max(0, p.requests - p.errors) }));
+    chart($("c-req"), okPoints, { type: "bar", label: "每分钟请求数", series: [
+      { key: "ok", name: "成功", color: "var(--series-1)", unit: " 次" },
+      { key: "errors", name: "服务端错误", color: "var(--critical)", unit: " 次" },
+    ] });
+    table($("t-req"), d.series, [{ key: "requests", name: "请求" }, { key: "errors", name: "5xx" }, { key: "client_errors", name: "4xx" }]);
+    chart($("c-lat"), d.series, { type: "line", label: "响应时间 p95", series: [{ key: "p95_ms", name: "p95", color: "var(--series-1)", unit: " ms" }] });
+    table($("t-lat"), d.series, [{ key: "p95_ms", name: "p95 (ms)" }, { key: "avg_ms", name: "平均 (ms)" }]);
+    chart($("c-mem"), d.samples, { type: "line", label: "进程内存", series: [{ key: "rss_mb", name: "内存", color: "var(--series-1)", unit: " MB" }] });
+    chart($("c-cpu"), d.samples, { type: "line", label: "进程 CPU", series: [{ key: "cpu_pct", name: "CPU", color: "var(--series-1)", unit: "%" }] });
+
+    $("components").innerHTML = d.components.map((c) =>
+      `<div class="comp"><span class="icon ${c.state}">${STATE_ICON[c.state]}</span><span class="name">${esc(c.label)}</span><span class="summary">${esc(c.summary)}</span><span class="state ${c.state}">${STATE_LABEL[c.state]}</span></div>`).join("");
+
+    const s = d.system;
+    $("host-sub").textContent = `${s.platform} · ${s.cpu_count} 核 · Python ${s.python}`;
+    $("meters").innerHTML =
+      meter("系统内存", s.sys_mem_used_mb, s.sys_mem_total_mb, "MB") +
+      meter("磁盘", s.disk.used_gb, s.disk.total_gb, "GB") +
+      meter("1 分钟负载", s.load[0], s.cpu_count, "") ||
+      `<div class="muted-empty">当前平台不提供主机资源数据</div>`;
+
+    const maxRoute = Math.max(1, ...d.top_routes.map((r) => r.count));
+    $("routes").innerHTML = d.top_routes.length ? d.top_routes.map((r) =>
+      `<div class="bar-row"><div><code>${esc(r.route)}</code><div class="track"><div class="fill" style="width:${(r.count / maxRoute) * 100}%"></div></div></div><span class="num" style="text-align:right">${fmtInt(r.count)}</span></div>`).join("")
+      : `<div class="muted-empty">暂无请求</div>`;
+
+    $("errors").innerHTML = d.recent_errors.length
+      ? `<table><thead><tr><th>时间</th><th>请求</th><th class="num">状态</th><th>详情</th></tr></thead><tbody>` +
+        d.recent_errors.map((e) => `<tr><td>${esc(new Date(e.at).toLocaleString("zh-CN"))}</td><td><code>${esc(e.method)} ${esc(e.path)}</code></td><td class="num">${e.status}</td><td>${esc(e.detail || "—")}</td></tr>`).join("") +
+        `</tbody></table>`
+      : `<div class="muted-empty"><span class="icon ok">✓</span> 近期没有服务端错误</div>`;
+  }
+
+  function showLogin(message) {
+    clearInterval(timer);
+    $("dash").classList.add("hidden");
+    $("refresh").classList.add("hidden");
+    $("logout").classList.add("hidden");
+    $("login").classList.remove("hidden");
+    $("login-err").textContent = message || "";
+  }
+
+  async function ping() {
+    try {
+      const r = await fetch("/api/status/ping", { cache: "no-store" });
+      const j = await r.json();
+      setOverall("ok", "在线");
+      $("subline").textContent = `v${j.version} · 在线 ${Math.floor(j.uptime_sec / 60)} 分钟`;
+    } catch {
+      setOverall("down", "无法连接");
+      $("subline").textContent = "服务暂时不可达";
+    }
+  }
+
+  async function load() {
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (!token) { await ping(); showLogin(); return; }
+    try {
+      const r = await fetch("/api/status/metrics", { headers: { "X-Access-Token": token }, cache: "no-store" });
+      if (r.status === 401) { localStorage.removeItem(TOKEN_KEY); await ping(); showLogin("登录已失效，请重新登录"); return; }
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const d = await r.json();
+      $("login").classList.add("hidden");
+      $("dash").classList.remove("hidden");
+      $("refresh").classList.remove("hidden");
+      $("logout").classList.remove("hidden");
+      render(d);
+    } catch (e) {
+      setOverall("down", "无法连接");
+      $("subline").textContent = `获取指标失败：${e.message}`;
+    }
+  }
+
+  function start() {
+    clearInterval(timer);
+    load();
+    timer = setInterval(() => { if (!document.hidden) load(); }, REFRESH_MS);
+  }
+
+  $("toggle-mode").addEventListener("click", () => {
+    useTokenMode = !useTokenMode;
+    $("account-fields").classList.toggle("hidden", useTokenMode);
+    $("token-fields").classList.toggle("hidden", !useTokenMode);
+    $("username").required = !useTokenMode;
+    $("password").required = !useTokenMode;
+    $("toggle-mode").textContent = useTokenMode ? "改用账号登录" : "改用访问密码";
+  });
+
+  $("login").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = $("login-btn");
+    btn.disabled = true;
+    $("login-err").textContent = "";
+    try {
+      let token = "";
+      if (useTokenMode) {
+        token = $("token").value.trim();
+      } else {
+        const r = await fetch("/api/account/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username: $("username").value.trim(), password: $("password").value, device: "状态页" }),
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.detail || "登录失败");
+        token = j.token;
+      }
+      localStorage.setItem(TOKEN_KEY, token);
+      $("password").value = "";
+      $("token").value = "";
+      start();
+    } catch (err) {
+      $("login-err").textContent = err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $("logout").addEventListener("click", async () => {
+    const token = localStorage.getItem(TOKEN_KEY);
+    localStorage.removeItem(TOKEN_KEY);
+    if (token) fetch("/api/account/logout", { method: "POST", headers: { "X-Access-Token": token } }).catch(() => {});
+    await ping();
+    showLogin();
+  });
+  $("refresh").addEventListener("click", load);
+  window.addEventListener("resize", () => { if (lastData) render(lastData); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+  start();
+})();
+</script>
+</body>
+</html>

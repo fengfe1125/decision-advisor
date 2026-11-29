@@ -52,7 +52,7 @@ struct DecisionAdvisorApp: App {
                     .keyboardShortcut("2", modifiers: .command)
                 Button("速记收件箱") { appState.selectSection(.inbox) }
                     .keyboardShortcut("3", modifiers: .command)
-                Button("模型与设置") { appState.selectSection(.settings) }
+                Button("设置") { appState.selectSection(.settings) }
                     .keyboardShortcut("4", modifiers: .command)
             }
 
@@ -77,12 +77,22 @@ struct DecisionAdvisorApp: App {
 
                 Divider()
 
-                Button("备份云端记忆回本机 iCloud") {
+                Button("账号与同步…") {
+                    appState.openAccountSettings()
+                }
+
+                Button("服务状态…") {
+                    appState.openStatusPage()
+                }
+
+                Divider()
+
+                Button("备份记忆库到本机 iCloud") {
                     Task { await appState.backupRemoteVaultToLocalICloud() }
                 }
                 .disabled(appState.isBackingUpVault || !appState.isOnline)
 
-                Button("在访达中打开本机 iCloud 备份目录") {
+                Button("在访达中打开本机备份目录") {
                     NSWorkspace.shared.open(URL(fileURLWithPath: appState.localICloudVaultPath))
                 }
             }

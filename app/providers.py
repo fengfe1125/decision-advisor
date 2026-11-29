@@ -160,10 +160,27 @@ def _normalize_gemini_endpoint(base_url: str, model: str, *, stream: bool = Fals
     return f"{clean}/v1beta/models/{model}:{action}"
 
 
+def _message_images(m: dict[str, Any]) -> list[dict[str, str]]:
+    raw = m.get("images") or []
+    out = []
+    for img in raw:
+        if isinstance(img, dict) and img.get("data"):
+            out.append({"media_type": str(img.get("media_type") or "image/jpeg"), "data": str(img["data"])})
+    return out
+
+
+def _data_url(img: dict[str, str]) -> str:
+    return f"data:{img['media_type']};base64,{img['data']}"
+
+
+def _image_unsupported_note(count: int) -> str:
+    return f"[用户附带了 {count} 张图片，但当前模型不支持识别图片]"
+
+
 def build_provider_request(
     provider: ProviderPreset,
     system_prompt: str,
-    messages: list[dict[str, str]],
+    messages: list[dict[str, Any]],
     *,
     temperature: float | None = None,
     max_tokens: int = 4096,
@@ -196,12 +213,12 @@ def build_provider_request(
                 )
             else:
                 clean_role = role if role in {"user", "developer", "system"} else "user"
-                input_items.append(
-                    {
-                        "role": clean_role,
-                        "content": [{"type": "input_text", "text": text}],
-                    }
-                )
+                parts: list[dict[str, Any]] = []
+                if text or not _message_images(m):
+                    parts.append({"type": "input_text", "text": text})
+                if clean_role == "user":
+                    parts.extend({"type": "input_image", "image_url": _data_url(img)} for img in _message_images(m))
+                input_items.append({"role": clean_role, "content": parts})
         # OpenAI Sign in with ChatGPT plan usage requires Responses API with store=False and stream=True.
         body: dict[str, Any] = {
             "model": provider.model,
@@ -234,7 +251,19 @@ def build_provider_request(
             role = m.get("role", "user")
             if role not in {"user", "assistant", "system"}:
                 role = "user"
-            payload_messages.append({"role": role, "content": m.get("content", "")})
+            images = _message_images(m) if role == "user" else []
+            text = str(m.get("content", ""))
+            if images and provider.kind == "deepseek":
+                note = _image_unsupported_note(len(images))
+                payload_messages.append({"role": role, "content": f"{text}\n\n{note}".strip()})
+            elif images:
+                parts: list[dict[str, Any]] = []
+                if text:
+                    parts.append({"type": "text", "text": text})
+                parts.extend({"type": "image_url", "image_url": {"url": _data_url(img)}} for img in images)
+                payload_messages.append({"role": role, "content": parts})
+            else:
+                payload_messages.append({"role": role, "content": text})
         body: dict[str, Any] = {
             "model": provider.model,
             "messages": payload_messages,
@@ -291,7 +320,17 @@ def build_provider_request(
         claude_messages = []
         for m in messages:
             role = "assistant" if m.get("role") == "assistant" else "user"
-            claude_messages.append({"role": role, "content": m.get("content", "")})
+            images = _message_images(m) if role == "user" else []
+            if images:
+                blocks: list[dict[str, Any]] = [
+                    {"type": "image", "source": {"type": "base64", "media_type": img["media_type"], "data": img["data"]}}
+                    for img in images
+                ]
+                if m.get("content"):
+                    blocks.append({"type": "text", "text": str(m["content"])})
+                claude_messages.append({"role": role, "content": blocks})
+            else:
+                claude_messages.append({"role": role, "content": m.get("content", "")})
         body = {
             "model": provider.model,
             "max_tokens": effective_max,
@@ -329,7 +368,13 @@ def build_provider_request(
         contents = []
         for m in messages:
             role = "model" if m.get("role") == "assistant" else "user"
-            contents.append({"role": role, "parts": [{"text": m.get("content", "")}]})
+            images = _message_images(m) if role == "user" else []
+            parts: list[dict[str, Any]] = [
+                {"inline_data": {"mime_type": img["media_type"], "data": img["data"]}} for img in images
+            ]
+            if m.get("content") or not parts:
+                parts.append({"text": m.get("content", "")})
+            contents.append({"role": role, "parts": parts})
         generation_config: dict[str, Any] = {
             "maxOutputTokens": effective_max,
         }
@@ -486,7 +531,7 @@ def _format_chatgpt_http_error(status_code: int, raw_detail: str, provider_name:
 async def _iter_chatgpt_oauth_responses_stream(
     provider: ProviderPreset,
     system_prompt: str,
-    messages: list[dict[str, str]],
+    messages: list[dict[str, Any]],
     *,
     temperature: float | None = None,
     max_tokens: int = 4096,
@@ -602,7 +647,7 @@ async def _iter_chatgpt_oauth_responses_stream(
 async def call_llm(
     provider: ProviderPreset,
     system_prompt: str,
-    messages: list[dict[str, str]],
+    messages: list[dict[str, Any]],
     *,
     temperature: float | None = None,
     max_tokens: int = 4096,
@@ -671,7 +716,7 @@ async def call_llm(
 async def stream_llm(
     provider: ProviderPreset,
     system_prompt: str,
-    messages: list[dict[str, str]],
+    messages: list[dict[str, Any]],
     *,
     temperature: float | None = None,
     max_tokens: int = 4096,

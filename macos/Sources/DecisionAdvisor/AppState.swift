@@ -12,16 +12,36 @@ final class AppState {
     var isOnline: Bool = false
     var statusBanner: String? = nil
 
-    // Remote Server Connection
+    // Connection (server address is fixed; only overridable via `defaults write`)
     var remoteServerURL: String
     var remoteAccessToken: String
-    var isTestingRemoteConnection: Bool = false
     var isBackingUpVault: Bool = false
+
+    // Account
+    var accountUsername: String
+    var accountDisplayName: String
+    var showAccountSheet: Bool = false
+    var isSigningIn: Bool = false
+    var accountError: String? = nil
+
+    var isSignedIn: Bool { !accountUsername.isEmpty && !remoteAccessToken.isEmpty }
+
+    /// 头像上显示的首字（中文取首字，英文取首字母大写）。
+    var accountInitial: String {
+        let name = accountDisplayName.isEmpty ? accountUsername : accountDisplayName
+        guard let first = name.trimmingCharacters(in: .whitespaces).first else { return "?" }
+        return String(first).uppercased()
+    }
+
+    /// 服务状态监控网站地址。
+    var statusPageURL: URL? { URL(string: "\(activeBaseURL)/status") }
 
     private enum PrefKeys {
         static let remoteURL = "da.remote_server_url"
         static let remoteToken = "da.remote_access_token"
         static let reasoningEffort = "da.reasoning_effort"
+        static let accountUsername = "da.account_username"
+        static let accountDisplayName = "da.account_display_name"
     }
 
     init() {
@@ -38,6 +58,9 @@ final class AppState {
                 defaults.set(seeded, forKey: PrefKeys.remoteToken)
             }
         }
+
+        self.accountUsername = defaults.string(forKey: PrefKeys.accountUsername) ?? ""
+        self.accountDisplayName = defaults.string(forKey: PrefKeys.accountDisplayName) ?? ""
 
         if let savedEffort = defaults.string(forKey: PrefKeys.reasoningEffort),
            let parsed = ReasoningEffort(rawValue: savedEffort) {
@@ -74,7 +97,26 @@ final class AppState {
     var useAsOfDate: Bool = false
     var asOfDate: Date = Date()
     var chatInput: String = ""
+    var pendingImages: [ChatImageAttachment] = []
     var isStreaming: Bool = false
+
+    static let maxPendingImages = 6
+
+    func addPendingImages(_ images: [ChatImageAttachment]) {
+        let room = Self.maxPendingImages - pendingImages.count
+        guard room > 0 else {
+            showBanner("每条消息最多附带 \(Self.maxPendingImages) 张图片")
+            return
+        }
+        pendingImages.append(contentsOf: images.prefix(room))
+        if images.count > room {
+            showBanner("每条消息最多附带 \(Self.maxPendingImages) 张图片")
+        }
+    }
+
+    func removePendingImage(_ id: String) {
+        pendingImages.removeAll { $0.id == id }
+    }
 
     func setReasoningEffort(_ effort: ReasoningEffort) {
         reasoningEffort = effort
@@ -82,18 +124,31 @@ final class AppState {
     }
 
     func switchChatGPTModel(_ slug: String) async {
-        guard let cfg = config,
-              let idx = cfg.providers.firstIndex(where: { $0.kind == "chatgpt_oauth" }) else { return }
-        var updatedProviders = cfg.providers
+        guard let previousConfig = config,
+              let idx = previousConfig.providers.firstIndex(where: { $0.kind == "chatgpt_oauth" }) else { return }
+        let previousSelectedProviderId = selectedProviderId
+        var updatedProviders = previousConfig.providers
         updatedProviders[idx].model = slug
         let targetId = updatedProviders[idx].id
+
+        // Optimistic update so the collapsed picker reflects the chosen model immediately
+        var optimisticConfig = previousConfig
+        optimisticConfig.providers = updatedProviders
+        optimisticConfig.activeProviderId = targetId
+        config = optimisticConfig
         selectedProviderId = targetId
-        await saveSettings(
+
+        let ok = await saveSettings(
             providers: updatedProviders,
             activeProviderId: targetId,
-            embedding: cfg.embedding,
-            publicBaseUrl: cfg.publicBaseUrl
+            embedding: previousConfig.embedding,
+            publicBaseUrl: previousConfig.publicBaseUrl,
+            silentSuccess: true
         )
+        if !ok {
+            config = previousConfig
+            selectedProviderId = previousSelectedProviderId
+        }
     }
 
     // Semi-Auto Proposals
@@ -165,9 +220,193 @@ final class AppState {
         }
     }
 
-    func openBackendSettings() {
-        settingsPreferredTab = "backend"
+    func openAccountSettings() {
+        settingsPreferredTab = "account"
         selectSection(.settings)
+    }
+
+    func openStatusPage() {
+        guard let url = statusPageURL else { return }
+        NSWorkspace.shared.open(url)
+    }
+
+    // MARK: - Account
+
+    private func applyAccountSession(_ res: AccountSessionResponse) {
+        remoteAccessToken = res.token
+        accountUsername = res.account.username
+        accountDisplayName = res.account.displayName
+        let defaults = UserDefaults.standard
+        defaults.set(res.token, forKey: PrefKeys.remoteToken)
+        defaults.set(res.account.username, forKey: PrefKeys.accountUsername)
+        defaults.set(res.account.displayName, forKey: PrefKeys.accountDisplayName)
+    }
+
+    private func clearAccountSession() {
+        remoteAccessToken = ""
+        accountUsername = ""
+        accountDisplayName = ""
+        let defaults = UserDefaults.standard
+        defaults.removeObject(forKey: PrefKeys.remoteToken)
+        defaults.removeObject(forKey: PrefKeys.accountUsername)
+        defaults.removeObject(forKey: PrefKeys.accountDisplayName)
+        currentSessionId = nil
+        messages = []
+        sessions = []
+        memories = []
+        health = nil
+        config = nil
+        selectedMemoryPath = nil
+        currentMemoryDetail = nil
+        isEditingMemory = false
+        isOnline = false
+    }
+
+    private var deviceName: String {
+        Host.current().localizedName ?? "Mac"
+    }
+
+    func signIn(username: String, password: String) async {
+        guard !isSigningIn else { return }
+        isSigningIn = true
+        accountError = nil
+        defer { isSigningIn = false }
+        let client = APIClient(baseURL: activeBaseURL, accessToken: "")
+        do {
+            let res = try await client.login(
+                username: username.trimmingCharacters(in: .whitespacesAndNewlines),
+                password: password,
+                device: deviceName
+            )
+            let switchingAccount = !accountUsername.isEmpty && accountUsername.lowercased() != res.account.username.lowercased()
+            if switchingAccount { clearAccountSession() }
+            applyAccountSession(res)
+            showAccountSheet = false
+            await bootstrap()
+            showBanner("✅ 欢迎回来，\(res.account.displayName)")
+        } catch {
+            accountError = Self.accountErrorText(error)
+        }
+    }
+
+    func register(username: String, password: String, inviteCode: String, displayName: String) async {
+        guard !isSigningIn else { return }
+        isSigningIn = true
+        accountError = nil
+        defer { isSigningIn = false }
+        let client = APIClient(baseURL: activeBaseURL, accessToken: "")
+        do {
+            let res = try await client.register(
+                username: username.trimmingCharacters(in: .whitespacesAndNewlines),
+                password: password,
+                inviteCode: inviteCode.trimmingCharacters(in: .whitespacesAndNewlines),
+                displayName: displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+            )
+            applyAccountSession(res)
+            showAccountSheet = false
+            await bootstrap()
+            showBanner("✅ 账号已创建，欢迎 \(res.account.displayName)")
+        } catch {
+            accountError = Self.accountErrorText(error)
+        }
+    }
+
+    func signOut() async {
+        await api.logout()
+        clearAccountSession()
+        accountError = nil
+        selectedSection = .chat
+        showAccountSheet = true
+    }
+
+    func changeAccountPassword(old: String, new: String) async -> Bool {
+        do {
+            try await api.changePassword(old: old, new: new)
+            showBanner("✅ 密码已更新，其他设备已退出登录")
+            return true
+        } catch {
+            showBanner("❌ \(Self.accountErrorText(error))")
+            return false
+        }
+    }
+
+    // MARK: - Invite Codes
+
+    var invites: [InviteDTO] = []
+    var isLoadingInvites = false
+    var isCreatingInvite = false
+    /// 刚生成的邀请码明文（只在生成当下可见，服务端只存哈希）。
+    var freshInviteCode: String? = nil
+
+    func refreshInvites() async {
+        isLoadingInvites = true
+        defer { isLoadingInvites = false }
+        do {
+            invites = try await api.listInvites()
+        } catch {
+            showBanner("❌ 读取邀请码失败：\(Self.accountErrorText(error))")
+        }
+    }
+
+    func createInvite(expiresDays: Int, note: String) async {
+        guard !isCreatingInvite else { return }
+        isCreatingInvite = true
+        defer { isCreatingInvite = false }
+        do {
+            let res = try await api.createInvite(expiresDays: expiresDays, note: note)
+            freshInviteCode = res.code
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(res.code, forType: .string)
+            showBanner("✅ 邀请码已生成并复制")
+            await refreshInvites()
+        } catch {
+            showBanner("❌ \(Self.accountErrorText(error))")
+        }
+    }
+
+    func revokeInvite(_ id: String) async {
+        do {
+            try await api.revokeInvite(id: id)
+            showBanner("已撤销邀请码")
+            await refreshInvites()
+        } catch {
+            showBanner("❌ \(Self.accountErrorText(error))")
+        }
+    }
+
+    /// 校验已保存的登录状态；会话失效时弹出登录窗口。
+    func refreshAccount() async {
+        guard !remoteAccessToken.isEmpty else {
+            showAccountSheet = true
+            return
+        }
+        do {
+            let me = try await api.fetchAccount()
+            if let account = me.account {
+                accountUsername = account.username
+                accountDisplayName = account.displayName
+                UserDefaults.standard.set(account.username, forKey: PrefKeys.accountUsername)
+                UserDefaults.standard.set(account.displayName, forKey: PrefKeys.accountDisplayName)
+            }
+        } catch let error as APIError where error.isUnauthorized {
+            clearAccountSession()
+            accountError = "登录已失效，请重新登录"
+            showAccountSheet = true
+        } catch {
+            // Offline: keep the cached account and try again later.
+        }
+    }
+
+    private static func accountErrorText(_ error: Error) -> String {
+        if let api = error as? APIError {
+            switch api {
+            case .httpError(401, let detail):
+                return detail.isEmpty ? "账号或密码不正确" : detail
+            default:
+                return api.localizedDescription
+            }
+        }
+        return error.localizedDescription
     }
 
     func openModelsSettings() {
@@ -181,54 +420,12 @@ final class AppState {
     }
 
     func bootstrap() async {
+        await refreshAccount()
+        guard !remoteAccessToken.isEmpty else { return }
         await refreshHealthAndConfig()
         await refreshSessions()
         await refreshMemories()
         await refreshOnboardingStatus(autoPresent: true)
-    }
-
-    func saveRemoteConnection(url: String, token: String) async {
-        let cleanedURL = url.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        let finalURL = cleanedURL.isEmpty ? APIClient.defaultRemoteURL : cleanedURL
-        let cleanedTok = token.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        let urlChanged = finalURL != remoteServerURL
-        remoteServerURL = finalURL
-        remoteAccessToken = cleanedTok
-        UserDefaults.standard.set(finalURL, forKey: PrefKeys.remoteURL)
-        UserDefaults.standard.set(cleanedTok, forKey: PrefKeys.remoteToken)
-
-        if urlChanged {
-            currentSessionId = nil
-            messages = []
-            selectedMemoryPath = nil
-            currentMemoryDetail = nil
-            isEditingMemory = false
-        }
-
-        await bootstrap()
-        if isOnline {
-            showBanner("✅ 已连接远程服务器：\(finalURL)")
-        }
-    }
-
-    func testRemoteConnection(url: String, token: String) async {
-        isTestingRemoteConnection = true
-        defer { isTestingRemoteConnection = false }
-
-        let cleanedURL = url.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        let targetURL = cleanedURL.isEmpty ? APIClient.defaultRemoteURL : cleanedURL
-        let client = APIClient(baseURL: targetURL, accessToken: token)
-
-        let started = Date()
-        do {
-            let res = try await client.verifyAuth()
-            let ms = Int(Date().timeIntervalSince(started) * 1000)
-            let ver = res.version ?? "?"
-            showBanner("✅ 远程 VPS 校验通过（v\(ver) · \(ms)ms）")
-        } catch {
-            showBanner("❌ 远程连接校验失败：\(error.localizedDescription)")
-        }
     }
 
     func backupRemoteVaultToLocalICloud() async {
@@ -253,7 +450,7 @@ final class AppState {
             proc.waitUntilExit()
 
             if proc.terminationStatus == 0 {
-                showBanner("✅ 已将云端 Markdown 记忆库备份同步回本机 iCloud 目录")
+                showBanner("✅ 已将记忆库备份到本机 iCloud 目录")
             } else {
                 showBanner("❌ 解压同步失败 (exit \(proc.terminationStatus))")
             }
@@ -296,6 +493,11 @@ final class AppState {
             self.config = cfgRes
             self.isOnline = true
             syncSelectedProviderIfNeeded(using: cfgRes)
+        } catch let error as APIError where error.isUnauthorized {
+            self.isOnline = false
+            clearAccountSession()
+            accountError = "登录已失效，请重新登录"
+            showAccountSheet = true
         } catch {
             self.isOnline = false
             self.showBanner(error.localizedDescription)
@@ -329,7 +531,8 @@ final class AppState {
                     reasoning: dto.reasoning ?? "",
                     model: dto.model ?? "",
                     providerName: dto.providerName ?? "",
-                    references: dto.references ?? []
+                    references: dto.references ?? [],
+                    images: dto.attachments ?? []
                 )
             }
         } catch {
@@ -364,11 +567,16 @@ final class AppState {
     func sendChat(overrideText: String? = nil) async {
         guard !isStreaming else { return }
         let text = (overrideText ?? chatInput).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
+        let images = overrideText == nil ? pendingImages : []
+        guard !text.isEmpty || !images.isEmpty else { return }
 
-        chatInput = ""
-        let historyToSend = messages + [ChatMessageItem(role: "user", content: text)]
-        messages.append(ChatMessageItem(role: "user", content: text))
+        if overrideText == nil {
+            chatInput = ""
+            pendingImages = []
+        }
+        let userMessage = ChatMessageItem(role: "user", content: text, images: images)
+        let historyToSend = messages + [userMessage]
+        messages.append(userMessage)
 
         let assistantIdx = messages.count
         messages.append(ChatMessageItem(role: "assistant", content: "", isStreaming: true))
@@ -399,7 +607,7 @@ final class AppState {
                 case .text(let delta):
                     messages[assistantIdx].content += delta
                 case .error(let detail):
-                    messages[assistantIdx].content = "⚠️ 调用失败：\(detail)\n\n请在「模型与设置」中检查对应模型的 API Key 与 Base URL。"
+                    messages[assistantIdx].content = "⚠️ 调用失败：\(detail)\n\n请在「设置 → 大模型」中检查对应模型的 API Key 与 Base URL。"
                 case .done(let sid):
                     if !sid.isEmpty { currentSessionId = sid }
                 }
@@ -498,7 +706,7 @@ final class AppState {
         do {
             let res = try await api.updateOnboardingState("dismissed")
             self.onboardingStatus = res.status
-            showBanner("已暂跳过引导，随时可在「模型与设置 → 个人画像」或菜单栏重新打开")
+            showBanner("已暂跳过引导，随时可在「设置 → 个人画像」或菜单栏重新打开")
         } catch {
             // Still dismiss locally even if request fails
         }
@@ -677,7 +885,7 @@ final class AppState {
         guard let detail = currentMemoryDetail else { return }
         do {
             try await api.saveMemoryFile(path: detail.path, content: editorText)
-            showBanner("已保存到 VPS 云端并刷新索引与快照")
+            showBanner("已保存并刷新索引与快照")
             await openMemory(path: detail.path)
             await refreshMemories()
             await refreshHealthAndConfig()
@@ -739,14 +947,16 @@ final class AppState {
         } catch {}
     }
 
+    @discardableResult
     func saveSettings(
         providers: [ProviderPresetDTO],
         activeProviderId: String,
         embedding: EmbeddingConfigDTO,
         publicBaseUrl: String,
-        newAccessToken: String? = nil
-    ) async {
-        var payload: [String: Any] = [
+        newAccessToken: String? = nil,
+        silentSuccess: Bool = false
+    ) async -> Bool {
+        let payload: [String: Any] = [
             "active_provider_id": activeProviderId,
             "public_base_url": publicBaseUrl,
             "providers": providers.map {
@@ -768,21 +978,18 @@ final class AppState {
                 "api_key": embedding.apiKey,
             ],
         ]
-        if let tok = newAccessToken?.trimmingCharacters(in: .whitespacesAndNewlines), !tok.isEmpty {
-            payload["access_token"] = tok
-        }
         do {
             let updated = try await api.saveConfig(payload)
-            if let tok = newAccessToken?.trimmingCharacters(in: .whitespacesAndNewlines), !tok.isEmpty {
-                remoteAccessToken = tok
-                UserDefaults.standard.set(tok, forKey: PrefKeys.remoteToken)
-            }
             self.config = updated
             self.selectedProviderId = updated.activeProviderId
             syncSelectedProviderIfNeeded(using: updated)
-            showBanner("✅ 设置已保存")
+            if !silentSuccess {
+                showBanner("✅ 设置已保存")
+            }
+            return true
         } catch {
             showBanner("保存设置失败：\(error.localizedDescription)")
+            return false
         }
     }
 
@@ -850,7 +1057,7 @@ final class AppState {
                     return (
                         true,
                         "ChatGPT 授权登录成功",
-                        "\(emailText) 已授权完成并同步到你的决策顾问后端，现在可以直接调用订阅额度和模型。"
+                        "\(emailText) 已授权完成，现在可以直接调用订阅额度和模型。"
                     )
                 } catch {
                     await MainActor.run {

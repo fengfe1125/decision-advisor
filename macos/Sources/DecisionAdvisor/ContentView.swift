@@ -14,7 +14,7 @@ struct ContentView: View {
                 if state.isSidebarVisible {
                     UnifiedSidebarView()
                         .frame(width: Theme.sidebarWidth)
-                        .glassPanel()
+                        .sidebarPanel()
                         .padding(.leading, Theme.panelInset)
                         .padding(.vertical, Theme.panelInset)
                         .transition(.move(edge: .leading).combined(with: .opacity))
@@ -63,6 +63,10 @@ struct ContentView: View {
             MemoryImportSheetView()
                 .environment(state)
         }
+        .sheet(isPresented: $state.showAccountSheet) {
+            AccountSheetView()
+                .environment(state)
+        }
     }
 }
 
@@ -107,7 +111,6 @@ struct SidebarRevealButtons: View {
 
 private struct UnifiedSidebarView: View {
     @Environment(AppState.self) private var state
-    @Environment(UpdateChecker.self) private var updater
     @State private var isNewChatHovering = false
 
     var body: some View {
@@ -132,46 +135,7 @@ private struct UnifiedSidebarView: View {
                 .padding(.trailing, 8)
             }
             .frame(height: 38)
-
-            // Brand
-            HStack(spacing: 10) {
-                CompassEmblem(size: 30)
-                VStack(alignment: .leading, spacing: 1) {
-                    HStack(spacing: 6) {
-                        Text("成长决策顾问")
-                            .font(.system(size: 13.5, weight: .semibold))
-                            .foregroundStyle(Theme.textPrimary)
-                        Button {
-                            state.openAboutAndUpdates()
-                        } label: {
-                            HStack(spacing: 3) {
-                                if updater.hasUpdate {
-                                    Circle()
-                                        .fill(Theme.warning)
-                                        .frame(width: 5, height: 5)
-                                    Text("有更新")
-                                } else {
-                                    Text("v\(updater.currentVersion)")
-                                }
-                            }
-                            .font(.system(size: 10, weight: .semibold).monospacedDigit())
-                            .foregroundStyle(updater.hasUpdate ? Theme.warning : Theme.accent)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 1.5)
-                            .background(updater.hasUpdate ? Theme.warningSoft : Theme.accentSoft, in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                        .help(updater.hasUpdate ? "发现新版本 v\(updater.latest?.version ?? "")，点击前往检查与安装" : "当前版本 v\(updater.currentVersion)，点击检查更新")
-                    }
-                    Text("长期记忆与决策伴侣")
-                        .font(.system(size: 11))
-                        .foregroundStyle(Theme.textTertiary)
-                }
-                Spacer()
-            }
-            .padding(.horizontal, 14)
-            .padding(.top, 2)
-            .padding(.bottom, 12)
+            .padding(.bottom, 6)
 
             // New chat field-style button
             Button {
@@ -194,7 +158,11 @@ private struct UnifiedSidebarView: View {
                 .padding(.vertical, 7)
                 .background(
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(isNewChatHovering ? Theme.cardSolid.opacity(0.9) : Color.black.opacity(0.045))
+                        .fill(isNewChatHovering ? Theme.cardSolid : Theme.cardSolid.opacity(0.7))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .strokeBorder(Theme.borderSubtle, lineWidth: 0.5)
                 )
                 .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
@@ -205,7 +173,7 @@ private struct UnifiedSidebarView: View {
 
             // Navigation
             VStack(spacing: 2) {
-                ForEach(AdvisorSection.allCases) { section in
+                ForEach(AdvisorSection.navigationCases) { section in
                     SidebarNavRow(
                         section: section,
                         isSelected: state.selectedSection == section,
@@ -280,51 +248,12 @@ private struct UnifiedSidebarView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            // Footer actions
+            // Footer: account + settings
             Rectangle()
-                .fill(Theme.borderSubtle.opacity(0.7))
+                .fill(Theme.sidebarEdge.opacity(0.6))
                 .frame(height: 0.5)
 
-            HStack(spacing: 6) {
-                if !state.isOnline {
-                    Button {
-                        state.openBackendSettings()
-                    } label: {
-                        HStack(spacing: 5) {
-                            Circle()
-                                .fill(Theme.warning)
-                                .frame(width: 6, height: 6)
-                            Text("未连接")
-                                .font(.system(size: 11, weight: .medium))
-                                .foregroundStyle(Theme.warning)
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .help("点击配置远程 VPS 服务器")
-                }
-
-                Spacer(minLength: 0)
-
-                Button {
-                    NSWorkspace.shared.open(URL(fileURLWithPath: state.localICloudVaultPath))
-                } label: {
-                    Image(systemName: "folder")
-                        .font(.system(size: 12))
-                }
-                .buttonStyle(GhostIconButtonStyle(size: 24))
-                .help("在访达中打开本机 iCloud 备份目录")
-
-                Button {
-                    Task { await state.bootstrap() }
-                } label: {
-                    Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 11.5))
-                }
-                .buttonStyle(GhostIconButtonStyle(size: 24))
-                .help("刷新状态与记忆 (⌘R)")
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
+            SidebarAccountFooter()
         }
     }
 }
@@ -363,7 +292,7 @@ private struct SidebarNavRow: View {
                     .fill(
                         isSelected
                         ? AnyShapeStyle(Theme.selectionFill)
-                        : AnyShapeStyle(isHovering ? Theme.hoverFill.opacity(0.7) : Color.clear)
+                        : AnyShapeStyle(isHovering ? Theme.cardSolid.opacity(0.65) : Color.clear)
                     )
                     .shadow(color: Theme.accent.opacity(isSelected ? 0.12 : 0), radius: 4, y: 1)
             )
@@ -443,7 +372,7 @@ private struct SessionSidebarRow: View {
                 .fill(
                     isActive
                     ? Theme.accentSoft
-                    : (isHovering ? Theme.hoverFill.opacity(0.6) : .clear)
+                    : (isHovering ? Theme.cardSolid.opacity(0.6) : .clear)
                 )
         )
         .onHover { isHovering = $0 }

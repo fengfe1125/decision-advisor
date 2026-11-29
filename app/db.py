@@ -168,6 +168,9 @@ def init_db() -> None:
             );
             """
         )
+        msg_cols = {r["name"] for r in conn.execute("PRAGMA table_info(messages)").fetchall()}
+        if "attachments_json" not in msg_cols:
+            conn.execute("ALTER TABLE messages ADD COLUMN attachments_json TEXT NOT NULL DEFAULT '[]'")
 
 
 # ---------- App Metadata Key-Value Helpers ----------
@@ -254,6 +257,10 @@ def get_session(session_id: str) -> dict[str, Any] | None:
             d["references"] = json.loads(d.pop("references_json", "[]"))
         except Exception:
             d["references"] = []
+        try:
+            d["attachments"] = json.loads(d.pop("attachments_json", "[]") or "[]")
+        except Exception:
+            d["attachments"] = []
         messages.append(d)
     out = dict(row)
     out["messages"] = messages
@@ -296,16 +303,18 @@ def append_message(
     model: str = "",
     provider_name: str = "",
     references: list[dict[str, Any]] | None = None,
+    attachments: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     now = _now_iso()
     refs_json = json.dumps(references or [], ensure_ascii=False)
+    att_json = json.dumps(attachments or [], ensure_ascii=False)
     with get_conn() as conn:
         cur = conn.execute(
             """
-            INSERT INTO messages (session_id, role, content, reasoning, model, provider_name, references_json, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO messages (session_id, role, content, reasoning, model, provider_name, references_json, attachments_json, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (session_id, role, content, reasoning, model, provider_name, refs_json, now),
+            (session_id, role, content, reasoning, model, provider_name, refs_json, att_json, now),
         )
         msg_id = cur.lastrowid
         conn.execute("UPDATE sessions SET updated_at = ? WHERE id = ?", (now, session_id))
@@ -450,7 +459,12 @@ def release_client_op(client_id: str) -> None:
         conn.execute("DELETE FROM client_ops WHERE client_id = ?", (client_id,))
 
 
-def claim_chat_turn(client_id: str, session_id: str, content: str) -> tuple[str, int, bool]:
+def claim_chat_turn(
+    client_id: str,
+    session_id: str,
+    content: str,
+    attachments: list[dict[str, Any]] | None = None,
+) -> tuple[str, int, bool]:
     """Append the user turn once per client_id. Replays get the original session and message."""
     with get_conn() as conn:
         conn.execute("BEGIN IMMEDIATE")
@@ -465,10 +479,10 @@ def claim_chat_turn(client_id: str, session_id: str, content: str) -> tuple[str,
         now = _now_iso()
         cur = conn.execute(
             """
-            INSERT INTO messages (session_id, role, content, reasoning, model, provider_name, references_json, created_at)
-            VALUES (?, 'user', ?, '', '', '', '[]', ?)
+            INSERT INTO messages (session_id, role, content, reasoning, model, provider_name, references_json, attachments_json, created_at)
+            VALUES (?, 'user', ?, '', '', '', '[]', ?, ?)
             """,
-            (session_id, content, now),
+            (session_id, content, json.dumps(attachments or [], ensure_ascii=False), now),
         )
         conn.execute("UPDATE sessions SET updated_at = ? WHERE id = ?", (now, session_id))
         conn.execute(

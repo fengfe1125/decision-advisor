@@ -33,6 +33,16 @@ enum Theme {
         light: (0.969, 0.973, 0.969), dark: (0.110, 0.141, 0.129),   // #F7F8F7 / #1C2421
         lightAlpha: 0.92, darkAlpha: 0.62
     )
+    /// 侧边栏底色：比主画布明显更深，让左右两栏分界清晰。
+    static let sidebarDeep = dynamic(
+        light: (0.918, 0.933, 0.925), dark: (0.059, 0.078, 0.071),   // #EAEEEC / #0F1412
+        lightAlpha: 1.0, darkAlpha: 0.96
+    )
+    /// 侧边栏外缘描边
+    static let sidebarEdge = dynamic(
+        light: (0.792, 0.816, 0.804), dark: (0.231, 0.286, 0.267),   // #CAD0CD / #3B4944
+        lightAlpha: 1.0, darkAlpha: 1.0
+    )
     static let canvasBg = dynamic(
         light: (1.000, 1.000, 1.000),  // #FFFFFF 纯白
         dark:  (0.071, 0.098, 0.090)   // #121917 深松绿
@@ -296,7 +306,30 @@ struct GlassCapsuleModifier: ViewModifier {
     }
 }
 
+/// 侧边栏面板：更深的底色 + 清晰外缘描边 + 稍重的投影，与右侧白色画布形成明确分界。
+struct SidebarPanelModifier: ViewModifier {
+    var cornerRadius: CGFloat = Theme.panelRadius
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        content
+            .background {
+                ZStack {
+                    VisualEffectBackground(material: .sidebar, blendingMode: .withinWindow)
+                    Theme.sidebarDeep
+                }
+                .clipShape(shape)
+            }
+            .overlay(shape.strokeBorder(Theme.sidebarEdge, lineWidth: 1))
+            .shadow(color: Color.black.opacity(0.10), radius: 16, x: 2, y: 4)
+    }
+}
+
 extension View {
+    func sidebarPanel(cornerRadius: CGFloat = Theme.panelRadius) -> some View {
+        modifier(SidebarPanelModifier(cornerRadius: cornerRadius))
+    }
+
     func glassPanel(cornerRadius: CGFloat = Theme.panelRadius, tint: Color = Theme.sidebarBg, shadow: Bool = true) -> some View {
         modifier(GlassPanelModifier(cornerRadius: cornerRadius, tint: tint, shadow: shadow))
     }

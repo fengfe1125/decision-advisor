@@ -4,6 +4,7 @@ import hmac
 import html
 import json
 import re
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -13,6 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
+from . import accounts, monitoring
 from .chatgpt_oauth import (
     ChatGPTOAuthError,
     complete_chatgpt_oauth_callback,
@@ -28,6 +30,7 @@ from .config import (
     APP_VERSION,
     ProviderPreset,
     ensure_chatgpt_oauth_provider,
+    get_data_dir,
     get_deployment_mode,
     load_config,
     merge_config_update,
@@ -37,6 +40,8 @@ from .config import (
 )
 from .db import (
     append_message,
+    get_conn,
+    get_db_path,
     claim_chat_turn,
     claim_client_op,
     client_chat_session,
@@ -96,6 +101,7 @@ API_CAPABILITIES = [
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_db()
+    accounts.init_account_tables()
     yield
 
 
@@ -110,6 +116,29 @@ app.add_middleware(
 app.include_router(mcp_router)
 
 
+@app.middleware("http")
+async def _collect_metrics(request: Request, call_next):
+    started = time.perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception as exc:  # recorded, then re-raised for FastAPI's handler
+        monitoring.record_request(
+            request.url.path,
+            500,
+            (time.perf_counter() - started) * 1000,
+            method=request.method,
+            detail=f"{type(exc).__name__}: {exc}",
+        )
+        raise
+    monitoring.record_request(
+        request.url.path,
+        response.status_code,
+        (time.perf_counter() - started) * 1000,
+        method=request.method,
+    )
+    return response
+
+
 def _extract_token(authorization: str | None, x_access_token: str | None) -> str:
     if x_access_token:
         return x_access_token.strip()
@@ -118,19 +147,28 @@ def _extract_token(authorization: str | None, x_access_token: str | None) -> str
     return ""
 
 
+def _auth_required(cfg) -> bool:
+    return bool(cfg.access_token) or accounts.has_accounts()
+
+
+def _token_is_valid(token: str, cfg) -> bool:
+    if not token:
+        return False
+    if cfg.access_token and hmac.compare_digest(token, cfg.access_token):
+        return True
+    return accounts.account_for_token(token) is not None
+
+
 def require_auth(
     authorization: str | None = Header(default=None),
     x_access_token: str | None = Header(default=None),
 ) -> None:
     cfg = load_config()
-    if not cfg.access_token:
+    if not _auth_required(cfg):
         return
     provided = _extract_token(authorization, x_access_token)
-    if not provided:
-        raise HTTPException(status_code=401, detail="访问密码无效或未提供")
-    if hmac.compare_digest(provided, cfg.access_token):
-        return
-    raise HTTPException(status_code=401, detail="访问密码无效或未提供")
+    if not _token_is_valid(provided, cfg):
+        raise HTTPException(status_code=401, detail="登录已失效，请重新登录")
 
 
 def _get_store() -> MemoryStore:
@@ -169,9 +207,20 @@ class SessionUpdateRequest(BaseModel):
     provider_id: str | None = None
 
 
+MAX_IMAGES_PER_MESSAGE = 6
+MAX_IMAGE_BASE64_CHARS = 8_000_000  # ~6 MB binary
+ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/gif", "image/webp"}
+
+
+class ChatImage(BaseModel):
+    media_type: str = Field(default="image/jpeg", max_length=40)
+    data: str = Field(min_length=1, max_length=MAX_IMAGE_BASE64_CHARS)
+
+
 class ChatMessage(BaseModel):
     role: str
-    content: str
+    content: str = ""
+    images: list[ChatImage] = Field(default_factory=list, max_length=MAX_IMAGES_PER_MESSAGE)
 
 
 class ChatRequest(BaseModel):
@@ -300,11 +349,149 @@ def auth_status(
 ) -> dict[str, Any]:
     cfg = load_config()
     mode = get_deployment_mode()
-    if not cfg.access_token:
-        return {"auth_required": False, "authenticated": True, "deployment_mode": mode, "version": APP_VERSION}
+    base = {
+        "deployment_mode": mode,
+        "version": APP_VERSION,
+        "has_accounts": accounts.has_accounts(),
+        "registration_requires_invite": accounts.registration_requires_invite(cfg.access_token),
+    }
+    if not _auth_required(cfg):
+        return {"auth_required": False, "authenticated": True, **base}
     provided = _extract_token(authorization, x_access_token)
-    ok = bool(provided) and hmac.compare_digest(provided, cfg.access_token)
-    return {"auth_required": True, "authenticated": ok, "deployment_mode": mode, "version": APP_VERSION}
+    return {"auth_required": True, "authenticated": _token_is_valid(provided, cfg), **base}
+
+
+# ---------- Accounts ----------
+
+
+class AccountRegisterRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=40)
+    password: str = Field(min_length=1, max_length=200)
+    invite_code: str = Field(default="", max_length=200)
+    display_name: str = Field(default="", max_length=40)
+
+
+class AccountLoginRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=40)
+    password: str = Field(min_length=1, max_length=200)
+    device: str = Field(default="", max_length=80)
+
+
+class InviteCreateRequest(BaseModel):
+    expires_days: int = Field(default=7, ge=1, le=accounts.INVITE_MAX_DAYS)
+    note: str = Field(default="", max_length=40)
+
+
+class AccountPasswordRequest(BaseModel):
+    old_password: str = Field(min_length=1, max_length=200)
+    new_password: str = Field(min_length=1, max_length=200)
+
+
+def _client_key(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else ""
+
+
+def _account_error(exc: accounts.AccountError) -> HTTPException:
+    return HTTPException(status_code=exc.status_code, detail=str(exc))
+
+
+@app.post("/api/account/register")
+def account_register(req: AccountRegisterRequest, request: Request) -> dict[str, Any]:
+    cfg = load_config()
+    try:
+        account = accounts.register_account(
+            req.username,
+            req.password,
+            invite_code=req.invite_code,
+            server_access_password=cfg.access_token,
+            display_name=req.display_name,
+            client_key=_client_key(request),
+        )
+        session = accounts.login(req.username, req.password, device="", client_key=_client_key(request))
+    except accounts.AccountError as exc:
+        raise _account_error(exc) from exc
+    return {"ok": True, "account": account, "token": session["token"], "expires_at": session["expires_at"]}
+
+
+@app.post("/api/account/login")
+def account_login(req: AccountLoginRequest, request: Request) -> dict[str, Any]:
+    try:
+        session = accounts.login(req.username, req.password, device=req.device, client_key=_client_key(request))
+    except accounts.AccountError as exc:
+        raise _account_error(exc) from exc
+    return {"ok": True, **session}
+
+
+@app.get("/api/account/me", dependencies=[Depends(require_auth)])
+def account_me(
+    authorization: str | None = Header(default=None),
+    x_access_token: str | None = Header(default=None),
+) -> dict[str, Any]:
+    token = _extract_token(authorization, x_access_token)
+    account = accounts.account_for_token(token)
+    return {"ok": True, "account": account, "legacy_token": account is None}
+
+
+@app.post("/api/account/logout")
+def account_logout(
+    authorization: str | None = Header(default=None),
+    x_access_token: str | None = Header(default=None),
+) -> dict[str, Any]:
+    return {"ok": True, "revoked": accounts.logout(_extract_token(authorization, x_access_token))}
+
+
+def _current_username(authorization: str | None, x_access_token: str | None) -> str:
+    account = accounts.account_for_token(_extract_token(authorization, x_access_token))
+    return account["username"] if account else "管理员"
+
+
+@app.get("/api/account/invites", dependencies=[Depends(require_auth)])
+def account_list_invites() -> dict[str, Any]:
+    return {"ok": True, "items": accounts.list_invites()}
+
+
+@app.post("/api/account/invites", dependencies=[Depends(require_auth)])
+def account_create_invite(
+    req: InviteCreateRequest,
+    authorization: str | None = Header(default=None),
+    x_access_token: str | None = Header(default=None),
+) -> dict[str, Any]:
+    try:
+        created = accounts.create_invite(
+            _current_username(authorization, x_access_token),
+            expires_days=req.expires_days,
+            note=req.note,
+        )
+    except accounts.AccountError as exc:
+        raise _account_error(exc) from exc
+    return {"ok": True, **created}
+
+
+@app.delete("/api/account/invites/{invite_id}", dependencies=[Depends(require_auth)])
+def account_revoke_invite(invite_id: str) -> dict[str, Any]:
+    if not accounts.revoke_invite(invite_id):
+        raise HTTPException(status_code=404, detail="邀请码不存在，或已使用 / 已撤销")
+    return {"ok": True}
+
+
+@app.post("/api/account/password", dependencies=[Depends(require_auth)])
+def account_change_password(
+    req: AccountPasswordRequest,
+    authorization: str | None = Header(default=None),
+    x_access_token: str | None = Header(default=None),
+) -> dict[str, Any]:
+    token = _extract_token(authorization, x_access_token)
+    account = accounts.account_for_token(token)
+    if not account:
+        raise HTTPException(status_code=400, detail="请先使用账号登录")
+    try:
+        accounts.change_password(account["username"], req.old_password, req.new_password, keep_token=token)
+    except accounts.AccountError as exc:
+        raise _account_error(exc) from exc
+    return {"ok": True}
 
 
 @app.post("/api/auth/verify", dependencies=[Depends(require_auth)])
@@ -565,6 +752,11 @@ def _prepare_chat_context(req: ChatRequest):
     store = _get_store()
     provider = _select_provider(req.provider_id)
 
+    for m in req.messages:
+        for img in m.images:
+            if img.media_type not in ALLOWED_IMAGE_TYPES:
+                raise HTTPException(status_code=400, detail=f"不支持的图片格式：{img.media_type}")
+
     user_query = "\n".join(m.content for m in req.messages[-3:] if m.role == "user")
     core_docs = store.load_core_self(allow_sensitive=req.allow_sensitive)
     include_inbox = req.mode == "reflect" or ("收件箱" in user_query)
@@ -612,26 +804,37 @@ def _prepare_chat_context(req: ChatRequest):
 
     # Ensure or create SQLite session and persist latest user turn
     session_id = (client_chat_session(req.client_id) if req.client_id else None) or req.session_id
-    latest_user = next((m.content for m in reversed(req.messages) if m.role == "user"), "")
+    latest_user_msg = next((m for m in reversed(req.messages) if m.role == "user"), None)
+    latest_user = latest_user_msg.content if latest_user_msg else ""
+    latest_images = [img.model_dump() for img in latest_user_msg.images] if latest_user_msg else []
+    title_seed = latest_user or ("图片对话" if latest_images else "")
     if not session_id or not get_session(session_id):
-        sess = create_session(title=_auto_title(latest_user), mode=req.mode, provider_id=provider.id)
+        sess = create_session(title=_auto_title(title_seed), mode=req.mode, provider_id=provider.id)
         session_id = sess["id"]
     else:
         existing = get_session(session_id)
-        if existing and existing["title"] == "新对话" and latest_user:
-            update_session(session_id, title=_auto_title(latest_user), mode=req.mode, provider_id=provider.id)
+        if existing and existing["title"] == "新对话" and title_seed:
+            update_session(session_id, title=_auto_title(title_seed), mode=req.mode, provider_id=provider.id)
         else:
             update_session(session_id, mode=req.mode, provider_id=provider.id)
 
     prior_reply = None
-    if req.client_id and latest_user:
-        session_id, user_message_id, fresh = claim_chat_turn(req.client_id, session_id, latest_user)
+    has_user_turn = bool(latest_user or latest_images)
+    if req.client_id and has_user_turn:
+        session_id, user_message_id, fresh = claim_chat_turn(
+            req.client_id, session_id, latest_user, attachments=latest_images
+        )
         if not fresh:
             prior_reply = reply_after(session_id, user_message_id)
-    elif latest_user:
-        append_message(session_id, "user", latest_user)
+    elif has_user_turn:
+        append_message(session_id, "user", latest_user, attachments=latest_images)
 
-    msg_dicts = [{"role": m.role, "content": m.content} for m in req.messages[-20:]]
+    msg_dicts: list[dict[str, Any]] = []
+    for m in req.messages[-20:]:
+        item: dict[str, Any] = {"role": m.role, "content": m.content}
+        if m.images and m.role == "user":
+            item["images"] = [img.model_dump() for img in m.images]
+        msg_dicts.append(item)
     return provider, system_prompt, msg_dicts, references, session_id, prior_reply
 
 
@@ -1328,6 +1531,124 @@ async def chatgpt_oauth_logout(req: ChatGPTOAuthLogoutRequest | None = None) -> 
     status = await logout_chatgpt_oauth(reset_client=body.reset_client)
     public_cfg = serialize_public_config(load_config())
     return {"ok": True, "oauth": status, "config": public_cfg}
+
+
+# ---------- Service Status Dashboard ----------
+
+STATUS_PAGE_PATH = Path(__file__).resolve().parent / "status_page.html"
+
+
+@app.get("/status", response_class=HTMLResponse, include_in_schema=False)
+def status_page() -> HTMLResponse:
+    return HTMLResponse(
+        STATUS_PAGE_PATH.read_text(encoding="utf-8"),
+        headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"},
+    )
+
+
+@app.get("/api/status/ping")
+def status_ping() -> dict[str, Any]:
+    return {"ok": True, "version": APP_VERSION, "uptime_sec": int(time.time() - monitoring.STARTED_AT)}
+
+
+def _component(name: str, label: str, state: str, summary: str, **extra: Any) -> dict[str, Any]:
+    return {"id": name, "label": label, "state": state, "summary": summary, **extra}
+
+
+def _status_components() -> list[dict[str, Any]]:
+    cfg = load_config()
+    out: list[dict[str, Any]] = [_component("api", "接口服务", "ok", f"v{APP_VERSION} 运行中")]
+
+    db_path = get_db_path()
+    try:
+        started = time.perf_counter()
+        with get_conn() as conn:
+            conn.execute("SELECT 1").fetchone()
+            n_sessions = conn.execute("SELECT COUNT(*) AS c FROM sessions").fetchone()["c"]
+            n_messages = conn.execute("SELECT COUNT(*) AS c FROM messages").fetchone()["c"]
+        ms = (time.perf_counter() - started) * 1000
+        size_mb = sum(
+            f.stat().st_size for f in db_path.parent.glob(db_path.name + "*") if f.is_file()
+        ) / 1e6
+        out.append(
+            _component(
+                "database", "会话数据库", "ok" if ms < 200 else "warn",
+                f"{n_sessions} 个会话 · {n_messages} 条消息 · {size_mb:.1f} MB · {ms:.0f} ms",
+            )
+        )
+    except Exception as exc:  # pragma: no cover - defensive
+        out.append(_component("database", "会话数据库", "down", f"不可用：{type(exc).__name__}"))
+
+    try:
+        store = _get_store()
+        if store.vault_path.exists():
+            stats = store.get_stats()
+            out.append(_component("vault", "记忆库", "ok", f"{stats.get('total', 0)} 篇记忆"))
+        else:
+            out.append(_component("vault", "记忆库", "down", "记忆库目录不存在"))
+    except Exception as exc:  # pragma: no cover
+        out.append(_component("vault", "记忆库", "down", f"读取失败：{type(exc).__name__}"))
+
+    idx = get_index_stats()
+    if cfg.embedding.mode == "disabled":
+        out.append(_component("index", "语义索引", "warn", f"向量检索已关闭 · {idx['total_docs']} 篇参与词法检索"))
+    else:
+        missing = idx["total_docs"] - idx["embedded_docs"]
+        out.append(
+            _component(
+                "index", "语义索引", "ok" if missing <= 0 else "warn",
+                f"{idx['embedded_docs']}/{idx['total_docs']} 篇已向量化 · {idx['graph_edges']} 条图谱边",
+            )
+        )
+
+    provider = next((p for p in cfg.providers if p.id == cfg.active_provider_id), None)
+    oauth = get_public_oauth_status()
+    if provider is None:
+        out.append(_component("model", "对话模型", "down", "未配置默认模型"))
+    else:
+        ready = bool(provider.api_key) or (provider.kind == "chatgpt_oauth" and oauth.get("connected"))
+        out.append(
+            _component(
+                "model", "对话模型", "ok" if ready else "down",
+                f"{provider.name} · {provider.model}" + ("" if ready else "（未授权或缺少密钥）"),
+            )
+        )
+
+    snaps = list_snapshots(Path(cfg.vault_path), limit=1)
+    out.append(
+        _component(
+            "snapshots", "版本快照", "ok" if snaps else "warn",
+            f"最近一次：{snaps[0]['date']}" if snaps else "暂无快照",
+        )
+    )
+
+    n_sessions = accounts.count_active_sessions()
+    out.append(
+        _component(
+            "accounts", "账号登录", "ok" if accounts.has_accounts() else "warn",
+            f"{n_sessions} 个设备在线登录" if accounts.has_accounts() else "尚未创建账号",
+        )
+    )
+    return out
+
+
+@app.get("/api/status/metrics", dependencies=[Depends(require_auth)])
+def status_metrics() -> dict[str, Any]:
+    components = _status_components()
+    worst = "ok"
+    for c in components:
+        if c["state"] == "down":
+            worst = "down"
+            break
+        if c["state"] == "warn":
+            worst = "warn"
+    return {
+        "ok": True,
+        "version": APP_VERSION,
+        "overall": worst,
+        "components": components,
+        **monitoring.snapshot(get_data_dir()),
+    }
 
 
 # ---------- Pure API Service Root (Web UI Retired -> demo-mvp/) ----------

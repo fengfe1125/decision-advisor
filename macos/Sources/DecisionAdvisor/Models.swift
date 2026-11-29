@@ -4,7 +4,7 @@ enum AdvisorSection: String, CaseIterable, Identifiable, Sendable {
     case chat = "顾问对话"
     case memories = "记忆库"
     case inbox = "速记收件箱"
-    case settings = "模型与设置"
+    case settings = "设置"
 
     var id: String { rawValue }
 
@@ -13,9 +13,12 @@ enum AdvisorSection: String, CaseIterable, Identifiable, Sendable {
         case .chat: return "bubble.left.and.text.bubble.right"
         case .memories: return "book.closed"
         case .inbox: return "tray.and.arrow.down"
-        case .settings: return "slider.horizontal.3"
+        case .settings: return "gearshape"
         }
     }
+
+    /// 侧边栏主导航中显示的分区（设置移到底部账号栏）。
+    static var navigationCases: [AdvisorSection] { [.chat, .memories, .inbox] }
 }
 
 enum ChatMode: String, CaseIterable, Identifiable, Sendable {
@@ -165,6 +168,116 @@ struct HealthResponse: Codable, Sendable {
     }
 }
 
+// MARK: - Account
+
+struct AccountDTO: Codable, Hashable, Sendable {
+    let username: String
+    let displayName: String
+    let createdAt: String?
+    let lastLoginAt: String?
+
+    enum CodingKeys: String, CodingKey {
+        case username
+        case displayName = "display_name"
+        case createdAt = "created_at"
+        case lastLoginAt = "last_login_at"
+    }
+}
+
+struct AccountSessionResponse: Codable, Sendable {
+    let ok: Bool
+    let token: String
+    let expiresAt: String?
+    let account: AccountDTO
+
+    enum CodingKeys: String, CodingKey {
+        case ok, token, account
+        case expiresAt = "expires_at"
+    }
+}
+
+struct AccountMeResponse: Codable, Sendable {
+    let ok: Bool
+    let account: AccountDTO?
+    let legacyToken: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case ok, account
+        case legacyToken = "legacy_token"
+    }
+}
+
+struct InviteDTO: Codable, Identifiable, Hashable, Sendable {
+    let id: String
+    let hint: String
+    let note: String
+    let createdBy: String
+    let createdAt: String
+    let expiresAt: String
+    let usedBy: String?
+    let usedAt: String?
+    let state: String
+
+    enum CodingKeys: String, CodingKey {
+        case id, hint, note, state
+        case createdBy = "created_by"
+        case createdAt = "created_at"
+        case expiresAt = "expires_at"
+        case usedBy = "used_by"
+        case usedAt = "used_at"
+    }
+}
+
+struct InviteListResponse: Codable, Sendable {
+    let items: [InviteDTO]
+}
+
+struct InviteCreateResponse: Codable, Sendable {
+    let code: String
+    let invite: InviteDTO
+}
+
+struct AuthStatusResponse: Codable, Sendable {
+    let authRequired: Bool
+    let authenticated: Bool
+    let hasAccounts: Bool?
+    let registrationRequiresInvite: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case authenticated
+        case authRequired = "auth_required"
+        case hasAccounts = "has_accounts"
+        case registrationRequiresInvite = "registration_requires_invite"
+    }
+}
+
+/// 随消息发送的图片（base64，已在本机压缩到合适尺寸）。
+struct ChatImageAttachment: Codable, Identifiable, Hashable, Sendable {
+    var id: String = UUID().uuidString
+    let mediaType: String
+    let data: String
+
+    enum CodingKeys: String, CodingKey {
+        case mediaType = "media_type"
+        case data
+    }
+
+    init(mediaType: String, data: String) {
+        self.mediaType = mediaType
+        self.data = data
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        mediaType = (try? c.decode(String.self, forKey: .mediaType)) ?? "image/jpeg"
+        data = try c.decode(String.self, forKey: .data)
+    }
+
+    var jsonObject: [String: String] {
+        ["media_type": mediaType, "data": data]
+    }
+}
+
 struct AuthVerifyResponse: Codable, Sendable {
     let ok: Bool
     let deploymentMode: String?
@@ -248,6 +361,7 @@ struct ChatMessageItem: Codable, Identifiable, Hashable, Sendable {
     var model: String
     var providerName: String
     var references: [MemoryReference]
+    var images: [ChatImageAttachment] = []
     var isStreaming: Bool = false
 
     init(
@@ -258,6 +372,7 @@ struct ChatMessageItem: Codable, Identifiable, Hashable, Sendable {
         model: String = "",
         providerName: String = "",
         references: [MemoryReference] = [],
+        images: [ChatImageAttachment] = [],
         isStreaming: Bool = false
     ) {
         self.id = id
@@ -267,6 +382,7 @@ struct ChatMessageItem: Codable, Identifiable, Hashable, Sendable {
         self.model = model
         self.providerName = providerName
         self.references = references
+        self.images = images
         self.isStreaming = isStreaming
     }
 }
@@ -279,9 +395,10 @@ struct SessionMessageDTO: Codable, Sendable {
     let model: String?
     let providerName: String?
     let references: [MemoryReference]?
+    let attachments: [ChatImageAttachment]?
 
     enum CodingKeys: String, CodingKey {
-        case id, role, content, reasoning, model, references
+        case id, role, content, reasoning, model, references, attachments
         case providerName = "provider_name"
     }
 }

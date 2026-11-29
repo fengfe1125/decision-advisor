@@ -5,7 +5,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
     case profile = "个人画像"
     case models = "大模型"
     case index = "语义索引"
-    case backend = "远程服务器"
+    case account = "账号与同步"
     case snapshots = "版本快照"
     case about = "关于与更新"
 
@@ -20,9 +20,9 @@ struct SettingsView: View {
     @State private var providers: [ProviderPresetDTO] = []
     @State private var activeProviderId: String = ""
     @State private var publicBaseUrl: String = ""
-    @State private var remoteURLDraft: String = ""
-    @State private var remoteTokenDraft: String = ""
-    @State private var newServerPassword: String = ""
+    @State private var oldPasswordDraft: String = ""
+    @State private var newPasswordDraft: String = ""
+    @State private var isChangingPassword = false
     @State private var manualCallbackURL: String = ""
     @State private var showManualCallbackBox: Bool = false
     @State private var embedding = EmbeddingConfigDTO(
@@ -35,8 +35,6 @@ struct SettingsView: View {
     @State private var loadedOnce = false
 
     private func syncFromConfig() {
-        remoteURLDraft = state.remoteServerURL
-        remoteTokenDraft = state.remoteAccessToken
         guard let cfg = state.config else { return }
         providers = cfg.providers
         activeProviderId = cfg.activeProviderId
@@ -77,10 +75,8 @@ struct SettingsView: View {
                                 providers: providers,
                                 activeProviderId: activeProviderId,
                                 embedding: embedding,
-                                publicBaseUrl: publicBaseUrl,
-                                newAccessToken: newServerPassword.isEmpty ? nil : newServerPassword
+                                publicBaseUrl: publicBaseUrl
                             )
-                            newServerPassword = ""
                             syncFromConfig()
                         }
                     } label: {
@@ -108,8 +104,8 @@ struct SettingsView: View {
                             modelsSection
                         case .index:
                             indexSection
-                        case .backend:
-                            backendSection
+                        case .account:
+                            accountSection
                         case .snapshots:
                             snapshotsSection
                         case .about:
@@ -154,8 +150,8 @@ struct SettingsView: View {
 
     private func applyPreferredTab() {
         switch state.settingsPreferredTab {
-        case "backend":
-            activeTab = .backend
+        case "account":
+            activeTab = .account
         case "about":
             activeTab = .about
         case "models":
@@ -219,14 +215,14 @@ struct SettingsView: View {
             }
 
             SettingsSectionContainer(
-                title: "远程记忆库与连接状态",
-                subtitle: "桌面端与手机端共用 24/7 云端 VPS 记忆库与 4 路混合检索索引"
+                title: "记忆库概览",
+                subtitle: "桌面端与手机端共用同一份记忆库，随时同步"
             ) {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(spacing: 10) {
                         IndexMetricTile(
-                            label: "连接状态",
-                            value: state.isOnline ? "VPS 在线" : "未连接",
+                            label: "同步状态",
+                            value: state.isOnline ? "已同步" : "离线",
                             isText: true
                         )
                         IndexMetricTile(
@@ -241,9 +237,9 @@ struct SettingsView: View {
 
                     HStack(spacing: 10) {
                         Button {
-                            activeTab = .backend
+                            activeTab = .account
                         } label: {
-                            Label("配置远程服务器", systemImage: "server.rack")
+                            Label("账号与同步", systemImage: "person.crop.circle")
                         }
                         .buttonStyle(SubtleOutlineButtonStyle(compact: true))
 
@@ -259,7 +255,7 @@ struct SettingsView: View {
                         Button {
                             Task { await state.backupRemoteVaultToLocalICloud() }
                         } label: {
-                            Label(state.isBackingUpVault ? "备份中…" : "备份回本机 iCloud", systemImage: "icloud.and.arrow.down")
+                            Label(state.isBackingUpVault ? "备份中…" : "备份到本机 iCloud", systemImage: "icloud.and.arrow.down")
                         }
                         .buttonStyle(SubtleOutlineButtonStyle(compact: true))
                         .disabled(state.isBackingUpVault || !state.isOnline)
@@ -572,7 +568,7 @@ struct SettingsView: View {
                     }
                     .padding(.top, 6)
                 } label: {
-                    Text("手动粘贴回调链接（远程浏览器或自动回传未触发时使用）")
+                    Text("手动粘贴回调链接（浏览器未自动跳回时使用）")
                         .font(.system(size: 11.5, weight: .medium))
                         .foregroundStyle(Theme.textTertiary)
                 }
@@ -757,110 +753,75 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - Tab 3: Remote VPS Server & Mobile API / MCP
+    // MARK: - Tab 3: Account & Sync
 
-    private var backendSection: some View {
+    private var accountSection: some View {
         VStack(alignment: .leading, spacing: 22) {
-            // Card 1: Remote VPS Connection & Vault Backup
             SettingsSectionContainer(
-                title: "远程 VPS 服务器（桌面与手机端统一后端）",
-                subtitle: "桌面端、iOS 端与 ChatGPT Remote MCP 共享同一云端记忆库与会话记录，不再在本地运行内置后端"
+                title: "账号",
+                subtitle: "登录同一账号，桌面端与手机端的对话和记忆自动同步"
             ) {
                 VStack(alignment: .leading, spacing: 14) {
-                    HStack(spacing: 10) {
-                        IndexMetricTile(label: "连接状态", value: state.isOnline ? "在线" : "未连接", isText: true)
-                        IndexMetricTile(label: "服务版本", value: state.health?.version.map { "v\($0)" } ?? "—", isText: true)
-                        IndexMetricTile(label: "记忆总数", value: state.health.map { "\($0.stats.total) 篇" } ?? "—", isText: true)
-                    }
-
-                    SettingsInlineRow(label: "远程 API 地址") {
-                        UnifiedFieldBox {
-                            TextField("https://decision.sakuramu.edu.kg", text: $remoteURLDraft)
-                        }
-                    }
-
-                    SettingsInlineRow(label: "连接访问密码") {
-                        UnifiedFieldBox {
-                            SecureField("输入 VPS 访问密码 (X-Access-Token)", text: $remoteTokenDraft)
-                        }
-                    }
-
-                    HStack(spacing: 10) {
-                        Button {
-                            Task {
-                                await state.testRemoteConnection(url: remoteURLDraft, token: remoteTokenDraft)
-                            }
-                        } label: {
-                            if state.isTestingRemoteConnection {
-                                HStack(spacing: 6) {
-                                    ProgressView().controlSize(.mini)
-                                    Text("校验中…")
-                                }
-                            } else {
-                                Label("测试远程连接", systemImage: "antenna.radiowaves.left.and.right")
+                    HStack(spacing: 12) {
+                        AccountAvatar(initial: state.accountInitial, size: 42, isSignedIn: state.isSignedIn)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(state.isSignedIn ? (state.accountDisplayName.isEmpty ? state.accountUsername : state.accountDisplayName) : "尚未登录")
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(Theme.textPrimary)
+                            HStack(spacing: 6) {
+                                Circle()
+                                    .fill(state.isOnline ? Theme.success : Theme.warning)
+                                    .frame(width: 6, height: 6)
+                                Text(state.isSignedIn ? "@\(state.accountUsername) · \(state.isOnline ? "已同步" : "离线")" : "登录后即可同步对话与记忆")
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(Theme.textSecondary)
                             }
                         }
-                        .buttonStyle(SubtleOutlineButtonStyle())
-                        .disabled(state.isTestingRemoteConnection)
-
-                        Button {
-                            Task {
-                                await state.saveRemoteConnection(url: remoteURLDraft, token: remoteTokenDraft)
-                                syncFromConfig()
-                            }
-                        } label: {
-                            Label("应用并重连 VPS", systemImage: "checkmark.icloud")
-                        }
-                        .buttonStyle(SprucePrimaryButtonStyle())
-
                         Spacer()
-
-                        Button {
-                            Task { await state.backupRemoteVaultToLocalICloud() }
-                        } label: {
-                            if state.isBackingUpVault {
-                                HStack(spacing: 6) {
-                                    ProgressView().controlSize(.mini)
-                                    Text("同步备份中…")
-                                }
-                            } else {
-                                Label("备份回本机 iCloud", systemImage: "arrow.down.doc")
-                            }
-                        }
-                        .buttonStyle(SubtleOutlineButtonStyle())
-                        .disabled(state.isBackingUpVault || !state.isOnline)
-                        .help("将 VPS 上的纯 Markdown 记忆库打包下载并同步到本地 iCloud 决策目录")
-                    }
-
-                    let cleanRemote = remoteURLDraft.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-                    let mcpURL = cleanRemote.isEmpty ? "" : "\(cleanRemote)/mcp"
-                    if !mcpURL.isEmpty {
-                        Rectangle().fill(Theme.borderSubtle.opacity(0.65)).frame(height: 1)
-                        CopyableEndpointRow(label: "手机端 API", value: "\(cleanRemote)/api") {
-                            copyToPasteboard("\(cleanRemote)/api", label: "手机端 API 地址")
-                        }
-                        CopyableEndpointRow(label: "ChatGPT MCP", value: mcpURL) {
-                            copyToPasteboard(mcpURL, label: "ChatGPT MCP URL")
-                        }
-                    }
-
-                    if !remoteTokenDraft.isEmpty {
-                        Rectangle().fill(Theme.borderSubtle.opacity(0.65)).frame(height: 1)
-                        HStack(spacing: 12) {
-                            Text("当前密码")
-                                .font(.system(size: 12.5, weight: .medium))
-                                .foregroundStyle(Theme.textSecondary)
-                                .frame(width: 96, alignment: .leading)
-                            Text("已保存在本机偏好设置（用于直连 VPS 与手机端/ChatGPT 授权）")
-                                .font(.system(size: 12))
-                                .foregroundStyle(Theme.textSecondary)
-                            Spacer()
-                            Button {
-                                copyToPasteboard(remoteTokenDraft, label: "访问密码")
-                            } label: {
-                                Label("复制密码", systemImage: "doc.on.doc")
+                        if state.isSignedIn {
+                            Button("退出登录") {
+                                Task { await state.signOut() }
                             }
                             .buttonStyle(SubtleOutlineButtonStyle(compact: true))
+                        } else {
+                            Button("登录") {
+                                state.showAccountSheet = true
+                            }
+                            .buttonStyle(SprucePrimaryButtonStyle(compact: true))
+                        }
+                    }
+
+                    if state.isSignedIn {
+                        Rectangle().fill(Theme.borderSubtle.opacity(0.65)).frame(height: 1)
+                        SettingsInlineRow(label: "当前密码") {
+                            UnifiedFieldBox {
+                                SecureField("输入当前密码", text: $oldPasswordDraft)
+                            }
+                        }
+                        SettingsInlineRow(label: "新密码") {
+                            UnifiedFieldBox {
+                                SecureField("至少 6 位", text: $newPasswordDraft)
+                            }
+                        }
+                        HStack {
+                            Text("修改后其他设备需要重新登录")
+                                .font(.system(size: 11.5))
+                                .foregroundStyle(Theme.textTertiary)
+                            Spacer()
+                            Button {
+                                Task {
+                                    isChangingPassword = true
+                                    if await state.changeAccountPassword(old: oldPasswordDraft, new: newPasswordDraft) {
+                                        oldPasswordDraft = ""
+                                        newPasswordDraft = ""
+                                    }
+                                    isChangingPassword = false
+                                }
+                            } label: {
+                                Label(isChangingPassword ? "修改中…" : "修改密码", systemImage: "key")
+                            }
+                            .buttonStyle(SubtleOutlineButtonStyle(compact: true))
+                            .disabled(isChangingPassword || oldPasswordDraft.isEmpty || newPasswordDraft.count < 6)
                         }
                     }
                 }
@@ -868,22 +829,66 @@ struct SettingsView: View {
                 .glassCard(cornerRadius: 16)
             }
 
-            // Card 2: Server Public Base URL & Access Password Rotation
-            SettingsSectionContainer(
-                title: "服务端安全与 MCP 元数据",
-                subtitle: "修改远程后端的 OAuth 公网域名或访问密码（点击右上角「保存配置」生效）"
-            ) {
-                VStack(alignment: .leading, spacing: 14) {
-                    SettingsInlineRow(label: "公网 HTTPS 域名") {
-                        UnifiedFieldBox {
-                            TextField("https://decision.sakuramu.edu.kg", text: $publicBaseUrl)
-                        }
-                    }
+            if state.isSignedIn {
+                SettingsSectionContainer(
+                    title: "邀请码",
+                    subtitle: "生成一次性邀请码，让新设备或家人创建账号。每个邀请码只能用一次，到期自动失效"
+                ) {
+                    InviteCodesCard()
+                }
+            }
 
-                    SettingsInlineRow(label: "重设访问密码") {
-                        UnifiedFieldBox {
-                            SecureField("留空表示保持当前服务端密码不变", text: $newServerPassword)
+            SettingsSectionContainer(
+                title: "备份与服务状态",
+                subtitle: "把记忆库另存一份到本机 iCloud，或查看服务运行情况"
+            ) {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 10) {
+                        Button {
+                            Task { await state.backupRemoteVaultToLocalICloud() }
+                        } label: {
+                            if state.isBackingUpVault {
+                                HStack(spacing: 6) {
+                                    ProgressView().controlSize(.mini)
+                                    Text("备份中…")
+                                }
+                            } else {
+                                Label("备份到本机 iCloud", systemImage: "icloud.and.arrow.down")
+                            }
                         }
+                        .buttonStyle(SubtleOutlineButtonStyle())
+                        .disabled(state.isBackingUpVault || !state.isOnline)
+
+                        Button {
+                            NSWorkspace.shared.open(URL(fileURLWithPath: state.localICloudVaultPath))
+                        } label: {
+                            Label("在访达中打开", systemImage: "folder")
+                        }
+                        .buttonStyle(SubtleOutlineButtonStyle())
+
+                        Spacer()
+
+                        Button {
+                            state.openStatusPage()
+                        } label: {
+                            Label("服务状态", systemImage: "waveform.path.ecg")
+                        }
+                        .buttonStyle(SubtleOutlineButtonStyle())
+                        .help("在浏览器中打开服务状态监控页")
+                    }
+                }
+                .padding(18)
+                .glassCard(cornerRadius: 16)
+            }
+
+            SettingsSectionContainer(
+                title: "在 ChatGPT 中使用",
+                subtitle: "在 ChatGPT 开发者模式里添加连接器，即可在 ChatGPT 网页或手机 App 中读取你的记忆"
+            ) {
+                VStack(alignment: .leading, spacing: 12) {
+                    let mcpURL = "\(state.activeBaseURL)/mcp"
+                    CopyableEndpointRow(label: "连接器地址", value: mcpURL) {
+                        copyToPasteboard(mcpURL, label: "连接器地址")
                     }
                 }
                 .padding(18)
@@ -892,12 +897,12 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - Tab 4: Remote Git Snapshots
+    // MARK: - Tab 4: Git Snapshots
 
     private var snapshotsSection: some View {
         SettingsSectionContainer(
-            title: "云端 Git 自动版本快照",
-            subtitle: "由远程服务器外置 .memory-git 自动维护，每次记忆变更自动留档"
+            title: "自动版本快照",
+            subtitle: "每次记忆变更自动留档，可随时追溯"
         ) {
             VStack(alignment: .leading, spacing: 0) {
                 if state.gitHistory.isEmpty {
@@ -958,7 +963,7 @@ extension SettingsView {
                 HStack(spacing: 10) {
                     IndexMetricTile(label: "当前版本", value: "v\(updater.currentVersion)", isText: true)
                     IndexMetricTile(label: "最新发布", value: updater.latest.map { "v\($0.version)" } ?? "—", isText: true)
-                    IndexMetricTile(label: "服务端版本", value: state.health?.version.map { "v\($0)" } ?? "—", isText: true)
+                    IndexMetricTile(label: "同步状态", value: state.isOnline ? "已同步" : "离线", isText: true)
                 }
 
                 HStack(spacing: 10) {

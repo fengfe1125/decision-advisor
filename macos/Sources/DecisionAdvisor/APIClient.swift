@@ -8,11 +8,18 @@ enum APIError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidURL: return "无效的服务地址"
-        case .httpError(let code, let detail): return "HTTP \(code): \(detail)"
+        case .invalidURL: return "无效的地址"
+        case .httpError(401, _): return "登录已失效，请重新登录"
+        case .httpError(let code, let detail):
+            return detail.isEmpty ? "请求失败（\(code)）" : detail
         case .decodeError(let msg): return "数据解析失败: \(msg)"
-        case .offline(let msg): return "无法连接后端服务: \(msg)"
+        case .offline: return "网络连接失败，请检查网络后重试"
         }
+    }
+
+    var isUnauthorized: Bool {
+        if case .httpError(401, _) = self { return true }
+        return false
     }
 }
 
@@ -111,6 +118,57 @@ final class APIClient: Sendable {
         } catch {
             throw APIError.decodeError(error.localizedDescription)
         }
+    }
+
+    // MARK: - Account
+
+    func authStatus() async throws -> AuthStatusResponse {
+        try await perform("/api/auth/status")
+    }
+
+    func login(username: String, password: String, device: String) async throws -> AccountSessionResponse {
+        let data = try JSONSerialization.data(withJSONObject: [
+            "username": username, "password": password, "device": device,
+        ])
+        return try await perform("/api/account/login", method: "POST", body: data, timeout: 30)
+    }
+
+    func register(username: String, password: String, inviteCode: String, displayName: String) async throws -> AccountSessionResponse {
+        let data = try JSONSerialization.data(withJSONObject: [
+            "username": username, "password": password,
+            "invite_code": inviteCode, "display_name": displayName,
+        ])
+        return try await perform("/api/account/register", method: "POST", body: data, timeout: 30)
+    }
+
+    func fetchAccount() async throws -> AccountMeResponse {
+        try await perform("/api/account/me")
+    }
+
+    func logout() async {
+        struct Ack: Decodable { let ok: Bool }
+        let _: Ack? = try? await perform("/api/account/logout", method: "POST", timeout: 10)
+    }
+
+    func listInvites() async throws -> [InviteDTO] {
+        let res: InviteListResponse = try await perform("/api/account/invites")
+        return res.items
+    }
+
+    func createInvite(expiresDays: Int, note: String) async throws -> InviteCreateResponse {
+        let data = try JSONSerialization.data(withJSONObject: ["expires_days": expiresDays, "note": note])
+        return try await perform("/api/account/invites", method: "POST", body: data, timeout: 30)
+    }
+
+    func revokeInvite(id: String) async throws {
+        struct Ack: Decodable { let ok: Bool }
+        let _: Ack = try await perform("/api/account/invites/\(id)", method: "DELETE", timeout: 30)
+    }
+
+    func changePassword(old: String, new: String) async throws {
+        struct Ack: Decodable { let ok: Bool }
+        let data = try JSONSerialization.data(withJSONObject: ["old_password": old, "new_password": new])
+        let _: Ack = try await perform("/api/account/password", method: "POST", body: data, timeout: 30)
     }
 
     // MARK: - Endpoints
@@ -269,7 +327,13 @@ final class APIClient: Sendable {
 
     func extractProposals(sessionId: String?, messages: [ChatMessageItem], providerId: String?, allowSensitive: Bool) async throws -> ExtractProposalsResponse {
         var obj: [String: Any] = [
-            "messages": messages.map { ["role": $0.role, "content": $0.content] },
+            "messages": messages.map { msg -> [String: Any] in
+                var item: [String: Any] = ["role": msg.role, "content": msg.content]
+                if msg.role == "user", !msg.images.isEmpty {
+                    item["images"] = msg.images.map(\.jsonObject)
+                }
+                return item
+            },
             "allow_sensitive": allowSensitive,
         ]
         if let sid = sessionId { obj["session_id"] = sid }
@@ -401,6 +465,10 @@ final class APIClient: Sendable {
                     if http.statusCode >= 400 {
                         var errBuf = ""
                         for try await line in bytes.lines { errBuf += line }
+                        if let obj = try? JSONSerialization.jsonObject(with: Data(errBuf.utf8)) as? [String: Any],
+                           let detail = obj["detail"] as? String {
+                            errBuf = detail
+                        }
                         throw APIError.httpError(http.statusCode, errBuf)
                     }
 

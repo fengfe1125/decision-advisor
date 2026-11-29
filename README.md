@@ -90,8 +90,15 @@
    open "/Applications/成长决策顾问.app"
    ```
 3. 首次打开 App 后：
-   - 可在 **「⚙️ 模型与设置 → 连接与同步」** 中选择 **「App 内置本地引擎」** 或 **「远程 VPS (24/7 在线)」**；
-   - 在 **「大模型」** 标签页点击 **「使用 ChatGPT 授权登录」**，或填入 DeepSeek / OpenAI / Claude / Gemini API Key，点击 **「保存并测试」** 即可开始对话。
+   - 用 **账号登录**（左下角账号栏）。第一次使用请选「创建账号」，邀请码可填服务端 `config.local.json` 里的 `access_token`；之后在 **「设置 → 账号与同步 → 邀请码」** 生成一次性邀请码给新设备或家人；任何设备用同一账号登录即可同步；
+   - 点击左下角齿轮进入 **「设置 → 大模型」**，点击 **「使用 ChatGPT 授权登录」**，或填入 DeepSeek / OpenAI / Claude / Gemini API Key，点击 **「保存并测试」** 即可开始对话。
+   - 服务地址固定为公开部署地址，界面中不再展示；开发调试时可用 `defaults write com.sakura.decision-advisor da.remote_server_url http://127.0.0.1:8789` 临时改指本地后端。
+
+### 账号、邀请码与服务状态页（v0.20）
+
+- **邀请码**：已登录用户可在 App 中生成一次性邀请码（格式 `DA-XXXX-XXXX`，1 / 7 / 30 天有效，可撤销，库内只存哈希）；接口为 `GET/POST /api/account/invites`、`DELETE /api/account/invites/{id}`。服务器上还没有任何账号且未设访问密码时，第一个账号无需邀请码。
+- **账号**：`POST /api/account/register`（需邀请码：一次性邀请码或服务端访问密码）、`POST /api/account/login` 返回 `das_…` 会话令牌（有效期 90 天，库内只存哈希），客户端以 `X-Access-Token` 携带。旧的访问密码依旧有效，iOS 端与 MCP 不受影响。
+- **服务状态页**：浏览器打开 `https://<域名>/status`，用同一账号登录后可看到运行时长、每分钟请求数、p95 响应时间、内存 / CPU 曲线、组件健康、主机资源与最近的 5xx 错误，每 10 秒自动刷新。指标保存在进程内存中，服务重启后从零开始。
 
 > **签名说明**：macOS 安装包采用本地 ad-hoc 签名（未 Apple 公证）。若首次在另一台 Mac 打开提示无法验证开发者，可在终端执行 `xattr -cr "/Applications/成长决策顾问.app"` 后打开。
 
