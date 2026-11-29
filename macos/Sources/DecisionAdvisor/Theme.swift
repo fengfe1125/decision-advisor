@@ -1,9 +1,9 @@
 import AppKit
 import SwiftUI
 
-// MARK: - Adaptive Color Palette ("白玻璃 · White Glass")
-// 风格 B：macOS 原生 Liquid Glass 质感。亮色模式界面为纯白 + 中性浅灰，
-// 绿色只用于按钮、选中态与强调色。
+// MARK: - Adaptive Color Palette ("极简单色 · Neutral Monochrome")
+// 纯净黑白灰原生 macOS 极简风：所有表面、描边、按钮、图标与选中态保持中性单色，
+// 色彩仅克制用于极小语义状态圆点（在线/警告/错误）与危险操作提示。
 
 enum Theme {
     private static func dynamic(
@@ -28,168 +28,167 @@ enum Theme {
         }
     }
 
-    // Surfaces
+    // Surfaces (pure neutral grayscale)
     static let sidebarBg = dynamic(
-        light: (0.969, 0.973, 0.969), dark: (0.110, 0.141, 0.129),   // #F7F8F7 / #1C2421
-        lightAlpha: 0.92, darkAlpha: 0.62
+        light: (0.965, 0.965, 0.969), dark: (0.086, 0.086, 0.094),   // #F6F6F7 / #161618
+        lightAlpha: 0.96, darkAlpha: 0.92
     )
-    /// 侧边栏底色：比主画布明显更深，让左右两栏分界清晰。
+    /// 侧边栏底色：纯净中性浅灰 / 深炭灰，与主画布形成克制分区。
     static let sidebarDeep = dynamic(
-        light: (0.918, 0.933, 0.925), dark: (0.059, 0.078, 0.071),   // #EAEEEC / #0F1412
-        lightAlpha: 1.0, darkAlpha: 0.96
+        light: (0.965, 0.965, 0.969), dark: (0.086, 0.086, 0.094),   // #F6F6F7 / #161618
+        lightAlpha: 1.0, darkAlpha: 1.0
     )
-    /// 侧边栏外缘描边
+    /// 侧边栏外缘细分割线
     static let sidebarEdge = dynamic(
-        light: (0.792, 0.816, 0.804), dark: (0.231, 0.286, 0.267),   // #CAD0CD / #3B4944
+        light: (0.902, 0.902, 0.910), dark: (0.153, 0.153, 0.165),   // #E6E6E8 / #27272A
         lightAlpha: 1.0, darkAlpha: 1.0
     )
     static let canvasBg = dynamic(
         light: (1.000, 1.000, 1.000),  // #FFFFFF 纯白
-        dark:  (0.071, 0.098, 0.090)   // #121917 深松绿
+        dark:  (0.067, 0.067, 0.075)   // #111113 深炭黑
     )
     static let cardBg = dynamic(
-        light: (1.000, 1.000, 1.000), dark: (0.129, 0.165, 0.153),   // 白 / #212A27
-        lightAlpha: 1.0, darkAlpha: 0.82
+        light: (0.980, 0.980, 0.984), dark: (0.102, 0.102, 0.114),   // #FAFAFB / #1A1A1D
+        lightAlpha: 1.0, darkAlpha: 1.0
     )
     static let cardSolid = dynamic(
-        light: (1.000, 1.000, 1.000),
-        dark:  (0.145, 0.184, 0.169)   // #252F2B
+        light: (1.000, 1.000, 1.000),  // #FFFFFF
+        dark:  (0.118, 0.118, 0.133)   // #1E1E22
     )
     static let surfaceSubtle = dynamic(
-        light: (0.945, 0.953, 0.949), dark: (0.149, 0.188, 0.173),   // #F1F3F2 / #26302C
-        lightAlpha: 1.0, darkAlpha: 0.9
+        light: (0.949, 0.949, 0.957), dark: (0.133, 0.133, 0.149),   // #F2F2F4 / #222226
+        lightAlpha: 1.0, darkAlpha: 1.0
     )
     static let hoverFill = dynamic(
-        light: (0.922, 0.933, 0.929), dark: (0.180, 0.227, 0.208),   // #EBEEED / #2E3A35
-        lightAlpha: 0.9, darkAlpha: 0.9
+        light: (0.925, 0.925, 0.937), dark: (0.165, 0.165, 0.184),   // #ECECEF / #2A2A2F
+        lightAlpha: 1.0, darkAlpha: 1.0
     )
     static let codeBg = dynamic(
-        light: (0.965, 0.969, 0.965),  // #F6F7F6
-        dark:  (0.090, 0.118, 0.110)   // #171E1C
+        light: (0.965, 0.965, 0.973),  // #F6F6F8
+        dark:  (0.094, 0.094, 0.106)   // #18181B
     )
 
-    // Hairlines & Borders (带一点绿的细线)
+    // Hairlines & Borders (neutral)
     static let borderSubtle = dynamic(
-        light: (0.882, 0.894, 0.886), dark: (0.212, 0.263, 0.243),   // #E1E4E2 / #364340
-        lightAlpha: 0.85, darkAlpha: 1.0
+        light: (0.898, 0.898, 0.910), dark: (0.169, 0.169, 0.188),   // #E5E5E8 / #2B2B30
+        lightAlpha: 1.0, darkAlpha: 1.0
     )
     static let borderStrong = dynamic(
-        light: (0.800, 0.816, 0.808),  // #CCD0CE
-        dark:  (0.275, 0.337, 0.314)   // #465650
+        light: (0.812, 0.812, 0.831),  // #CFCFD4
+        dark:  (0.239, 0.239, 0.267)   // #3D3D44
     )
-    /// 玻璃面板内描边的高光（亮色模式为白色高光）
+    /// 轻薄内描边高光
     static let glassEdge = dynamic(
         light: (1.0, 1.0, 1.0), dark: (1.0, 1.0, 1.0),
-        lightAlpha: 0.85, darkAlpha: 0.08
+        lightAlpha: 0.6, darkAlpha: 0.05
     )
 
     // Typography
     static let textPrimaryNS = dynamicNSColor(
-        light: (0.110, 0.122, 0.118),  // #1C1F1E
-        dark:  (0.918, 0.937, 0.925)   // #EAEFEC
+        light: (0.078, 0.078, 0.086),  // #141416
+        dark:  (0.949, 0.949, 0.957)   // #F2F2F4
     )
     static let textPrimary = Color(nsColor: textPrimaryNS)
     static let textSecondary = dynamic(
-        light: (0.373, 0.400, 0.384),  // #5F6662
-        dark:  (0.612, 0.667, 0.643)   // #9CAAA4
+        light: (0.353, 0.353, 0.376),  // #5A5A60
+        dark:  (0.631, 0.631, 0.667)   // #A1A1AA
     )
     static let textTertiary = dynamic(
-        light: (0.608, 0.631, 0.616),  // #9BA19D
-        dark:  (0.431, 0.490, 0.463)   // #6E7D76
+        light: (0.580, 0.580, 0.612),  // #94949C
+        dark:  (0.431, 0.431, 0.467)   // #6E6E77
     )
 
-    // Brand Accent — 按钮绿（白底上的清爽绿色）
+    // Monochrome Accent — 炭黑 / 近白（无彩色泛滥）
     static let accent = dynamic(
-        light: (0.420, 0.784, 0.608),  // #6BC89B 淡绿（图标、开关、选中描边）
-        dark:  (0.420, 0.800, 0.670)   // #6BCCAB
+        light: (0.094, 0.094, 0.106),  // #18181B
+        dark:  (0.957, 0.957, 0.961)   // #F4F4F5
     )
     static let accentHover = dynamic(
-        light: (0.690, 0.890, 0.788),  // #B0E3C9 淡绿按钮悬停
-        dark:  (0.500, 0.850, 0.730)
+        light: (0.180, 0.180, 0.200),  // #2E2E33
+        dark:  (0.855, 0.855, 0.875)   // #DADADF
     )
     static let accentLight = dynamic(
-        light: (0.835, 0.957, 0.894),  // #D5F4E4 淡绿按钮上沿
-        dark:  (0.361, 0.690, 0.580)
+        light: (0.114, 0.114, 0.129),
+        dark:  (0.957, 0.957, 0.961)
     )
-    /// 浅底上的绿色文字（选中项、标签），比 accent 略深以保证可读性
+    /// 选中项文字与光标色
     static let accentInkNS = dynamicNSColor(
-        light: (0.165, 0.478, 0.333),  // #2A7A55 淡绿底上的深绿字
-        dark:  (0.620, 0.890, 0.790)   // #9EE3C9
+        light: (0.078, 0.078, 0.086),  // #141416
+        dark:  (0.957, 0.957, 0.961)   // #F4F4F5
     )
     static let accentInk = Color(nsColor: accentInkNS)
     static let accentSoft = dynamic(
-        light: (0.420, 0.784, 0.608), dark: (0.420, 0.800, 0.670),
-        lightAlpha: 0.10, darkAlpha: 0.15
+        light: (0.094, 0.094, 0.106), dark: (0.957, 0.957, 0.961),
+        lightAlpha: 0.06, darkAlpha: 0.10
     )
     static let accentBorder = dynamic(
-        light: (0.420, 0.784, 0.608), dark: (0.420, 0.800, 0.670),
-        lightAlpha: 0.35, darkAlpha: 0.40
+        light: (0.094, 0.094, 0.106), dark: (0.957, 0.957, 0.961),
+        lightAlpha: 0.22, darkAlpha: 0.24
     )
-    /// 选中态的淡绿填充（侧边栏菜单、筛选胶囊等）
+    /// 选中态的中性灰填充（侧边栏菜单、筛选胶囊等）
     static let selectionFill = dynamic(
-        light: (0.922, 0.973, 0.945),  // #EBF8F1
-        dark:  (0.153, 0.282, 0.239)   // #27483D
+        light: (0.925, 0.925, 0.937),  // #ECECEF
+        dark:  (0.153, 0.153, 0.173)   // #27272C
     )
-    /// 用户消息气泡：浅薄荷底 + 深绿字
+    /// 用户消息气泡：单色浅灰底 + 炭黑字
     static let userBubble = dynamic(
-        light: (0.906, 0.969, 0.937),  // #E7F7EF
-        dark:  (0.165, 0.329, 0.275)   // #2A5446
+        light: (0.949, 0.949, 0.957),  // #F2F2F4
+        dark:  (0.149, 0.149, 0.169)   // #26262B
     )
     static let userBubbleText = dynamic(
-        light: (0.137, 0.290, 0.220),  // #234A38
-        dark:  (0.918, 0.965, 0.945)
+        light: (0.078, 0.078, 0.086),  // #141416
+        dark:  (0.949, 0.949, 0.957)   // #F2F2F4
     )
-    /// 按钮下沿的淡绿
     static let accentPastel = dynamic(
-        light: (0.741, 0.910, 0.824),  // #BDE8D2
-        dark:  (0.290, 0.659, 0.537)
+        light: (0.094, 0.094, 0.106),
+        dark:  (0.925, 0.925, 0.935)
     )
-    /// 按钮文字/图标颜色（亮色模式深绿，深色模式白）
+    /// 主按钮文字/图标颜色（亮色模式白，深色模式近黑）
     static let onAccent = dynamic(
-        light: (0.165, 0.478, 0.333),  // #2A7A55
-        dark:  (1.0, 1.0, 1.0)
+        light: (1.0, 1.0, 1.0),
+        dark:  (0.067, 0.067, 0.075)
     )
-    /// 主按钮的渐变（淡淡的薄荷绿）
+    /// 主按钮填充（保持单色实心，无彩色渐变）
     static var accentGradient: LinearGradient {
-        LinearGradient(colors: [accentLight, accentPastel], startPoint: .top, endPoint: .bottom)
+        LinearGradient(colors: [accent, accent], startPoint: .top, endPoint: .bottom)
     }
 
-    // Semantic
+    // Semantic (仅用于状态圆点与危险/警告提示)
     static let success = dynamic(
-        light: (0.165, 0.600, 0.400),  // #2A9966
-        dark:  (0.325, 0.780, 0.560)
+        light: (0.133, 0.627, 0.420),  // #22A06B
+        dark:  (0.204, 0.780, 0.510)   // #34C782
     )
     static let successSoft = dynamic(
-        light: (0.165, 0.600, 0.400), dark: (0.325, 0.780, 0.560),
-        lightAlpha: 0.12, darkAlpha: 0.16
+        light: (0.133, 0.627, 0.420), dark: (0.204, 0.780, 0.510),
+        lightAlpha: 0.10, darkAlpha: 0.14
     )
     static let warning = dynamic(
-        light: (0.745, 0.490, 0.090),  // #BE7D17
-        dark:  (0.910, 0.660, 0.330)
+        light: (0.788, 0.510, 0.086),  // #C98216
+        dark:  (0.898, 0.643, 0.231)   // #E5A43B
     )
     static let warningSoft = dynamic(
-        light: (0.906, 0.627, 0.157), dark: (0.910, 0.660, 0.330),
-        lightAlpha: 0.14, darkAlpha: 0.16
+        light: (0.788, 0.510, 0.086), dark: (0.898, 0.643, 0.231),
+        lightAlpha: 0.10, darkAlpha: 0.14
     )
     static let danger = dynamic(
-        light: (0.780, 0.255, 0.290),  // #C7414A
-        dark:  (0.918, 0.450, 0.460)
+        light: (0.812, 0.235, 0.271),  // #CF3C45
+        dark:  (0.918, 0.380, 0.400)   // #EA6166
     )
     static let dangerSoft = dynamic(
-        light: (0.780, 0.255, 0.290), dark: (0.918, 0.450, 0.460),
-        lightAlpha: 0.11, darkAlpha: 0.16
+        light: (0.812, 0.235, 0.271), dark: (0.918, 0.380, 0.400),
+        lightAlpha: 0.09, darkAlpha: 0.14
     )
 
     // 回答结构标签配色（事实 / 推断 / 反方 …）
-    static let tagBlue = dynamic(light: (0.224, 0.345, 0.659), dark: (0.478, 0.627, 0.910))
-    static let tagViolet = dynamic(light: (0.400, 0.275, 0.659), dark: (0.659, 0.580, 0.918))
-    static let tagGold = dynamic(light: (0.541, 0.416, 0.0), dark: (0.890, 0.800, 0.420))
+    static let tagBlue = dynamic(light: (0.25, 0.25, 0.28), dark: (0.75, 0.75, 0.80))
+    static let tagViolet = dynamic(light: (0.32, 0.32, 0.36), dark: (0.70, 0.70, 0.75))
+    static let tagGold = dynamic(light: (0.40, 0.40, 0.44), dark: (0.66, 0.66, 0.70))
 
-    static let headerHeight: CGFloat = 56
-    static let sidebarWidth: CGFloat = 252
+    static let headerHeight: CGFloat = 52
+    static let sidebarWidth: CGFloat = 244
     static let inspectorWidth: CGFloat = 284
     static let panelInset: CGFloat = 8
-    static let panelRadius: CGFloat = 16
+    static let panelRadius: CGFloat = 14
     static let trafficLightClearance: CGFloat = 84
 }
 
@@ -214,112 +213,72 @@ struct VisualEffectBackground: NSViewRepresentable {
     }
 }
 
-/// 整个窗口的底：亮色模式纯白；深色模式保留几团极淡的绿色色斑增加景深。
+/// 整个窗口的底：纯净中性纯白 / 深炭黑，无彩色背景斑块。
 struct MintBackdrop: View {
-    @Environment(\.colorScheme) private var scheme
-
     var body: some View {
-        let dark = scheme == .dark
-        ZStack {
-            Theme.canvasBg
-            GeometryReader { geo in
-                let w = geo.size.width
-                let h = geo.size.height
-                ZStack {
-                    Circle()
-                        .fill(Color(red: 0.60, green: 0.85, blue: 0.74).opacity(dark ? 0.10 : 0))
-                        .frame(width: w * 0.62, height: w * 0.62)
-                        .position(x: w * 0.12, y: h * 0.08)
-                    Circle()
-                        .fill(Color(red: 0.70, green: 0.86, blue: 0.86).opacity(dark ? 0.07 : 0))
-                        .frame(width: w * 0.55, height: w * 0.55)
-                        .position(x: w * 0.92, y: h * 0.18)
-                    Circle()
-                        .fill(Color(red: 0.86, green: 0.92, blue: 0.78).opacity(dark ? 0.05 : 0))
-                        .frame(width: w * 0.6, height: w * 0.6)
-                        .position(x: w * 0.72, y: h * 1.02)
-                }
-                .blur(radius: 90)
-            }
-        }
-        .ignoresSafeArea()
+        Theme.canvasBg
+            .ignoresSafeArea()
     }
 }
 
-/// 浮动玻璃面板：毛玻璃 + 淡绿白色调 + 内描边高光 + 柔和投影。
+/// 浮动轻量面板（输入框、检查器、提示横幅）：克制细描边 + 轻投影。
 struct GlassPanelModifier: ViewModifier {
     var cornerRadius: CGFloat = Theme.panelRadius
-    var tint: Color = Theme.sidebarBg
+    var tint: Color = Theme.cardSolid
     var shadow: Bool = true
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         content
-            .background {
-                ZStack {
-                    VisualEffectBackground(material: .hudWindow, blendingMode: .withinWindow)
-                    tint
-                }
-                .clipShape(shape)
-            }
-            .overlay(shape.strokeBorder(Theme.glassEdge, lineWidth: 1))
-            .overlay(shape.strokeBorder(Color.black.opacity(0.045), lineWidth: 0.5))
-            .shadow(color: Color.black.opacity(shadow ? 0.07 : 0), radius: 14, y: 5)
+            .background(shape.fill(tint))
+            .overlay(shape.strokeBorder(Theme.borderSubtle, lineWidth: 0.75))
+            .shadow(color: Color.black.opacity(shadow ? 0.055 : 0), radius: 10, y: 4)
     }
 }
 
-/// 轻量玻璃卡片（不使用 NSVisualEffectView，适合列表内大量重复的卡片）。
+/// 平面细线卡片：纯中性灰白底 + 0.75pt 细描边，无外发光阴影与粗彩框。
 struct GlassCardModifier: ViewModifier {
-    var cornerRadius: CGFloat = 14
+    var cornerRadius: CGFloat = 12
     var isSelected: Bool = false
     var isHovering: Bool = false
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         content
-            .background(shape.fill(isSelected || isHovering ? Theme.cardSolid.opacity(0.94) : Theme.cardBg))
-            .overlay(shape.strokeBorder(Theme.glassEdge, lineWidth: 1))
-            .overlay(
-                shape.strokeBorder(
-                    isSelected ? Theme.accent : Color.black.opacity(0.05),
-                    lineWidth: isSelected ? 2 : 0.5
+            .background(
+                shape.fill(
+                    isSelected
+                    ? Theme.cardSolid
+                    : (isHovering ? Theme.surfaceSubtle.opacity(0.8) : Theme.cardBg)
                 )
             )
-            .shadow(
-                color: isSelected
-                    ? Theme.accent.opacity(0.18)
-                    : Color.black.opacity(isHovering ? 0.08 : 0.035),
-                radius: isSelected || isHovering ? 12 : 5,
-                y: isSelected || isHovering ? 5 : 2
+            .overlay(
+                shape.strokeBorder(
+                    isSelected ? Theme.textPrimary.opacity(0.42) : Theme.borderSubtle,
+                    lineWidth: isSelected ? 1.0 : 0.75
+                )
             )
     }
 }
 
-/// 工具栏里的玻璃胶囊（分段控件、模型选择、检查器按钮等）。
+/// 工具栏轻量容器（无浮夸阴影）。
 struct GlassCapsuleModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
-            .background(Capsule().fill(Theme.cardBg))
-            .overlay(Capsule().strokeBorder(Theme.glassEdge, lineWidth: 1))
-            .overlay(Capsule().strokeBorder(Color.black.opacity(0.07), lineWidth: 0.5))
-            .shadow(color: Color.black.opacity(0.07), radius: 8, y: 3)
+            .background(Capsule().fill(Theme.surfaceSubtle))
+            .overlay(Capsule().strokeBorder(Theme.borderSubtle, lineWidth: 0.5))
     }
 }
 
-/// 侧边栏面板：紧贴窗口上/下/左边缘（无外边距、无圆角边框），右侧以一条贯通上下的直线分割线与主画布分隔。
+/// 侧边栏面板：紧贴窗口上/下/左边缘，右侧以 0.5pt 极细中性线与主画布分隔。
 struct SidebarPanelModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
-            .background {
-                ZStack {
-                    VisualEffectBackground(material: .sidebar, blendingMode: .withinWindow)
-                    Theme.sidebarDeep
-                }
-            }
+            .background(Theme.sidebarDeep)
             .overlay(alignment: .trailing) {
                 Rectangle()
                     .fill(Theme.sidebarEdge)
-                    .frame(width: 1)
+                    .frame(width: 0.5)
             }
     }
 }
@@ -579,7 +538,7 @@ struct WindowConfigurator: NSViewRepresentable {
         window.isMovableByWindowBackground = false
         window.backgroundColor = Theme.dynamicNSColor(
             light: (1.0, 1.0, 1.0),
-            dark:  (0.071, 0.098, 0.090)
+            dark:  (0.067, 0.067, 0.075)
         )
     }
 }
@@ -599,7 +558,7 @@ struct WindowDragHandle: NSViewRepresentable {
     }
 }
 
-// MARK: - Unified Segmented Pill Control (玻璃胶囊分段控件)
+// MARK: - Unified Segmented Control (平实单色分段控件)
 
 struct UnifiedSegmentedControl<Option: Identifiable & Hashable>: View {
     let options: [Option]
@@ -616,7 +575,7 @@ struct UnifiedSegmentedControl<Option: Identifiable & Hashable>: View {
             ForEach(options) { option in
                 let isSelected = selection == option
                 Button {
-                    withAnimation(.spring(response: 0.26, dampingFraction: 0.84)) {
+                    withAnimation(.spring(response: 0.22, dampingFraction: 0.88)) {
                         selection = option
                     }
                 } label: {
@@ -624,26 +583,29 @@ struct UnifiedSegmentedControl<Option: Identifiable & Hashable>: View {
                         if let icon {
                             Image(systemName: icon(option))
                                 .font(.system(size: compact ? 10.5 : 11.5, weight: .medium))
-                                .foregroundStyle(isSelected ? Theme.accent : Theme.textTertiary)
+                                .foregroundStyle(isSelected ? Theme.textPrimary : Theme.textTertiary)
                         }
                         Text(label(option))
                             .font(.system(size: compact ? 12 : 12.5, weight: isSelected ? .semibold : .medium))
                             .foregroundStyle(isSelected ? Theme.textPrimary : (hovered == option ? Theme.textPrimary.opacity(0.85) : Theme.textSecondary))
                             .lineLimit(1)
                     }
-                    .padding(.horizontal, compact ? 10 : 13)
-                    .padding(.vertical, compact ? 5 : 6)
+                    .padding(.horizontal, compact ? 10 : 12)
+                    .padding(.vertical, compact ? 4.5 : 5.5)
                     .frame(maxWidth: compact ? .infinity : nil)
                     .background {
                         if isSelected {
-                            Capsule()
+                            RoundedRectangle(cornerRadius: 7, style: .continuous)
                                 .fill(Theme.cardSolid)
-                                .shadow(color: .black.opacity(0.12), radius: 3, y: 1)
-                                .overlay(Capsule().strokeBorder(Color.black.opacity(0.05), lineWidth: 0.5))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                        .strokeBorder(Theme.borderSubtle.opacity(0.8), lineWidth: 0.5)
+                                )
+                                .shadow(color: .black.opacity(0.06), radius: 2, y: 1)
                                 .matchedGeometryEffect(id: "active-pill", in: pillNamespace)
                         }
                     }
-                    .contentShape(Capsule())
+                    .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .onHover { inside in
@@ -652,12 +614,19 @@ struct UnifiedSegmentedControl<Option: Identifiable & Hashable>: View {
             }
         }
         .padding(3)
-        .glassCapsule()
+        .background(
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .fill(Theme.surfaceSubtle)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .strokeBorder(Theme.borderSubtle.opacity(0.75), lineWidth: 0.5)
+        )
         .fixedSize(horizontal: !compact, vertical: false)
     }
 }
 
-// MARK: - Unified Button Styles
+// MARK: - Unified Button Styles (极简单色黑白灰)
 
 struct SprucePrimaryButtonStyle: ButtonStyle {
     var compact: Bool = false
@@ -673,25 +642,22 @@ struct SprucePrimaryButtonStyle: ButtonStyle {
         @State private var isHovering = false
 
         var body: some View {
+            let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
             configuration.label
-                .font(.system(size: compact ? 12.5 : 13, weight: .semibold))
-                .foregroundStyle(Theme.onAccent.opacity(isEnabled ? 1.0 : 0.6))
-                .padding(.horizontal, compact ? 13 : 17)
-                .padding(.vertical, compact ? 6 : 8)
+                .font(.system(size: compact ? 12 : 12.5, weight: .semibold))
+                .foregroundStyle(isEnabled ? Theme.onAccent : Theme.textTertiary)
+                .padding(.horizontal, compact ? 12 : 15)
+                .padding(.vertical, compact ? 6 : 7.5)
                 .background(
-                    Capsule()
-                        .fill(
-                            !isEnabled
-                            ? AnyShapeStyle(Theme.accentSoft)
-                            : (configuration.isPressed || isHovering
-                               ? AnyShapeStyle(Theme.accentHover)
-                               : AnyShapeStyle(Theme.accentGradient))
-                        )
+                    shape.fill(
+                        !isEnabled
+                        ? Theme.surfaceSubtle
+                        : (configuration.isPressed || isHovering ? Theme.accentHover : Theme.accent)
+                    )
                 )
-                .overlay(Capsule().strokeBorder(Theme.accent.opacity(0.25), lineWidth: 0.6))
-                .shadow(color: Theme.accent.opacity(isEnabled ? 0.15 : 0), radius: 5, y: 2)
                 .scaleEffect(configuration.isPressed ? 0.985 : 1.0)
                 .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+                .contentShape(shape)
                 .onHover { isHovering = $0 }
         }
     }
@@ -713,34 +679,29 @@ struct SubtleOutlineButtonStyle: ButtonStyle {
         @State private var isHovering = false
 
         var body: some View {
+            let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
             configuration.label
                 .font(.system(size: compact ? 12 : 12.5, weight: .medium))
-                .foregroundStyle(
-                    !isEnabled
-                    ? Theme.textTertiary
-                    : (isActive ? Theme.accent : Theme.textPrimary)
-                )
-                .padding(.horizontal, compact ? 11 : 14)
+                .foregroundStyle(!isEnabled ? Theme.textTertiary : Theme.textPrimary)
+                .padding(.horizontal, compact ? 10 : 13)
                 .padding(.vertical, compact ? 5.5 : 7)
                 .background(
-                    Capsule()
-                        .fill(
-                            isActive
-                            ? Theme.accentSoft
-                            : (configuration.isPressed || isHovering ? Theme.cardSolid : Theme.cardBg)
-                        )
-                )
-                .overlay(Capsule().strokeBorder(Theme.glassEdge, lineWidth: 1))
-                .overlay(
-                    Capsule().strokeBorder(
-                        isActive ? Theme.accentBorder : Color.black.opacity(0.08),
-                        lineWidth: isActive ? 0.9 : 0.5
+                    shape.fill(
+                        isActive
+                        ? Theme.selectionFill
+                        : (configuration.isPressed || isHovering ? Theme.hoverFill : Theme.cardSolid)
                     )
                 )
-                .shadow(color: Color.black.opacity(0.06), radius: 4, y: 1.5)
+                .overlay(
+                    shape.strokeBorder(
+                        isActive ? Theme.borderStrong : Theme.borderSubtle,
+                        lineWidth: 0.75
+                    )
+                )
                 .opacity(isEnabled ? 1.0 : 0.6)
                 .scaleEffect(configuration.isPressed ? 0.985 : 1.0)
                 .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+                .contentShape(shape)
                 .onHover { isHovering = $0 }
         }
     }
@@ -761,24 +722,24 @@ struct GhostIconButtonStyle: ButtonStyle {
         @State private var isHovering = false
 
         var body: some View {
+            let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
             configuration.label
                 .frame(width: size, height: size)
-                .foregroundStyle(isActive ? Theme.accent : (isHovering ? Theme.textPrimary : Theme.textSecondary))
+                .foregroundStyle(isActive || isHovering ? Theme.textPrimary : Theme.textSecondary)
                 .background(
-                    Capsule()
-                        .fill(
-                            isActive
-                            ? Theme.accentSoft
-                            : (configuration.isPressed || isHovering ? Theme.hoverFill.opacity(0.8) : .clear)
-                        )
+                    shape.fill(
+                        isActive
+                        ? Theme.selectionFill
+                        : (configuration.isPressed || isHovering ? Theme.hoverFill : .clear)
+                    )
                 )
-                .contentShape(Capsule())
+                .contentShape(shape)
                 .onHover { isHovering = $0 }
         }
     }
 }
 
-// MARK: - Unified Styled Field Container
+// MARK: - Unified Styled Field & Neutral Picker Controls
 
 struct UnifiedFieldBox<Content: View>: View {
     let content: Content
@@ -793,12 +754,192 @@ struct UnifiedFieldBox<Content: View>: View {
             .font(.system(size: 13))
             .foregroundStyle(Theme.textPrimary)
             .padding(.horizontal, 10)
-            .frame(minHeight: 30)
-            .background(Theme.cardSolid.opacity(0.7), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .frame(minHeight: 32)
+            .background(Theme.cardSolid, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .strokeBorder(Theme.borderSubtle, lineWidth: 0.9)
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .strokeBorder(Theme.borderSubtle, lineWidth: 0.75)
             )
+    }
+}
+
+/// 纯中性单色下拉选择器，与 UnifiedFieldBox 保持像素一致，彻底避免原生 Picker 彩色渲染。
+struct NeutralMenuPicker<Content: View>: View {
+    let title: String
+    var placeholder: String = "请选择"
+    var isMonospaced: Bool = false
+    var isDisabled: Bool = false
+    @ViewBuilder let menuContent: () -> Content
+    @State private var isHovering = false
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+        Menu {
+            menuContent()
+        } label: {
+            HStack(spacing: 6) {
+                Text(title.isEmpty ? placeholder : title)
+                    .font(isMonospaced ? .system(size: 12.5, design: .monospaced) : .system(size: 13))
+                    .foregroundStyle(title.isEmpty || isDisabled ? Theme.textTertiary : Theme.textPrimary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .foregroundStyle(Theme.textTertiary)
+            }
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+            .background(Theme.cardSolid, in: shape)
+            .overlay(
+                shape.strokeBorder(
+                    isHovering && !isDisabled ? Theme.borderStrong : Theme.borderSubtle,
+                    lineWidth: 0.75
+                )
+            )
+            .contentShape(shape)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .disabled(isDisabled)
+        .opacity(isDisabled ? 0.55 : 1.0)
+        .onHover { isHovering = $0 }
+    }
+}
+
+// MARK: - Minimal Settings & Status Primitives
+
+enum SemanticStatus {
+    case ready
+    case warning
+    case error
+    case inactive
+
+    var color: Color {
+        switch self {
+        case .ready: return Theme.success
+        case .warning: return Theme.warning
+        case .error: return Theme.danger
+        case .inactive: return Theme.textTertiary.opacity(0.45)
+        }
+    }
+}
+
+struct StatusDot: View {
+    let status: SemanticStatus
+    var size: CGFloat = 6
+
+    var body: some View {
+        Circle()
+            .fill(status.color)
+            .frame(width: size, height: size)
+    }
+}
+
+struct MonochromeRadioButton: View {
+    let isSelected: Bool
+    var isDisabled: Bool = false
+    let helpText: String
+    let action: () -> Void
+    @State private var isHovering = false
+
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                Circle()
+                    .strokeBorder(
+                        isSelected
+                        ? Theme.accent
+                        : (isHovering && !isDisabled ? Theme.textSecondary : Theme.borderStrong),
+                        lineWidth: isSelected ? 1.6 : 1.2
+                    )
+                    .frame(width: 16, height: 16)
+                if isSelected {
+                    Circle()
+                        .fill(Theme.accent)
+                        .frame(width: 8, height: 8)
+                }
+            }
+            .frame(width: 24, height: 24)
+            .contentShape(Circle())
+            .opacity(isDisabled ? 0.35 : 1.0)
+        }
+        .buttonStyle(.plain)
+        .disabled(isDisabled)
+        .onHover { isHovering = $0 }
+        .help(helpText)
+    }
+}
+
+struct SettingsPageHeader: View {
+    let title: String
+    let subtitle: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.system(size: 21, weight: .semibold))
+                .foregroundStyle(Theme.textPrimary)
+            Text(subtitle)
+                .font(.system(size: 13))
+                .foregroundStyle(Theme.textSecondary)
+        }
+        .padding(.bottom, 4)
+    }
+}
+
+struct SettingsSectionLabel<Trailing: View>: View {
+    let title: String
+    let trailing: Trailing
+
+    init(_ title: String, @ViewBuilder trailing: () -> Trailing) {
+        self.title = title
+        self.trailing = trailing()
+    }
+
+    init(_ title: String) where Trailing == EmptyView {
+        self.title = title
+        self.trailing = EmptyView()
+    }
+
+    var body: some View {
+        HStack(alignment: .center) {
+            Text(title)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Theme.textSecondary)
+            Spacer()
+            trailing
+        }
+        .padding(.horizontal, 2)
+    }
+}
+
+struct SettingsGroup<Content: View>: View {
+    let content: Content
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        VStack(alignment: .leading, spacing: 0) {
+            content
+        }
+        .background(shape.fill(Theme.cardBg))
+        .overlay(shape.strokeBorder(Theme.borderSubtle, lineWidth: 0.75))
+        .clipShape(shape)
+    }
+}
+
+struct SettingsRowDivider: View {
+    var leadingInset: CGFloat = 16
+
+    var body: some View {
+        Rectangle()
+            .fill(Theme.borderSubtle)
+            .frame(height: 0.5)
+            .padding(.leading, leadingInset)
     }
 }
 

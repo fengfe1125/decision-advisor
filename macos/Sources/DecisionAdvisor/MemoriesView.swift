@@ -174,9 +174,8 @@ private struct FilterPillButton: View {
                 )
                 .overlay(
                     Capsule()
-                        .strokeBorder(isSelected ? Color.clear : Color.black.opacity(0.06), lineWidth: 0.5)
+                        .strokeBorder(isSelected ? Theme.borderStrong : Theme.borderSubtle, lineWidth: 0.5)
                 )
-                .shadow(color: Theme.accent.opacity(isSelected ? 0.1 : 0), radius: 3, y: 1)
         }
         .buttonStyle(.plain)
         .onHover { isHovering = $0 }

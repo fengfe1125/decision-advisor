@@ -28,6 +28,17 @@ struct DecisionAdvisorApp: App {
                 .disabled(updater.isBusy)
             }
 
+            CommandGroup(replacing: .appSettings) {
+                Button("设置…") {
+                    if appState.selectedSection == .settings {
+                        appState.exitSettings()
+                    } else {
+                        appState.selectSection(.settings)
+                    }
+                }
+                .keyboardShortcut(",", modifiers: .command)
+            }
+
             CommandGroup(replacing: .newItem) {
                 Button("新建对话") {
                     appState.selectedSection = .chat

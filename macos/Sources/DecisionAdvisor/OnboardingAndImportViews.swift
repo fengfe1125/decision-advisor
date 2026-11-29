@@ -1182,19 +1182,19 @@ struct CoreSelfProgressBanner: View {
                 }
                 Spacer()
                 Text("\(status.completeness)%")
-                    .font(.system(size: 16, weight: .bold).monospacedDigit())
-                    .foregroundStyle(status.completeness >= 60 ? Theme.success : Theme.accentInk)
+                    .font(.system(size: 16, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(Theme.textPrimary)
             }
 
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Theme.surfaceSubtle)
                     Capsule()
-                        .fill(Theme.accentGradient)
-                        .frame(width: max(8, geo.size.width * CGFloat(status.completeness) / 100.0))
+                        .fill(Theme.accent)
+                        .frame(width: max(6, geo.size.width * CGFloat(status.completeness) / 100.0))
                 }
             }
-            .frame(height: 6)
+            .frame(height: 5)
 
             FlowLayout(spacing: 7, lineSpacing: 7) {
                 ForEach(status.slots) { slot in
@@ -1212,10 +1212,10 @@ struct CoreSelfProgressBanner: View {
                         .padding(.horizontal, 9)
                         .padding(.vertical, 4.5)
                         .background(
-                            Capsule().fill(slot.status == "ready" ? Theme.selectionFill : Theme.surfaceSubtle.opacity(0.85))
+                            Capsule().fill(slot.status == "ready" ? Theme.cardSolid : Theme.surfaceSubtle.opacity(0.75))
                         )
                         .overlay(
-                            Capsule().strokeBorder(slot.status == "ready" ? Theme.accentBorder : Theme.borderSubtle, lineWidth: 0.7)
+                            Capsule().strokeBorder(slot.status == "ready" ? Theme.borderStrong : Theme.borderSubtle, lineWidth: 0.6)
                         )
                     }
                     .buttonStyle(.plain)
@@ -1223,8 +1223,8 @@ struct CoreSelfProgressBanner: View {
                 }
             }
         }
-        .padding(14)
-        .glassCard(cornerRadius: 14)
+        .padding(16)
+        .glassCard(cornerRadius: 12)
     }
 
     private func slotIcon(_ status: String) -> String {

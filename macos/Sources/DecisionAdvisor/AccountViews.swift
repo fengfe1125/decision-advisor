@@ -11,18 +11,10 @@ struct AccountAvatar: View {
     var body: some View {
         ZStack {
             Circle()
-                .fill(
-                    isSignedIn
-                    ? AnyShapeStyle(LinearGradient(
-                        colors: [Theme.accentLight, Theme.accent],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ))
-                    : AnyShapeStyle(Theme.surfaceSubtle)
-                )
+                .fill(isSignedIn ? Theme.accent : Theme.surfaceSubtle)
             if isSignedIn {
                 Text(initial)
-                    .font(.system(size: size * 0.44, weight: .semibold, design: .rounded))
+                    .font(.system(size: size * 0.42, weight: .semibold, design: .rounded))
                     .foregroundStyle(Theme.onAccent)
             } else {
                 Image(systemName: "person.fill")
@@ -31,7 +23,7 @@ struct AccountAvatar: View {
             }
         }
         .frame(width: size, height: size)
-        .overlay(Circle().strokeBorder(Color.black.opacity(0.06), lineWidth: 0.5))
+        .overlay(Circle().strokeBorder(Theme.borderSubtle.opacity(0.6), lineWidth: 0.5))
     }
 }
 
@@ -120,7 +112,6 @@ struct SidebarAccountFooter: View {
             }
             .buttonStyle(GhostIconButtonStyle(size: 30, isActive: state.selectedSection == .settings))
             .help("设置 (⌘,)")
-            .keyboardShortcut(",", modifiers: .command)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 10)
@@ -404,122 +395,130 @@ struct AccountSheetView: View {
 
 // MARK: - Invite Codes (Settings → 账号与同步)
 
+private enum InviteExpiryOption: Int, CaseIterable, Identifiable {
+    case day1 = 1
+    case day7 = 7
+    case day30 = 30
+
+    var id: Int { rawValue }
+    var label: String { rawValue == 1 ? "1 天" : "\(rawValue) 天" }
+}
+
 struct InviteCodesCard: View {
     @Environment(AppState.self) private var state
-    @State private var expiresDays = 7
+    @State private var expiryOption: InviteExpiryOption = .day7
     @State private var note = ""
     @State private var showHistory = false
-
-    private let expiryOptions = [1, 7, 30]
 
     private var activeInvites: [InviteDTO] { state.invites.filter { $0.state == "active" } }
     private var pastInvites: [InviteDTO] { state.invites.filter { $0.state != "active" } }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 10) {
-                UnifiedFieldBox {
-                    TextField("备注（可选），如：家里的 iPad", text: $note)
-                }
-                .frame(maxWidth: 260)
-
-                Picker("有效期", selection: $expiresDays) {
-                    ForEach(expiryOptions, id: \.self) { d in
-                        Text(d == 1 ? "1 天" : "\(d) 天").tag(d)
+        SettingsGroup {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 10) {
+                    UnifiedFieldBox {
+                        TextField("备注（可选），如：家里的 iPad", text: $note)
                     }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: 150)
-                .help("邀请码有效期")
+                    .frame(maxWidth: 230)
 
-                Spacer()
+                    UnifiedSegmentedControl(
+                        options: InviteExpiryOption.allCases,
+                        selection: $expiryOption,
+                        label: { $0.label },
+                        compact: true
+                    )
+                    .frame(width: 152)
+                    .help("邀请码有效期")
 
-                Button {
-                    Task {
-                        await state.createInvite(expiresDays: expiresDays, note: note)
-                        note = ""
-                    }
-                } label: {
-                    Label(state.isCreatingInvite ? "生成中…" : "生成邀请码", systemImage: "plus.circle")
-                }
-                .buttonStyle(SprucePrimaryButtonStyle(compact: true))
-                .disabled(state.isCreatingInvite)
-            }
-
-            if let code = state.freshInviteCode {
-                HStack(spacing: 12) {
-                    Image(systemName: "checkmark.seal.fill")
-                        .foregroundStyle(Theme.success)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(code)
-                            .font(.system(size: 18, weight: .semibold, design: .monospaced))
-                            .foregroundStyle(Theme.textPrimary)
-                            .textSelection(.enabled)
-                        Text("已复制到剪贴板。出于安全考虑，关闭后无法再次查看完整邀请码")
-                            .font(.system(size: 11.5))
-                            .foregroundStyle(Theme.textTertiary)
-                    }
                     Spacer()
-                    Button {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(code, forType: .string)
-                        state.showBanner("已复制邀请码")
-                    } label: {
-                        Label("复制", systemImage: "doc.on.doc")
-                    }
-                    .buttonStyle(SubtleOutlineButtonStyle(compact: true))
-                    Button {
-                        state.freshInviteCode = nil
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 11, weight: .semibold))
-                    }
-                    .buttonStyle(GhostIconButtonStyle(size: 26))
-                    .help("关闭")
-                }
-                .padding(12)
-                .background(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(Theme.accentSoft)
-                )
-            }
 
-            Rectangle().fill(Theme.borderSubtle.opacity(0.65)).frame(height: 1)
-
-            if state.isLoadingInvites && state.invites.isEmpty {
-                HStack { ProgressView().controlSize(.small); Text("加载中…").font(.system(size: 12)).foregroundStyle(Theme.textTertiary) }
-            } else if activeInvites.isEmpty {
-                Text("暂无可用的邀请码")
-                    .font(.system(size: 12))
-                    .foregroundStyle(Theme.textTertiary)
-            } else {
-                VStack(spacing: 0) {
-                    ForEach(activeInvites) { invite in
-                        InviteRow(invite: invite) {
-                            Task { await state.revokeInvite(invite.id) }
+                    Button {
+                        Task {
+                            await state.createInvite(expiresDays: expiryOption.rawValue, note: note)
+                            note = ""
                         }
+                    } label: {
+                        Text(state.isCreatingInvite ? "生成中…" : "生成邀请码")
                     }
+                    .buttonStyle(SprucePrimaryButtonStyle(compact: true))
+                    .disabled(state.isCreatingInvite)
                 }
-            }
 
-            if !pastInvites.isEmpty {
-                DisclosureGroup(isExpanded: $showHistory) {
+                if let code = state.freshInviteCode {
+                    HStack(spacing: 12) {
+                        StatusDot(status: .ready, size: 7)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(code)
+                                .font(.system(size: 17, weight: .semibold, design: .monospaced))
+                                .foregroundStyle(Theme.textPrimary)
+                                .textSelection(.enabled)
+                            Text("已复制到剪贴板，关闭后无法再次查看完整邀请码")
+                                .font(.system(size: 11.5))
+                                .foregroundStyle(Theme.textTertiary)
+                        }
+                        Spacer()
+                        Button("复制") {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(code, forType: .string)
+                            state.showBanner("已复制邀请码")
+                        }
+                        .buttonStyle(SubtleOutlineButtonStyle(compact: true))
+                        Button {
+                            state.freshInviteCode = nil
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 11, weight: .semibold))
+                        }
+                        .buttonStyle(GhostIconButtonStyle(size: 26))
+                        .help("关闭")
+                    }
+                    .padding(12)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(Theme.surfaceSubtle)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .strokeBorder(Theme.borderSubtle, lineWidth: 0.5)
+                    )
+                }
+
+                Rectangle().fill(Theme.borderSubtle).frame(height: 0.5)
+
+                if state.isLoadingInvites && state.invites.isEmpty {
+                    HStack { ProgressView().controlSize(.small); Text("加载中…").font(.system(size: 12)).foregroundStyle(Theme.textTertiary) }
+                } else if activeInvites.isEmpty {
+                    Text("暂无可用的邀请码")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Theme.textTertiary)
+                } else {
                     VStack(spacing: 0) {
-                        ForEach(pastInvites) { invite in
-                            InviteRow(invite: invite, onRevoke: nil)
+                        ForEach(activeInvites) { invite in
+                            InviteRow(invite: invite) {
+                                Task { await state.revokeInvite(invite.id) }
+                            }
                         }
                     }
-                    .padding(.top, 6)
-                } label: {
-                    Text("已使用 / 已失效（\(pastInvites.count)）")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(Theme.textSecondary)
+                }
+
+                if !pastInvites.isEmpty {
+                    DisclosureGroup(isExpanded: $showHistory) {
+                        VStack(spacing: 0) {
+                            ForEach(pastInvites) { invite in
+                                InviteRow(invite: invite, onRevoke: nil)
+                            }
+                        }
+                        .padding(.top, 6)
+                    } label: {
+                        Text("已使用 / 已失效（\(pastInvites.count)）")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Theme.textSecondary)
+                    }
                 }
             }
+            .padding(16)
         }
-        .padding(18)
-        .glassCard(cornerRadius: 16)
         .task { await state.refreshInvites() }
     }
 }

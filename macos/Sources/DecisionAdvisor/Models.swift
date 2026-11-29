@@ -21,6 +21,28 @@ enum AdvisorSection: String, CaseIterable, Identifiable, Sendable {
     static var navigationCases: [AdvisorSection] { [.chat, .memories, .inbox] }
 }
 
+enum SettingsTab: String, CaseIterable, Identifiable, Sendable {
+    case profile = "个人画像"
+    case models = "大模型"
+    case index = "语义索引"
+    case account = "账号与同步"
+    case snapshots = "版本快照"
+    case about = "关于与更新"
+
+    var id: String { rawValue }
+
+    var icon: String {
+        switch self {
+        case .profile: return "person.crop.circle"
+        case .models: return "cpu"
+        case .index: return "magnifyingglass"
+        case .account: return "arrow.triangle.2.circlepath"
+        case .snapshots: return "clock.arrow.circlepath"
+        case .about: return "info.circle"
+        }
+    }
+}
+
 enum ChatMode: String, CaseIterable, Identifiable, Sendable {
     case chat
     case decision

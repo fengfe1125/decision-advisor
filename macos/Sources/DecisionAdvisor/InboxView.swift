@@ -93,13 +93,12 @@ struct InboxView: View {
                                         .padding(.vertical, 5)
                                         .background(
                                             Capsule()
-                                                .fill(isSelected ? Theme.cardSolid : Color.black.opacity(0.04))
+                                                .fill(isSelected ? Theme.cardSolid : Theme.surfaceSubtle)
                                         )
                                         .overlay(
                                             Capsule()
-                                                .strokeBorder(isSelected ? Theme.accent : .clear, lineWidth: 2)
+                                                .strokeBorder(isSelected ? Theme.accent : Theme.borderSubtle.opacity(0.6), lineWidth: isSelected ? 1.0 : 0.5)
                                         )
-                                        .shadow(color: Theme.accent.opacity(isSelected ? 0.18 : 0), radius: 5, y: 2)
                                     }
                                     .buttonStyle(.plain)
                                 }

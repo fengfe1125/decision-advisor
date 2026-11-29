@@ -6,7 +6,8 @@ import Observation
 @Observable
 final class AppState {
     var selectedSection: AdvisorSection = .chat
-    var settingsPreferredTab: String = ""
+    var activeSettingsTab: SettingsTab = .profile
+    var previousNonSettingsSection: AdvisorSection = .chat
     var isSidebarVisible: Bool = true
     var isInspectorVisible: Bool = true
     var isOnline: Bool = false
@@ -221,7 +222,7 @@ final class AppState {
     }
 
     func openAccountSettings() {
-        settingsPreferredTab = "account"
+        activeSettingsTab = .account
         selectSection(.settings)
     }
 
@@ -411,12 +412,12 @@ final class AppState {
     }
 
     func openModelsSettings() {
-        settingsPreferredTab = "models"
+        activeSettingsTab = .models
         selectSection(.settings)
     }
 
     func openAboutAndUpdates() {
-        settingsPreferredTab = "about"
+        activeSettingsTab = .about
         selectSection(.settings)
     }
 
@@ -461,6 +462,9 @@ final class AppState {
     }
 
     func selectSection(_ section: AdvisorSection) {
+        if section == .settings && selectedSection != .settings {
+            previousNonSettingsSection = selectedSection
+        }
         selectedSection = section
         Task {
             if section == .memories { await refreshMemories() }
@@ -470,6 +474,11 @@ final class AppState {
                 await refreshGitHistory()
             }
         }
+    }
+
+    func exitSettings() {
+        let target = previousNonSettingsSection == .settings ? .chat : previousNonSettingsSection
+        selectSection(target)
     }
 
     private func syncSelectedProviderIfNeeded(using cfg: PublicConfigDTO) {

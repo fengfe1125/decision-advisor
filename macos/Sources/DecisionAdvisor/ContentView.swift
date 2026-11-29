@@ -12,10 +12,16 @@ struct ContentView: View {
 
             HStack(spacing: 0) {
                 if state.isSidebarVisible {
-                    UnifiedSidebarView()
-                        .frame(width: Theme.sidebarWidth)
-                        .sidebarPanel()
-                        .transition(.move(edge: .leading).combined(with: .opacity))
+                    Group {
+                        if state.selectedSection == .settings {
+                            SettingsSidebarView()
+                        } else {
+                            UnifiedSidebarView()
+                        }
+                    }
+                    .frame(width: Theme.sidebarWidth)
+                    .sidebarPanel()
+                    .transition(.move(edge: .leading).combined(with: .opacity))
                 }
 
                 ZStack(alignment: .top) {
@@ -68,24 +74,38 @@ struct ContentView: View {
     }
 }
 
-/// 侧边栏隐藏时，出现在各页面工具栏左侧的“显示侧边栏 / 新建对话”按钮组。
+/// 侧边栏隐藏时，出现在各页面工具栏左侧的“显示侧边栏 / 新建对话 / 返回”按钮组。
 struct SidebarRevealButtons: View {
     @Environment(AppState.self) private var state
     var showNewChat: Bool = false
+    var showExitSettings: Bool = false
 
     var body: some View {
         if !state.isSidebarVisible {
             HStack(spacing: 2) {
                 Button {
-                    withAnimation(.spring(response: 0.28, dampingFraction: 0.88)) {
+                    withAnimation(.spring(response: 0.26, dampingFraction: 0.88)) {
                         state.isSidebarVisible = true
                     }
                 } label: {
                     Image(systemName: "sidebar.left")
                         .font(.system(size: 13.5))
                 }
-                .buttonStyle(GhostIconButtonStyle(size: 30))
+                .buttonStyle(GhostIconButtonStyle(size: 28))
                 .help("显示侧边栏 (⌘\\)")
+
+                if showExitSettings {
+                    Button {
+                        withAnimation(.easeOut(duration: 0.18)) {
+                            state.exitSettings()
+                        }
+                    } label: {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 12, weight: .semibold))
+                    }
+                    .buttonStyle(GhostIconButtonStyle(size: 28))
+                    .help("返回")
+                }
 
                 if showNewChat {
                     Button {
@@ -94,18 +114,166 @@ struct SidebarRevealButtons: View {
                         Image(systemName: "square.and.pencil")
                             .font(.system(size: 13))
                     }
-                    .buttonStyle(GhostIconButtonStyle(size: 30))
+                    .buttonStyle(GhostIconButtonStyle(size: 28))
                     .help("新建对话 (⌘N)")
                 }
             }
-            .padding(2)
-            .glassCapsule()
             .padding(.leading, Theme.trafficLightClearance - 14)
         }
     }
 }
 
-// MARK: - Docked Sidebar
+// MARK: - Linear-Style Settings Sidebar
+
+private struct SettingsSidebarView: View {
+    @Environment(AppState.self) private var state
+    @Environment(UpdateChecker.self) private var updater
+    @State private var isBackHovering = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            // Traffic-light row
+            ZStack(alignment: .top) {
+                WindowDragHandle()
+                HStack(spacing: 8) {
+                    Spacer()
+                    Button {
+                        withAnimation(.spring(response: 0.26, dampingFraction: 0.88)) {
+                            state.isSidebarVisible = false
+                        }
+                    } label: {
+                        Image(systemName: "sidebar.left")
+                            .font(.system(size: 13.5, weight: .regular))
+                    }
+                    .buttonStyle(GhostIconButtonStyle(size: 28))
+                    .help("隐藏侧边栏 (⌘\\)")
+                }
+                .padding(.leading, Theme.trafficLightClearance)
+                .padding(.trailing, 10)
+                .frame(height: 30)
+            }
+            .frame(height: 44)
+
+            // Back to workspace button
+            Button {
+                withAnimation(.easeOut(duration: 0.16)) {
+                    state.exitSettings()
+                }
+            } label: {
+                HStack(spacing: 7) {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Theme.textSecondary)
+                    Text("返回应用")
+                        .font(.system(size: 12.5, weight: .medium))
+                        .foregroundStyle(isBackHovering ? Theme.textPrimary : Theme.textSecondary)
+                    Spacer()
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
+                .background(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(isBackHovering ? Theme.hoverFill : .clear)
+                )
+                .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .onHover { isBackHovering = $0 }
+            .padding(.horizontal, 8)
+            .padding(.bottom, 12)
+
+            // Section label
+            HStack {
+                Text("设置")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Theme.textTertiary)
+                Spacer()
+            }
+            .padding(.horizontal, 18)
+            .padding(.bottom, 6)
+
+            // Settings vertical navigation
+            VStack(spacing: 2) {
+                ForEach(SettingsTab.allCases) { tab in
+                    SettingsSidebarRow(
+                        tab: tab,
+                        isSelected: state.activeSettingsTab == tab,
+                        showUpdateDot: tab == .about && updater.hasUpdate
+                    ) {
+                        withAnimation(.easeOut(duration: 0.14)) {
+                            state.activeSettingsTab = tab
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 8)
+
+            Spacer()
+
+            // Minimal footer
+            Rectangle()
+                .fill(Theme.sidebarEdge)
+                .frame(height: 0.5)
+
+            HStack(spacing: 6) {
+                StatusDot(status: state.isOnline ? .ready : .warning, size: 6)
+                Text(state.isOnline ? "已同步" : "离线")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(Theme.textTertiary)
+                Spacer()
+                Text("v\(updater.currentVersion)")
+                    .font(.system(size: 11).monospacedDigit())
+                    .foregroundStyle(Theme.textTertiary)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+        }
+    }
+}
+
+private struct SettingsSidebarRow: View {
+    let tab: SettingsTab
+    let isSelected: Bool
+    let showUpdateDot: Bool
+    let action: () -> Void
+    @State private var isHovering = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 9) {
+                Image(systemName: tab.icon)
+                    .font(.system(size: 13, weight: isSelected ? .medium : .regular))
+                    .foregroundStyle(isSelected ? Theme.textPrimary : Theme.textSecondary)
+                    .frame(width: 18)
+
+                Text(tab.rawValue)
+                    .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
+                    .foregroundStyle(isSelected ? Theme.textPrimary : Theme.textSecondary)
+
+                Spacer()
+
+                if showUpdateDot {
+                    StatusDot(status: .warning, size: 6)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(
+                        isSelected
+                        ? Theme.selectionFill
+                        : (isHovering ? Theme.hoverFill.opacity(0.65) : .clear)
+                    )
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovering = $0 }
+    }
+}
+
+// MARK: - Docked Main Sidebar
 
 private struct UnifiedSidebarView: View {
     @Environment(AppState.self) private var state
@@ -119,7 +287,7 @@ private struct UnifiedSidebarView: View {
                 HStack(spacing: 8) {
                     Spacer()
                     Button {
-                        withAnimation(.spring(response: 0.28, dampingFraction: 0.88)) {
+                        withAnimation(.spring(response: 0.26, dampingFraction: 0.88)) {
                             state.isSidebarVisible = false
                         }
                     } label: {
@@ -143,10 +311,10 @@ private struct UnifiedSidebarView: View {
                 HStack(spacing: 7) {
                     Image(systemName: "square.and.pencil")
                         .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(Theme.accent)
+                        .foregroundStyle(isNewChatHovering ? Theme.textPrimary : Theme.textSecondary)
                     Text("新建对话")
                         .font(.system(size: 12.5, weight: .medium))
-                        .foregroundStyle(isNewChatHovering ? Theme.textPrimary : Theme.textSecondary)
+                        .foregroundStyle(Theme.textPrimary)
                     Spacer()
                     Text("⌘N")
                         .font(.system(size: 10.5, weight: .medium).monospaced())
@@ -155,14 +323,14 @@ private struct UnifiedSidebarView: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 7)
                 .background(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(isNewChatHovering ? Theme.cardSolid : Theme.cardSolid.opacity(0.7))
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(isNewChatHovering ? Theme.cardSolid : Theme.cardSolid.opacity(0.85))
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
                         .strokeBorder(Theme.borderSubtle, lineWidth: 0.5)
                 )
-                .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
             .buttonStyle(.plain)
             .onHover { isNewChatHovering = $0 }
@@ -248,7 +416,7 @@ private struct UnifiedSidebarView: View {
 
             // Footer: account + settings
             Rectangle()
-                .fill(Theme.sidebarEdge.opacity(0.6))
+                .fill(Theme.sidebarEdge)
                 .frame(height: 0.5)
 
             SidebarAccountFooter()
@@ -267,34 +435,33 @@ private struct SidebarNavRow: View {
         Button(action: action) {
             HStack(spacing: 9) {
                 Image(systemName: section.icon)
-                    .font(.system(size: 13.5, weight: .medium))
-                    .foregroundStyle(isSelected ? Theme.accentInk : Theme.accent)
+                    .font(.system(size: 13.5, weight: isSelected ? .medium : .regular))
+                    .foregroundStyle(isSelected ? Theme.textPrimary : Theme.textSecondary)
                     .frame(width: 18)
 
                 Text(section.rawValue)
                     .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
-                    .foregroundStyle(isSelected ? Theme.accentInk : Theme.textPrimary)
+                    .foregroundStyle(isSelected ? Theme.textPrimary : Theme.textSecondary)
 
                 Spacer()
 
                 if let count = badgeCount, count > 0 {
                     Text("\(count)")
                         .font(.system(size: 11, weight: .medium).monospacedDigit())
-                        .foregroundStyle(isSelected ? Theme.accentInk.opacity(0.8) : Theme.textTertiary)
+                        .foregroundStyle(Theme.textTertiary)
                 }
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
             .background(
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(
                         isSelected
-                        ? AnyShapeStyle(Theme.selectionFill)
-                        : AnyShapeStyle(isHovering ? Theme.cardSolid.opacity(0.65) : Color.clear)
+                        ? Theme.selectionFill
+                        : (isHovering ? Theme.hoverFill.opacity(0.65) : .clear)
                     )
-                    .shadow(color: Theme.accent.opacity(isSelected ? 0.12 : 0), radius: 4, y: 1)
             )
-            .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
         .buttonStyle(.plain)
         .onHover { isHovering = $0 }
@@ -322,22 +489,14 @@ private struct SessionSidebarRow: View {
             Button(action: onSelect) {
                 HStack(spacing: 8) {
                     Image(systemName: mode.icon)
-                        .font(.system(size: 10.5, weight: .medium))
-                        .foregroundStyle(Theme.accent)
-                        .frame(width: 22, height: 22)
-                        .background(
-                            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                .fill(Theme.cardSolid.opacity(isActive ? 1 : 0.8))
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                .strokeBorder(Color.black.opacity(0.06), lineWidth: 0.5)
-                        )
+                        .font(.system(size: 11, weight: .regular))
+                        .foregroundStyle(isActive ? Theme.textPrimary : Theme.textTertiary)
+                        .frame(width: 16)
 
                     VStack(alignment: .leading, spacing: 1) {
                         Text(session.title.isEmpty ? "未命名对话" : session.title)
                             .font(.system(size: 12.5, weight: isActive ? .semibold : .regular))
-                            .foregroundStyle(isActive ? Theme.accentInk : Theme.textPrimary)
+                            .foregroundStyle(isActive ? Theme.textPrimary : Theme.textSecondary)
                             .lineLimit(1)
                         Text("\(mode.label) · \(shortTime)")
                             .font(.system(size: 10.5).monospacedDigit())
@@ -363,14 +522,14 @@ private struct SessionSidebarRow: View {
                 .transition(.opacity)
             }
         }
-        .padding(.horizontal, 7)
-        .padding(.vertical, 5)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5.5)
         .background(
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .fill(
                     isActive
-                    ? Theme.accentSoft
-                    : (isHovering ? Theme.cardSolid.opacity(0.6) : .clear)
+                    ? Theme.selectionFill
+                    : (isHovering ? Theme.hoverFill.opacity(0.65) : .clear)
                 )
         )
         .onHover { isHovering = $0 }
@@ -402,13 +561,13 @@ private struct ToastBannerView: View {
         if message.contains("✅") || message.contains("已") || message.contains("完成") {
             return Theme.success
         }
-        return Theme.accent
+        return Theme.textSecondary
     }
 
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: iconName)
-                .font(.system(size: 13.5))
+                .font(.system(size: 13))
                 .foregroundStyle(iconColor)
             Text(message.replacingOccurrences(of: "✅ ", with: "").replacingOccurrences(of: "❌ ", with: ""))
                 .font(.system(size: 12.5, weight: .medium))
@@ -417,6 +576,6 @@ private struct ToastBannerView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
-        .glassPanel(cornerRadius: 20, tint: Theme.cardBg)
+        .glassPanel(cornerRadius: 10, tint: Theme.cardSolid)
     }
 }

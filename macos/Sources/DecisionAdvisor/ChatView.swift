@@ -448,9 +448,8 @@ struct ChatView: View {
                 Button(action: submitComposer) {
                     ZStack {
                         Circle()
-                            .fill(canSend ? AnyShapeStyle(Theme.accentGradient) : AnyShapeStyle(Theme.surfaceSubtle))
+                            .fill(canSend ? Theme.accent : Theme.surfaceSubtle)
                             .frame(width: 32, height: 32)
-                            .shadow(color: Theme.accent.opacity(canSend ? 0.25 : 0), radius: 5, y: 2)
                         if state.isStreaming {
                             ProgressView()
                                 .controlSize(.small)
@@ -580,19 +579,19 @@ private struct ChatInspectorPanel: View {
                             .font(.system(size: 12.5))
                             .foregroundStyle(Theme.textPrimary)
                         Spacer()
-                        Picker(
-                            "",
-                            selection: Binding(
-                                get: { state.reasoningEffort },
-                                set: { state.setReasoningEffort($0) }
-                            )
-                        ) {
+                        NeutralMenuPicker(title: state.reasoningEffort.label) {
                             ForEach(ReasoningEffort.allCases) { level in
-                                Text(level.label).tag(level)
+                                Button {
+                                    state.setReasoningEffort(level)
+                                } label: {
+                                    if state.reasoningEffort == level {
+                                        Label(level.label, systemImage: "checkmark")
+                                    } else {
+                                        Text(level.label)
+                                    }
+                                }
                             }
                         }
-                        .labelsHidden()
-                        .controlSize(.small)
                         .frame(width: 108)
                     }
                     .padding(.horizontal, 12)
@@ -1271,9 +1270,8 @@ private struct MessageRowView: View {
                             bottomTrailingRadius: 6, topTrailingRadius: 19,
                             style: .continuous
                         )
-                        .strokeBorder(Theme.accentBorder.opacity(0.45), lineWidth: 0.6)
+                        .strokeBorder(Theme.borderSubtle.opacity(0.65), lineWidth: 0.5)
                     )
-                    .shadow(color: Theme.accent.opacity(0.08), radius: 5, y: 2)
             }
     }
 
@@ -1615,12 +1613,24 @@ private struct ProposalCardView: View {
 
                 Spacer()
 
-                Picker("隐私级别", selection: $proposal.privacy) {
-                    Text("normal · 常规").tag("normal")
-                    Text("private · 默认私密").tag("private")
-                    Text("sensitive · 拦截云端").tag("sensitive")
+                let privacyLabel: String = {
+                    switch proposal.privacy {
+                    case "normal": return "normal · 常规"
+                    case "sensitive": return "sensitive · 拦截云端"
+                    default: return "private · 默认私密"
+                    }
+                }()
+                NeutralMenuPicker(title: privacyLabel) {
+                    Button { proposal.privacy = "normal" } label: {
+                        if proposal.privacy == "normal" { Label("normal · 常规", systemImage: "checkmark") } else { Text("normal · 常规") }
+                    }
+                    Button { proposal.privacy = "private" } label: {
+                        if proposal.privacy == "private" { Label("private · 默认私密", systemImage: "checkmark") } else { Text("private · 默认私密") }
+                    }
+                    Button { proposal.privacy = "sensitive" } label: {
+                        if proposal.privacy == "sensitive" { Label("sensitive · 拦截云端", systemImage: "checkmark") } else { Text("sensitive · 拦截云端") }
+                    }
                 }
-                .labelsHidden()
                 .frame(width: 170)
             }
 
