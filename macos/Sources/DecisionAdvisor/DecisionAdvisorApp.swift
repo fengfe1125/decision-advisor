@@ -55,6 +55,12 @@ struct DecisionAdvisorApp: App {
                 }
                 .keyboardShortcut("\\", modifiers: .command)
 
+                Button("返回原界面") {
+                    appState.returnFromMemory()
+                }
+                .keyboardShortcut("[", modifiers: .command)
+                .disabled(appState.selectedSection != .memories || appState.memoryReturnSection == nil)
+
                 Divider()
 
                 Button("顾问对话") { appState.selectSection(.chat) }

@@ -49,8 +49,19 @@ struct ChatView: View {
 
     var body: some View {
         GeometryReader { geo in
-            chatColumn(availableHeight: geo.size.height)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            HStack(spacing: 0) {
+                chatColumn(availableHeight: geo.size.height)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                if let previewPath = state.chatPreviewMemoryPath {
+                    let drawerWidth = min(420, max(300, geo.size.width * 0.42))
+                    ChatMemoryPreviewPane(path: previewPath)
+                        .frame(width: drawerWidth)
+                        .frame(maxHeight: .infinity)
+                        .transition(.move(edge: .trailing).combined(with: .opacity))
+                }
+            }
+            .animation(.spring(response: 0.28, dampingFraction: 0.88), value: state.chatPreviewMemoryPath != nil)
         }
     }
 
@@ -1074,8 +1085,11 @@ private struct MessageRowView: View {
                 if !message.references.isEmpty {
                     FlowLayout(spacing: 7, lineSpacing: 7) {
                         ForEach(message.references) { ref in
-                            ReferenceChip(reference: ref) {
-                                Task { await state.jumpToMemory(path: ref.path) }
+                            ReferenceChip(
+                                reference: ref,
+                                isSelected: state.chatPreviewMemoryPath == ref.path
+                            ) {
+                                Task { await state.openChatMemoryPreview(path: ref.path) }
                             }
                         }
                     }
@@ -1089,6 +1103,7 @@ private struct MessageRowView: View {
 
 private struct ReferenceChip: View {
     let reference: MemoryReference
+    var isSelected: Bool = false
     let action: () -> Void
     @State private var isHovering = false
 
@@ -1117,11 +1132,118 @@ private struct ReferenceChip: View {
             .padding(.leading, 7)
             .padding(.trailing, 11)
             .padding(.vertical, 6)
-            .glassCard(cornerRadius: 11, isHovering: isHovering)
+            .glassCard(cornerRadius: 11, isSelected: isSelected, isHovering: isHovering)
         }
         .buttonStyle(.plain)
         .onHover { isHovering = $0 }
-        .help("打开记忆原文")
+        .help(isSelected ? "关闭记忆预览" : "预览记忆原文")
+    }
+}
+
+private struct ChatMemoryPreviewPane: View {
+    @Environment(AppState.self) private var state
+    let path: String
+
+    private var activeDetail: MemoryDetail? {
+        guard let detail = state.chatPreviewMemoryDetail, detail.path == path else { return nil }
+        return detail
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            // Aligned 52pt Top Header
+            ZStack {
+                WindowDragHandle()
+                HStack(spacing: 8) {
+                    HStack(spacing: 5) {
+                        Image(systemName: "doc.text")
+                            .font(.system(size: 11))
+                            .foregroundStyle(Theme.accent)
+                        Text(activeDetail?.path ?? path)
+                            .font(.system(size: 11.5, design: .monospaced))
+                            .foregroundStyle(Theme.textSecondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 5)
+                    .glassCapsule()
+
+                    Spacer(minLength: 4)
+
+                    Button {
+                        Task { await state.jumpToMemory(path: path) }
+                    } label: {
+                        Label("在记忆库中打开", systemImage: "arrow.up.right.square")
+                    }
+                    .buttonStyle(SubtleOutlineButtonStyle(compact: true))
+                    .help("跳转到记忆库查看与编辑，可一键返回当前对话")
+
+                    Button {
+                        withAnimation(.spring(response: 0.26, dampingFraction: 0.88)) {
+                            state.closeChatMemoryPreview()
+                        }
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 11.5, weight: .semibold))
+                    }
+                    .buttonStyle(GhostIconButtonStyle(size: 28))
+                    .help("关闭记忆预览")
+                }
+                .padding(.horizontal, 14)
+            }
+            .frame(height: Theme.headerHeight)
+
+            Rectangle()
+                .fill(Theme.borderSubtle.opacity(0.75))
+                .frame(height: 0.5)
+
+            if let detail = activeDetail {
+                ScrollView {
+                    MemoryDocumentContentView(
+                        detail: detail,
+                        fontSize: 14,
+                        horizontalPadding: 20,
+                        verticalPadding: 18,
+                        showSensitiveBadge: true
+                    )
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            } else if let err = state.chatPreviewMemoryError {
+                VStack(spacing: 12) {
+                    Image(systemName: "exclamationmark.triangle")
+                        .font(.system(size: 22))
+                        .foregroundStyle(Theme.warning)
+                    Text("无法读取该记忆")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                    Text(err)
+                        .font(.system(size: 12))
+                        .foregroundStyle(Theme.textSecondary)
+                        .multilineTextAlignment(.center)
+                    Button("重试") {
+                        Task { await state.openChatMemoryPreview(path: path) }
+                    }
+                    .buttonStyle(SubtleOutlineButtonStyle(compact: true))
+                }
+                .padding(24)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                VStack(spacing: 10) {
+                    ProgressView()
+                    Text("正在加载记忆…")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .background(Theme.canvasBg)
+        .overlay(alignment: .leading) {
+            Rectangle()
+                .fill(Theme.sidebarEdge)
+                .frame(width: 0.5)
+        }
     }
 }
 

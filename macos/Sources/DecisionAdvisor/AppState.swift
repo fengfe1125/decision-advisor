@@ -187,6 +187,28 @@ final class AppState {
     var isEditingMemory: Bool = false
     var editorText: String = ""
 
+    // In-Chat Memory Preview & Memory Library Navigation
+    var chatPreviewMemoryPath: String? = nil
+    var chatPreviewMemoryDetail: MemoryDetail? = nil
+    var isLoadingChatPreviewMemory: Bool = false
+    var chatPreviewMemoryError: String? = nil
+    var isMemoryListVisible: Bool = true
+    var userClosedMemoryDetail: Bool = false
+    var isLoadingMemoryDetail: Bool = false
+    var memoryReturnSection: AdvisorSection? = nil
+
+    var hasOpenMemory: Bool {
+        selectedMemoryPath != nil || currentMemoryDetail != nil
+    }
+
+    var memoryReturnLabel: String {
+        switch memoryReturnSection {
+        case .chat: return "返回对话"
+        case .inbox: return "返回收件箱"
+        default: return "返回"
+        }
+    }
+
     // Inbox
     var inboxMood: String = ""
     var inboxText: String = ""
@@ -259,6 +281,11 @@ final class AppState {
         selectedMemoryPath = nil
         currentMemoryDetail = nil
         isEditingMemory = false
+        closeChatMemoryPreview()
+        memoryReturnSection = nil
+        isMemoryListVisible = true
+        userClosedMemoryDetail = false
+        isLoadingMemoryDetail = false
         isOnline = false
     }
 
@@ -464,6 +491,9 @@ final class AppState {
         if section == .settings && selectedSection != .settings {
             previousNonSettingsSection = selectedSection
         }
+        if section != .memories {
+            memoryReturnSection = nil
+        }
         selectedSection = section
         Task {
             if section == .memories { await refreshMemories() }
@@ -553,6 +583,8 @@ final class AppState {
     }
 
     func openSession(_ id: String) async {
+        memoryReturnSection = nil
+        closeChatMemoryPreview()
         do {
             let detail = try await api.fetchSession(id: id)
             self.currentSessionId = detail.id
@@ -580,6 +612,8 @@ final class AppState {
     func startNewChat() {
         currentSessionId = nil
         messages = []
+        memoryReturnSection = nil
+        closeChatMemoryPreview()
     }
 
     func deleteSession(_ id: String) async {
@@ -871,7 +905,7 @@ final class AppState {
                     self.allEmotions = emos
                 }
                 self.memories = res.items
-                if self.selectedMemoryPath == nil, let first = res.items.first {
+                if self.selectedMemoryPath == nil && !self.userClosedMemoryDetail, let first = res.items.first {
                     await self.openMemory(path: first.path)
                 }
             case .semantic:
@@ -884,9 +918,9 @@ final class AppState {
                         asOf: searchUseAsOf ? formatDate(searchAsOfDate) : ""
                     )
                     self.memories = res.items
-                if self.selectedMemoryPath == nil, let first = res.items.first {
-                    await self.openMemory(path: first.path)
-                }
+                    if self.selectedMemoryPath == nil && !self.userClosedMemoryDetail, let first = res.items.first {
+                        await self.openMemory(path: first.path)
+                    }
                 }
             case .timeline:
                 let res = try await api.fetchTimeline()
@@ -899,23 +933,96 @@ final class AppState {
         }
     }
 
-    func openMemory(path: String) async {
-        selectedMemoryPath = path
+    func openChatMemoryPreview(path: String) async {
+        if chatPreviewMemoryPath == path && chatPreviewMemoryError == nil && !isLoadingChatPreviewMemory {
+            closeChatMemoryPreview()
+            return
+        }
+        chatPreviewMemoryPath = path
+        chatPreviewMemoryError = nil
+        isLoadingChatPreviewMemory = true
+        if chatPreviewMemoryDetail?.path != path {
+            chatPreviewMemoryDetail = nil
+        }
         do {
             let detail = try await api.fetchMemoryFile(path: path)
+            guard self.chatPreviewMemoryPath == path else { return }
+            self.chatPreviewMemoryDetail = detail
+            self.isLoadingChatPreviewMemory = false
+        } catch {
+            guard self.chatPreviewMemoryPath == path else { return }
+            self.chatPreviewMemoryError = error.localizedDescription
+            self.isLoadingChatPreviewMemory = false
+        }
+    }
+
+    func closeChatMemoryPreview() {
+        chatPreviewMemoryPath = nil
+        chatPreviewMemoryDetail = nil
+        isLoadingChatPreviewMemory = false
+        chatPreviewMemoryError = nil
+    }
+
+    func openMemory(path: String) async {
+        userClosedMemoryDetail = false
+        selectedMemoryPath = path
+        isLoadingMemoryDetail = true
+        if currentMemoryDetail?.path != path {
+            currentMemoryDetail = nil
+            isEditingMemory = false
+        }
+        do {
+            let detail = try await api.fetchMemoryFile(path: path)
+            guard self.selectedMemoryPath == path else { return }
             self.currentMemoryDetail = detail
             self.editorText = detail.raw
             self.isEditingMemory = false
+            self.isLoadingMemoryDetail = false
         } catch {
+            guard self.selectedMemoryPath == path else { return }
+            self.isLoadingMemoryDetail = false
             showBanner("读取记忆失败：\(error.localizedDescription)")
         }
     }
 
+    func closeCurrentMemory() {
+        selectedMemoryPath = nil
+        currentMemoryDetail = nil
+        isEditingMemory = false
+        editorText = ""
+        isLoadingMemoryDetail = false
+        userClosedMemoryDetail = true
+        isMemoryListVisible = true
+    }
+
+    func returnFromMemory() {
+        let target = memoryReturnSection ?? .chat
+        memoryReturnSection = nil
+        selectedSection = target
+    }
+
     func jumpToMemory(path: String) async {
-        selectedSection = .memories
+        if selectedSection != .memories {
+            memoryReturnSection = selectedSection
+        }
+        let cached = (chatPreviewMemoryDetail?.path == path) ? chatPreviewMemoryDetail : nil
+        closeChatMemoryPreview()
+        selectedCategory = "all"
+        selectedEmotion = ""
+        highImportanceOnly = false
+        memoryQuery = ""
+        userClosedMemoryDetail = false
+        isMemoryListVisible = true
         memoryViewMode = .list
-        await refreshMemories()
+        selectedMemoryPath = path
+        if let cached {
+            currentMemoryDetail = cached
+            editorText = cached.raw
+            isEditingMemory = false
+        }
+        selectedSection = .memories
         await openMemory(path: path)
+        await refreshMemories()
     }
 
     func saveEditedMemory() async {
@@ -938,6 +1045,7 @@ final class AppState {
             selectedMemoryPath = nil
             currentMemoryDetail = nil
             isEditingMemory = false
+            isMemoryListVisible = true
             showBanner("已删除记忆并记录 Git 快照")
             await refreshMemories()
             await refreshHealthAndConfig()

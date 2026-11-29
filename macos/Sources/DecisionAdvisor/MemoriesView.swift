@@ -5,151 +5,211 @@ struct MemoriesView: View {
 
     var body: some View {
         @Bindable var state = state
+        let showReader = state.hasOpenMemory
+        let showList = state.isMemoryListVisible || !showReader
 
         HStack(spacing: 0) {
-            // MARK: Left Column — Navigation, Search & Memory List
-            VStack(spacing: 0) {
-                // Aligned 52pt Top Header
-                ZStack {
-                    WindowDragHandle()
-                    HStack(spacing: 8) {
-                        SidebarRevealButtons()
+            if showList {
+                // MARK: Left Column — Navigation, Search & Memory List
+                VStack(spacing: 0) {
+                    // Aligned 52pt Top Header
+                    ZStack {
+                        WindowDragHandle()
+                        HStack(spacing: 8) {
+                            SidebarRevealButtons()
 
-                        UnifiedSegmentedControl(
-                            options: MemoryViewMode.allCases,
-                            selection: $state.memoryViewMode,
-                            label: { $0.rawValue },
-                            compact: true
-                        )
-                        .onChange(of: state.memoryViewMode) { _, _ in
-                            Task { await state.refreshMemories() }
-                        }
+                            if !showReader && state.memoryReturnSection != nil {
+                                Button {
+                                    withAnimation(.easeOut(duration: 0.16)) {
+                                        state.returnFromMemory()
+                                    }
+                                } label: {
+                                    HStack(spacing: 4) {
+                                        Image(systemName: "chevron.left")
+                                            .font(.system(size: 10.5, weight: .semibold))
+                                        Text(state.memoryReturnLabel)
+                                    }
+                                }
+                                .buttonStyle(SubtleOutlineButtonStyle(compact: true))
+                                .help("返回原界面 (⌘[)")
+                            }
 
-                        Button {
-                            state.openMemoryImportSheet()
-                        } label: {
-                            Image(systemName: "square.and.arrow.down")
-                                .font(.system(size: 13))
-                        }
-                        .buttonStyle(GhostIconButtonStyle(size: 30))
-                        .padding(2)
-                        .glassCapsule()
-                        .help("导入其他 Agent 记忆（ChatGPT / Claude / 通用 JSON）")
-                    }
-                    .padding(.horizontal, 12)
-                }
-                .frame(height: Theme.headerHeight)
-
-                // Search & Filters (List / Semantic)
-                if state.memoryViewMode == .list || state.memoryViewMode == .semantic {
-                    VStack(spacing: 9) {
-                        HStack(spacing: 7) {
-                            Image(systemName: state.memoryViewMode == .semantic ? "sparkle.magnifyingglass" : "magnifyingglass")
-                                .font(.system(size: 12.5))
-                                .foregroundStyle(Theme.textTertiary)
-
-                            TextField(
-                                state.memoryViewMode == .semantic ? "自然语言语义检索（如：被否定后的焦虑）" : "搜索标题、人物、感受…",
-                                text: $state.memoryQuery
+                            UnifiedSegmentedControl(
+                                options: MemoryViewMode.allCases,
+                                selection: $state.memoryViewMode,
+                                label: { $0.rawValue },
+                                compact: true
                             )
-                            .textFieldStyle(.plain)
-                            .font(.system(size: 12.5))
-                            .foregroundStyle(Theme.textPrimary)
-                            .onSubmit {
+                            .frame(maxWidth: showReader ? .infinity : 260)
+                            .onChange(of: state.memoryViewMode) { _, _ in
                                 Task { await state.refreshMemories() }
                             }
 
-                            if !state.memoryQuery.isEmpty {
-                                Button {
-                                    state.memoryQuery = ""
-                                    Task { await state.refreshMemories() }
-                                } label: {
-                                    Image(systemName: "xmark.circle.fill")
-                                        .font(.system(size: 12))
-                                        .foregroundStyle(Theme.textTertiary)
-                                }
-                                .buttonStyle(.plain)
+                            if !showReader {
+                                Spacer(minLength: 8)
                             }
 
-                            if state.memoryViewMode == .semantic {
-                                Button("检索") {
-                                    Task { await state.refreshMemories() }
+                            Button {
+                                state.openMemoryImportSheet()
+                            } label: {
+                                Image(systemName: "square.and.arrow.down")
+                                    .font(.system(size: 13))
+                            }
+                            .buttonStyle(GhostIconButtonStyle(size: 28))
+                            .help("导入其他 Agent 记忆（ChatGPT / Claude / 通用 JSON）")
+
+                            if showReader {
+                                Button {
+                                    withAnimation(.spring(response: 0.26, dampingFraction: 0.88)) {
+                                        state.isMemoryListVisible = false
+                                    }
+                                } label: {
+                                    Image(systemName: "arrow.left.to.line")
+                                        .font(.system(size: 12))
                                 }
-                                .buttonStyle(SprucePrimaryButtonStyle(compact: true))
+                                .buttonStyle(GhostIconButtonStyle(size: 28))
+                                .help("收起记忆列表")
                             }
                         }
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 8)
-                        .glassCard(cornerRadius: 11)
+                        .padding(.horizontal, 12)
+                    }
+                    .frame(height: Theme.headerHeight)
 
-                        if state.memoryViewMode == .list {
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(spacing: 6) {
-                                    ForEach(state.categories) { cat in
+                    // Search & Filters (List / Semantic)
+                    if state.memoryViewMode == .list || state.memoryViewMode == .semantic {
+                        VStack(spacing: 9) {
+                            HStack(spacing: 7) {
+                                Image(systemName: state.memoryViewMode == .semantic ? "sparkle.magnifyingglass" : "magnifyingglass")
+                                    .font(.system(size: 12.5))
+                                    .foregroundStyle(Theme.textTertiary)
+
+                                TextField(
+                                    state.memoryViewMode == .semantic ? "自然语言语义检索（如：被否定后的焦虑）" : "搜索标题、人物、感受…",
+                                    text: $state.memoryQuery
+                                )
+                                .textFieldStyle(.plain)
+                                .font(.system(size: 12.5))
+                                .foregroundStyle(Theme.textPrimary)
+                                .onSubmit {
+                                    Task { await state.refreshMemories() }
+                                }
+
+                                if !state.memoryQuery.isEmpty {
+                                    Button {
+                                        state.memoryQuery = ""
+                                        Task { await state.refreshMemories() }
+                                    } label: {
+                                        Image(systemName: "xmark.circle.fill")
+                                            .font(.system(size: 12))
+                                            .foregroundStyle(Theme.textTertiary)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+
+                                if state.memoryViewMode == .semantic {
+                                    Button("检索") {
+                                        Task { await state.refreshMemories() }
+                                    }
+                                    .buttonStyle(SprucePrimaryButtonStyle(compact: true))
+                                }
+                            }
+                            .padding(.horizontal, 11)
+                            .padding(.vertical, 8)
+                            .glassCard(cornerRadius: 11)
+
+                            if state.memoryViewMode == .list {
+                                ScrollView(.horizontal, showsIndicators: false) {
+                                    HStack(spacing: 6) {
+                                        ForEach(state.categories) { cat in
+                                            FilterPillButton(
+                                                title: cat.label,
+                                                isSelected: state.selectedCategory == cat.id
+                                            ) {
+                                                state.selectedCategory = cat.id
+                                                Task { await state.refreshMemories() }
+                                            }
+                                        }
+
                                         FilterPillButton(
-                                            title: cat.label,
-                                            isSelected: state.selectedCategory == cat.id
+                                            title: "★ 高显著",
+                                            isSelected: state.highImportanceOnly
                                         ) {
-                                            state.selectedCategory = cat.id
+                                            state.highImportanceOnly.toggle()
                                             Task { await state.refreshMemories() }
                                         }
                                     }
-
+                                }
+                            } else {
+                                HStack(spacing: 8) {
                                     FilterPillButton(
-                                        title: "★ 高显著",
-                                        isSelected: state.highImportanceOnly
+                                        title: "回溯截止日期",
+                                        isSelected: state.searchUseAsOf
                                     ) {
-                                        state.highImportanceOnly.toggle()
-                                        Task { await state.refreshMemories() }
+                                        state.searchUseAsOf.toggle()
                                     }
+                                    if state.searchUseAsOf {
+                                        DatePicker("", selection: $state.searchAsOfDate, displayedComponents: .date)
+                                            .labelsHidden()
+                                            .datePickerStyle(.compact)
+                                            .controlSize(.small)
+                                    }
+                                    Spacer()
                                 }
-                            }
-                        } else {
-                            HStack(spacing: 8) {
-                                FilterPillButton(
-                                    title: "回溯截止日期",
-                                    isSelected: state.searchUseAsOf
-                                ) {
-                                    state.searchUseAsOf.toggle()
-                                }
-                                if state.searchUseAsOf {
-                                    DatePicker("", selection: $state.searchAsOfDate, displayedComponents: .date)
-                                        .labelsHidden()
-                                        .datePickerStyle(.compact)
-                                        .controlSize(.small)
-                                }
-                                Spacer()
                             }
                         }
+                        .frame(maxWidth: showReader ? .infinity : 780)
+                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, showReader ? 12 : 24)
+                        .padding(.top, 2)
+                        .padding(.bottom, 8)
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.top, 2)
-                    .padding(.bottom, 8)
-                }
 
-                // Content List per View Mode
-                Group {
-                    switch state.memoryViewMode {
-                    case .list, .semantic:
-                        MemoryCardsListView()
-                    case .timeline:
-                        MemoryTimelineListView()
-                    case .graph:
-                        MemoryGraphListView()
+                    // Content List per View Mode
+                    Group {
+                        switch state.memoryViewMode {
+                        case .list, .semantic:
+                            MemoryCardsListView(constrainWidth: !showReader)
+                        case .timeline:
+                            MemoryTimelineListView(constrainWidth: !showReader)
+                        case .graph:
+                            MemoryGraphListView(constrainWidth: !showReader)
+                        }
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .modifier(MemoryListColumnModifier(isSplitMode: showReader, isSidebarVisible: state.isSidebarVisible))
+                .transition(.move(edge: .leading).combined(with: .opacity))
             }
-            .frame(width: state.isSidebarVisible ? 340 : 372)
-            .glassPanel()
-            .padding(.leading, Theme.panelInset)
-            .padding(.vertical, Theme.panelInset)
 
-            // MARK: Right Column — Reader & Native Markdown Editor
-            MemoryReaderPane()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if showReader {
+                // MARK: Right Column — Reader & Native Markdown Editor
+                MemoryReaderPane()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .animation(.spring(response: 0.26, dampingFraction: 0.88), value: state.isMemoryListVisible)
+        .animation(.spring(response: 0.26, dampingFraction: 0.88), value: state.hasOpenMemory)
+    }
+}
+
+private struct MemoryListColumnModifier: ViewModifier {
+    let isSplitMode: Bool
+    let isSidebarVisible: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if isSplitMode {
+            content
+                .frame(width: isSidebarVisible ? 352 : 408)
+                .glassPanel()
+                .padding(.leading, Theme.panelInset)
+                .padding(.vertical, Theme.panelInset)
+        } else {
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
     }
 }
 
@@ -186,6 +246,7 @@ private struct FilterPillButton: View {
 
 private struct MemoryCardsListView: View {
     @Environment(AppState.self) private var state
+    var constrainWidth: Bool = false
 
     var body: some View {
         if state.memories.isEmpty {
@@ -208,7 +269,10 @@ private struct MemoryCardsListView: View {
                         }
                     }
                 }
-                .padding(10)
+                .frame(maxWidth: constrainWidth ? 780 : .infinity)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, constrainWidth ? 24 : 10)
+                .padding(.vertical, 10)
             }
         }
     }
@@ -297,6 +361,7 @@ private struct MemoryListCard: View {
 
 private struct MemoryTimelineListView: View {
     @Environment(AppState.self) private var state
+    var constrainWidth: Bool = false
 
     var body: some View {
         if state.timelineItems.isEmpty {
@@ -319,7 +384,9 @@ private struct MemoryTimelineListView: View {
                         }
                     }
                 }
-                .padding(.horizontal, 12)
+                .frame(maxWidth: constrainWidth ? 780 : .infinity)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, constrainWidth ? 24 : 12)
                 .padding(.vertical, 12)
             }
         }
@@ -403,6 +470,7 @@ private struct TimelineRowCard: View {
 
 private struct MemoryGraphListView: View {
     @Environment(AppState.self) private var state
+    var constrainWidth: Bool = false
 
     private var nodeMap: [String: GraphNode] {
         Dictionary(uniqueKeysWithValues: state.graphData.nodes.map { ($0.id, $0) })
@@ -492,7 +560,10 @@ private struct MemoryGraphListView: View {
                         }
                     }
                 }
-                .padding(12)
+                .frame(maxWidth: constrainWidth ? 780 : .infinity)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, constrainWidth ? 24 : 12)
+                .padding(.vertical, 12)
             }
         }
     }
@@ -600,6 +671,64 @@ private struct InteractiveGraphCanvas: View {
     }
 }
 
+// MARK: - Shared Memory Document Content
+
+struct MemoryDocumentContentView: View {
+    let detail: MemoryDetail
+    var fontSize: CGFloat = 15
+    var horizontalPadding: CGFloat = 30
+    var verticalPadding: CGFloat = 28
+    var showSensitiveBadge: Bool = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            // Editorial Document Title & Meta
+            VStack(alignment: .leading, spacing: 10) {
+                Text(detail.title)
+                    .font(.system(size: fontSize >= 15 ? 24 : 20, weight: .bold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .textSelection(.enabled)
+
+                FlowLayout(spacing: 8, lineSpacing: 6) {
+                    if showSensitiveBadge && detail.privacy == "sensitive" {
+                        MetaTagPill(icon: "lock.fill", text: "敏感保护", tint: Theme.danger, bg: Theme.dangerSoft)
+                    }
+                    MetaTagPill(icon: "folder", text: detail.categoryLabel, tint: Theme.accent, bg: Theme.accentSoft)
+                    MetaTagPill(
+                        icon: "star.fill",
+                        text: "显著性 \(detail.importance)/10",
+                        tint: detail.importance >= 7 ? Theme.warning : Theme.textSecondary,
+                        bg: detail.importance >= 7 ? Theme.warningSoft : Theme.surfaceSubtle
+                    )
+                    if !detail.eventTime.isEmpty {
+                        MetaTagPill(icon: "calendar", text: "发生于 \(detail.eventTime)", tint: Theme.textSecondary, bg: Theme.surfaceSubtle)
+                    }
+                    if !detail.recordedAt.isEmpty {
+                        MetaTagPill(icon: "clock", text: "记录于 \(String(detail.recordedAt.prefix(10)))", tint: Theme.textTertiary, bg: Theme.surfaceSubtle.opacity(0.7))
+                    }
+                }
+            }
+
+            // Structured Emotions Breakdown
+            if let emos = detail.emotionsDetail?.filter({ !($0.name ?? "").isEmpty }), !emos.isEmpty {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: 12)], spacing: 12) {
+                    ForEach(emos) { em in
+                        EmotionDetailCard(emotion: em)
+                    }
+                }
+            }
+
+            Rectangle()
+                .fill(Theme.borderSubtle.opacity(0.8))
+                .frame(height: 1)
+
+            RichMarkdownView(text: detail.body, fontSize: fontSize)
+        }
+        .padding(.horizontal, horizontalPadding)
+        .padding(.vertical, verticalPadding)
+    }
+}
+
 // MARK: - Right Reader & Native Markdown Editor
 
 private struct MemoryReaderPane: View {
@@ -613,7 +742,37 @@ private struct MemoryReaderPane: View {
             // Aligned 52pt Top Header
             ZStack {
                 WindowDragHandle()
-                HStack(spacing: 10) {
+                HStack(spacing: 8) {
+                    if !state.isMemoryListVisible {
+                        SidebarRevealButtons()
+
+                        Button {
+                            withAnimation(.spring(response: 0.26, dampingFraction: 0.88)) {
+                                state.isMemoryListVisible = true
+                            }
+                        } label: {
+                            Label("列表", systemImage: "list.bullet.rectangle")
+                        }
+                        .buttonStyle(SubtleOutlineButtonStyle(compact: true))
+                        .help("展开记忆列表")
+                    }
+
+                    if state.memoryReturnSection != nil {
+                        Button {
+                            withAnimation(.easeOut(duration: 0.16)) {
+                                state.returnFromMemory()
+                            }
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: "chevron.left")
+                                    .font(.system(size: 10.5, weight: .semibold))
+                                Text(state.memoryReturnLabel)
+                            }
+                        }
+                        .buttonStyle(SubtleOutlineButtonStyle(compact: true))
+                        .help("返回原界面 (⌘[)")
+                    }
+
                     if let detail = state.currentMemoryDetail {
                         HStack(spacing: 6) {
                             Image(systemName: "doc.text")
@@ -675,9 +834,31 @@ private struct MemoryReaderPane: View {
                                 Label("编辑原文", systemImage: "pencil")
                             }
                             .buttonStyle(SubtleOutlineButtonStyle(compact: true))
+
+                            Button {
+                                withAnimation(.spring(response: 0.26, dampingFraction: 0.88)) {
+                                    state.closeCurrentMemory()
+                                }
+                            } label: {
+                                Image(systemName: "xmark")
+                                    .font(.system(size: 11.5, weight: .semibold))
+                            }
+                            .buttonStyle(GhostIconButtonStyle(size: 28))
+                            .help("关闭当前记忆")
                         }
                     } else {
                         Spacer()
+
+                        Button {
+                            withAnimation(.spring(response: 0.26, dampingFraction: 0.88)) {
+                                state.closeCurrentMemory()
+                            }
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 11.5, weight: .semibold))
+                        }
+                        .buttonStyle(GhostIconButtonStyle(size: 28))
+                        .help("关闭当前记忆")
                     }
                 }
                 .padding(.horizontal, 20)
@@ -701,51 +882,23 @@ private struct MemoryReaderPane: View {
                     }
                 } else {
                     ScrollView {
-                        VStack(alignment: .leading, spacing: 20) {
-                            // Editorial Document Title & Meta
-                            VStack(alignment: .leading, spacing: 10) {
-                                Text(detail.title)
-                                    .font(.system(size: 24, weight: .bold))
-                                    .foregroundStyle(Theme.textPrimary)
-                                    .textSelection(.enabled)
-
-                                FlowLayout(spacing: 8, lineSpacing: 6) {
-                                    MetaTagPill(icon: "folder", text: detail.categoryLabel, tint: Theme.accent, bg: Theme.accentSoft)
-                                    MetaTagPill(icon: "star.fill", text: "显著性 \(detail.importance)/10", tint: detail.importance >= 7 ? Theme.warning : Theme.textSecondary, bg: detail.importance >= 7 ? Theme.warningSoft : Theme.surfaceSubtle)
-                                    if !detail.eventTime.isEmpty {
-                                        MetaTagPill(icon: "calendar", text: "发生于 \(detail.eventTime)", tint: Theme.textSecondary, bg: Theme.surfaceSubtle)
-                                    }
-                                    if !detail.recordedAt.isEmpty {
-                                        MetaTagPill(icon: "clock", text: "记录于 \(String(detail.recordedAt.prefix(10)))", tint: Theme.textTertiary, bg: Theme.surfaceSubtle.opacity(0.7))
-                                    }
-                                }
-                            }
-
-                            // Structured Emotions Breakdown
-                            if let emos = detail.emotionsDetail?.filter({ !($0.name ?? "").isEmpty }), !emos.isEmpty {
-                                LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: 12)], spacing: 12) {
-                                    ForEach(emos) { em in
-                                        EmotionDetailCard(emotion: em)
-                                    }
-                                }
-                            }
-
-                            Rectangle()
-                                .fill(Theme.borderSubtle.opacity(0.8))
-                                .frame(height: 1)
-
-                            RichMarkdownView(text: detail.body, fontSize: 15)
-                        }
-                        .padding(.horizontal, 30)
-                        .padding(.vertical, 28)
-                        .frame(maxWidth: 780, alignment: .leading)
-                        .glassCard(cornerRadius: 18)
-                        .frame(maxWidth: .infinity)
-                        .padding(.horizontal, 24)
-                        .padding(.top, 4)
-                        .padding(.bottom, 24)
+                        MemoryDocumentContentView(detail: detail)
+                            .frame(maxWidth: 780, alignment: .leading)
+                            .glassCard(cornerRadius: 18)
+                            .frame(maxWidth: .infinity)
+                            .padding(.horizontal, 24)
+                            .padding(.top, 4)
+                            .padding(.bottom, 24)
                     }
                 }
+            } else if state.isLoadingMemoryDetail {
+                VStack(spacing: 10) {
+                    ProgressView()
+                    Text("正在加载记忆…")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 CalmEmptyState(
                     icon: "book.pages",
