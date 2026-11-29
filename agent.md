@@ -24,8 +24,12 @@
 发版与生效顺序（合并 PR 之后）：
 
 1. **VPS**：在已合并的 `main` 上运行 `./deploy/deploy-vps.sh`，`/api/health` 应返回新版本号。
-2. **本机 macOS**：`./macos/build_app.sh --install` 覆盖安装 `/Applications/成长决策顾问.app`。
+2. **本机 macOS**：`./macos/build_app.sh --install` 覆盖安装 `/Applications/成长决策顾问.app`（第 3 步的 `--package` 也会顺带安装，发版时可省略本步）。
 3. **公开发布（供 App 内「检查更新」使用）**：`scripts/sync-mirror.sh decision-advisor --push` 同步镜像 → `./macos/build_app.sh --package` 生成 `macos/dist/DecisionAdvisor-v<X.YY>-macOS.zip` → 在 monorepo 打 `decision-advisor/v<X.YY>` 标签，在公开仓库打 `v<X.YY>` 标签并发布 Release，**附件名必须是 `DecisionAdvisor-v<X.YY>-macOS.zip`**（App 内更新器按此名称查找安装包，并用 GitHub 提供的 SHA-256 校验）。
+4. **清理旧安装包**：Release 发布成功后，`macos/dist/` 里旧版本的 `DecisionAdvisor-v*-macOS.zip` 已无用（都已上传到对应 Release），只保留当前版本：
+   ```bash
+   find macos/dist -name 'DecisionAdvisor-v*-macOS.zip' ! -name "DecisionAdvisor-v$(./bump-version.sh --show)-macOS.zip" -delete
+   ```
 
 ---
 
