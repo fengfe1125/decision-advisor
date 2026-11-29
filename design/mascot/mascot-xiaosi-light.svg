@@ -1,0 +1,11 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- 吉祥物「小思」· light. Source: Figma "Decision Advisor · Mascot & Icon (Line)" -->
+  <path d="M150 356C102 356 78 320 86 284C94 250 126 232 158 240C166 188 212 154 260 158C306 162 338 194 346 232C388 220 430 250 432 292C434 330 404 356 370 356Z" stroke="#1D1F24" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M196 290C204 302 220 302 228 290" stroke="#1D1F24" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M288 290C296 302 312 302 320 290" stroke="#1D1F24" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M244 316C252 326 264 326 272 316" stroke="#1D1F24" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M174 316H192M324 316H342" stroke="#5B8DEF" stroke-width="9.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M392 116C396 138 404 146 426 150C404 154 396 162 392 184C388 162 380 154 358 150C380 146 388 138 392 116Z" stroke="#5B8DEF" stroke-width="10.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="132" cy="402" r="15" stroke="#1D1F24" stroke-width="9.6"/>
+  <circle cx="102" cy="440" r="7" stroke="#1D1F24" stroke-width="9.6"/>
+</svg>

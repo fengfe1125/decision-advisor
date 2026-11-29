@@ -54,7 +54,6 @@ struct ContentView: View {
         .ignoresSafeArea(.all, edges: .top)
         .tint(Theme.accent)
         .animation(.spring(response: 0.28, dampingFraction: 0.88), value: state.isSidebarVisible)
-        .animation(.spring(response: 0.28, dampingFraction: 0.88), value: state.isInspectorVisible)
         .sheet(isPresented: $state.showProposalSheet) {
             ProposalConfirmationSheet()
                 .environment(state)

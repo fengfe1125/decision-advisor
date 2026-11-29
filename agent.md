@@ -1,7 +1,7 @@
 # Agent 开发者与维护指南 (`agent.md`)
 
 > **项目名称**：成长决策顾问（Decision Advisor）  
-> **当前版本**：`v0.24`  
+> **当前版本**：`v0.25`  
 > **核心定位**：Local-First 个人成长决策顾问与双时间轴长期记忆引擎（原生 macOS SwiftUI 客户端 + 内置/远程 VPS 双模 FastAPI 后端 + 4 路中文混合检索 + 官方 ChatGPT OAuth 订阅直连 & Remote MCP）
 
 本文档面向参与本项目的 AI Coding Agent 与开发者，详细梳理**后端架构设计、核心模块职责、数据库与 API 规范**以及**目前程序的整体现状与运维工作流**。
@@ -160,6 +160,8 @@ app/
 | | `GET /api/auth/status` | 检查是否需要密码及当前 Header 是否已通过认证 |
 | | `POST /api/auth/verify` | 校验访问密码连通性（供客户端连接测试使用） |
 | | `GET /api/health` | 返回服务健康状态、能力列表 (`capabilities`)、记忆分类统计、向量与图谱索引统计 |
+| | `GET /api/stats` | API 用量统计（`range=all\|30d\|7d`、`mode`、`tz`=客户端 IANA 时区）：会话与消息、按模式分布、记忆引用排行、Token 用量（v0.25 起按回复记录于 `messages.usage_json`） |
+| | `GET /api/stats/calendar` | 聊天日历（`month=YYYY-MM` 默认本月、`tz`=客户端 IANA 时区）：每天聊天次数（当天发过言的会话数）与消息数，以及今天 / 当月 / 累计次数、最早有聊天的月份 |
 | | `POST /api/index/rebuild` | 强制全量重建 SQLite 向量索引、FTS5 全文表与知识图谱边 |
 | **会话与流式对话** | `GET /api/sessions` | 获取 SQLite 历史会话列表（按 `updated_at` 倒序，含 `message_count`） |
 | | `POST /api/sessions` | 手动创建新会话 |

@@ -186,7 +186,6 @@ enum Theme {
 
     static let headerHeight: CGFloat = 52
     static let sidebarWidth: CGFloat = 244
-    static let inspectorWidth: CGFloat = 284
     static let panelInset: CGFloat = 8
     static let panelRadius: CGFloat = 14
     static let trafficLightClearance: CGFloat = 84
@@ -340,7 +339,7 @@ struct ColorIconTile: View {
     }
 }
 
-// MARK: - Brand Emblem ("温润纸感 · 成长双叶与北极星", matches AppIcon.icns)
+// MARK: - Brand Emblem (云朵「小思」线条图标, matches AppIcon.icns)
 
 private enum BrandEmblemAsset {
     static let image: NSImage? = {
@@ -377,7 +376,7 @@ struct CompassEmblem: View {
                     LinearGradient(
                         colors: [
                             Color.white.opacity(0.65),
-                            Color(red: 0.145, green: 0.353, blue: 0.290).opacity(0.18)
+                            Color(red: 0.310, green: 0.510, blue: 0.941).opacity(0.18)
                         ],
                         startPoint: .top,
                         endPoint: .bottom
@@ -385,128 +384,67 @@ struct CompassEmblem: View {
                     lineWidth: max(0.75, size * 0.022)
                 )
         )
-        .shadow(color: Color(red: 0.08, green: 0.16, blue: 0.13).opacity(0.16), radius: size * 0.16, y: size * 0.06)
+        .shadow(color: Color(red: 0.10, green: 0.12, blue: 0.20).opacity(0.16), radius: size * 0.16, y: size * 0.06)
     }
 
+    /// 资源缺失时（如 `swift run` 未打包）的矢量兜底：与 AppIcon 相同的云朵「小思」线条图标。
     private var fallbackVector: some View {
         ZStack {
             LinearGradient(
                 colors: [
-                    Color(red: 0.992, green: 0.988, blue: 0.973),
-                    Color(red: 0.937, green: 0.922, blue: 0.882)
+                    Color(red: 0.969, green: 0.980, blue: 1.0),
+                    Color(red: 0.851, green: 0.902, blue: 1.0)
                 ],
                 startPoint: .top,
                 endPoint: .bottom
             )
 
             Canvas { context, canvasSize in
-                let w = canvasSize.width
-                let h = canvasSize.height
+                // 坐标取自 Assets/AppIcon.icon/Assets/glyph.svg：吉祥物 512 画布 → 1024 图标画布
+                let s = canvasSize.width / 1024
+                func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+                    CGPoint(x: (512 + 2.1 * (x - 259)) * s, y: (556 + 2.1 * (y - 255)) * s)
+                }
+                let ink = Color(red: 0.114, green: 0.122, blue: 0.141)
+                let accent = Color(red: 0.310, green: 0.510, blue: 0.941)
+                func stroke(_ path: Path, _ color: Color, _ width: CGFloat) {
+                    context.stroke(path, with: .color(color),
+                                   style: StrokeStyle(lineWidth: width * 2.1 * s, lineCap: .round, lineJoin: .round))
+                }
 
-                // Left spruce leaf
-                var leftLeaf = Path()
-                leftLeaf.move(to: CGPoint(x: w * 0.50, y: h * 0.84))
-                leftLeaf.addCurve(
-                    to: CGPoint(x: w * 0.20, y: h * 0.34),
-                    control1: CGPoint(x: w * 0.44, y: h * 0.68),
-                    control2: CGPoint(x: w * 0.16, y: h * 0.55)
-                )
-                leftLeaf.addCurve(
-                    to: CGPoint(x: w * 0.50, y: h * 0.57),
-                    control1: CGPoint(x: w * 0.34, y: h * 0.36),
-                    control2: CGPoint(x: w * 0.45, y: h * 0.45)
-                )
-                leftLeaf.addCurve(
-                    to: CGPoint(x: w * 0.50, y: h * 0.84),
-                    control1: CGPoint(x: w * 0.54, y: h * 0.64),
-                    control2: CGPoint(x: w * 0.54, y: h * 0.74)
-                )
-                leftLeaf.closeSubpath()
-                context.fill(
-                    leftLeaf,
-                    with: .linearGradient(
-                        Gradient(colors: [
-                            Color(red: 0.16, green: 0.40, blue: 0.33),
-                            Color(red: 0.09, green: 0.24, blue: 0.19)
-                        ]),
-                        startPoint: CGPoint(x: w * 0.22, y: h * 0.34),
-                        endPoint: CGPoint(x: w * 0.50, y: h * 0.84)
-                    )
-                )
+                var cloud = Path()
+                cloud.move(to: p(150, 356))
+                cloud.addCurve(to: p(86, 284), control1: p(102, 356), control2: p(78, 320))
+                cloud.addCurve(to: p(158, 240), control1: p(94, 250), control2: p(126, 232))
+                cloud.addCurve(to: p(260, 158), control1: p(166, 188), control2: p(212, 154))
+                cloud.addCurve(to: p(346, 232), control1: p(306, 162), control2: p(338, 194))
+                cloud.addCurve(to: p(432, 292), control1: p(388, 220), control2: p(430, 250))
+                cloud.addCurve(to: p(370, 356), control1: p(434, 330), control2: p(404, 356))
+                cloud.closeSubpath()
+                stroke(cloud, ink, 17)
 
-                // Right spruce leaf
-                var rightLeaf = Path()
-                rightLeaf.move(to: CGPoint(x: w * 0.50, y: h * 0.84))
-                rightLeaf.addCurve(
-                    to: CGPoint(x: w * 0.80, y: h * 0.34),
-                    control1: CGPoint(x: w * 0.56, y: h * 0.68),
-                    control2: CGPoint(x: w * 0.84, y: h * 0.55)
-                )
-                rightLeaf.addCurve(
-                    to: CGPoint(x: w * 0.50, y: h * 0.57),
-                    control1: CGPoint(x: w * 0.66, y: h * 0.36),
-                    control2: CGPoint(x: w * 0.55, y: h * 0.45)
-                )
-                rightLeaf.addCurve(
-                    to: CGPoint(x: w * 0.50, y: h * 0.84),
-                    control1: CGPoint(x: w * 0.46, y: h * 0.64),
-                    control2: CGPoint(x: w * 0.46, y: h * 0.74)
-                )
-                rightLeaf.closeSubpath()
-                context.fill(
-                    rightLeaf,
-                    with: .linearGradient(
-                        Gradient(colors: [
-                            Color(red: 0.24, green: 0.53, blue: 0.44),
-                            Color(red: 0.12, green: 0.31, blue: 0.25)
-                        ]),
-                        startPoint: CGPoint(x: w * 0.78, y: h * 0.34),
-                        endPoint: CGPoint(x: w * 0.50, y: h * 0.84)
-                    )
-                )
+                var face = Path()
+                for x0 in [196.0, 288.0] {
+                    face.move(to: p(x0, 290))
+                    face.addCurve(to: p(x0 + 32, 290), control1: p(x0 + 8, 302), control2: p(x0 + 24, 302))
+                }
+                face.move(to: p(244, 316))
+                face.addCurve(to: p(272, 316), control1: p(252, 326), control2: p(264, 326))
+                stroke(face, ink, 17)
 
-                // Center translucent overlap petal
-                var overlap = Path()
-                overlap.move(to: CGPoint(x: w * 0.50, y: h * 0.57))
-                overlap.addCurve(
-                    to: CGPoint(x: w * 0.50, y: h * 0.84),
-                    control1: CGPoint(x: w * 0.55, y: h * 0.65),
-                    control2: CGPoint(x: w * 0.54, y: h * 0.75)
-                )
-                overlap.addCurve(
-                    to: CGPoint(x: w * 0.50, y: h * 0.57),
-                    control1: CGPoint(x: w * 0.46, y: h * 0.75),
-                    control2: CGPoint(x: w * 0.45, y: h * 0.65)
-                )
-                overlap.closeSubpath()
-                context.fill(overlap, with: .color(Color(red: 0.42, green: 0.70, blue: 0.60).opacity(0.45)))
+                var blush = Path()
+                blush.move(to: p(174, 316)); blush.addLine(to: p(192, 316))
+                blush.move(to: p(324, 316)); blush.addLine(to: p(342, 316))
+                stroke(blush, accent, 13.6)
 
-                // 4-point golden Polaris star
-                let sx = w * 0.50
-                let sy = h * 0.30
-                let arm = w * 0.125
-                let waist = w * 0.032
                 var star = Path()
-                star.move(to: CGPoint(x: sx, y: sy - arm))
-                star.addLine(to: CGPoint(x: sx + waist, y: sy - waist))
-                star.addLine(to: CGPoint(x: sx + arm, y: sy))
-                star.addLine(to: CGPoint(x: sx + waist, y: sy + waist))
-                star.addLine(to: CGPoint(x: sx, y: sy + arm))
-                star.addLine(to: CGPoint(x: sx - waist, y: sy + waist))
-                star.addLine(to: CGPoint(x: sx - arm, y: sy))
-                star.addLine(to: CGPoint(x: sx - waist, y: sy - waist))
+                star.move(to: p(392, 116))
+                star.addCurve(to: p(426, 150), control1: p(396, 138), control2: p(404, 146))
+                star.addCurve(to: p(392, 184), control1: p(404, 154), control2: p(396, 162))
+                star.addCurve(to: p(358, 150), control1: p(388, 162), control2: p(380, 154))
+                star.addCurve(to: p(392, 116), control1: p(380, 146), control2: p(388, 138))
                 star.closeSubpath()
-                context.fill(
-                    star,
-                    with: .linearGradient(
-                        Gradient(colors: [
-                            Color(red: 0.96, green: 0.82, blue: 0.49),
-                            Color(red: 0.78, green: 0.56, blue: 0.22)
-                        ]),
-                        startPoint: CGPoint(x: sx - arm, y: sy - arm),
-                        endPoint: CGPoint(x: sx + arm, y: sy + arm)
-                    )
-                )
+                stroke(star, accent, 14.45)
             }
         }
     }

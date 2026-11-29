@@ -36,14 +36,17 @@ private struct AdvisorRoot: View {
     var body: some View {
         Group {
             if model.connected {
-                TabView {
+                TabView(selection: $model.selectedTab) {
                     NavigationStack { AdvisorChat(model: model) }
                         .tabItem { Label("对话", systemImage: "bubble.left.and.bubble.right") }
+                        .tag(AdvisorTab.chat)
                     NavigationStack { AdvisorMemories(model: model) }
                         .tabItem { Label("记忆", systemImage: "book.closed") }
+                        .tag(AdvisorTab.memories)
                     NavigationStack { AdvisorSettings(model: model) }
-                        .tabItem { Label("同步", systemImage: "arrow.triangle.2.circlepath") }
+                        .tabItem { Label("设置", systemImage: "gearshape") }
                         .badge(model.failedItems.count)
+                        .tag(AdvisorTab.settings)
                 }
             } else {
                 AdvisorLogin(model: model)
@@ -54,6 +57,11 @@ private struct AdvisorRoot: View {
             get: { model.memoryFile != nil }, set: { if !$0 { model.memoryFile = nil } }
         )) {
             if let file = model.memoryFile { MemoryDetail(model: model, file: file) }
+        }
+        .sheet(isPresented: Binding(
+            get: { !model.proposals.isEmpty }, set: { if !$0 && !model.busy { model.proposals = [] } }
+        )) {
+            AdvisorProposals(model: model)
         }
         .advisorErrorAlert(model)
         .alert("成长顾问", isPresented: Binding(
@@ -69,27 +77,132 @@ private struct AdvisorRoot: View {
 private struct AdvisorLogin: View {
     @ObservedObject var model: AdvisorModel
 
+    private enum Mode: String, CaseIterable, Identifiable {
+        case login = "登录"
+        case register = "创建账号"
+        var id: String { rawValue }
+    }
+
+    private enum Field { case username, password, displayName, invite }
+
+    @State private var mode: Mode = .login
+    @State private var username = ""
+    @State private var password = ""
+    @State private var displayName = ""
+    @State private var inviteCode = ""
+    @State private var showServer = false
+    @FocusState private var focused: Field?
+
+    private var canSubmit: Bool {
+        let hasUser = !username.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        switch mode {
+        case .login: return hasUser && !password.isEmpty && !model.busy
+        case .register: return hasUser && password.count >= 6 && !model.busy
+        }
+    }
+
+    private func submit() {
+        guard canSubmit else { return }
+        Task {
+            switch mode {
+            case .login:
+                await model.signIn(username: username, password: password)
+            case .register:
+                await model.register(username: username, password: password, inviteCode: inviteCode, displayName: displayName)
+            }
+            if model.connected { password = "" }
+        }
+    }
+
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("HTTPS 地址", text: $model.server)
-                        .keyboardType(.URL)
+                    VStack(spacing: 10) {
+                        AdvisorMark(size: 52)
+                        Text(mode == .login ? "登录你的账号" : "创建账号")
+                            .font(.title3.weight(.semibold))
+                            .foregroundStyle(AdvisorTheme.ink)
+                        Text("登录后，对话与记忆会在你的设备间自动同步")
+                            .font(.footnote)
+                            .foregroundStyle(AdvisorTheme.secondaryInk)
+                            .multilineTextAlignment(.center)
+                        Picker("方式", selection: $mode) {
+                            ForEach(Mode.allCases) { Text($0.rawValue).tag($0) }
+                        }
+                        .pickerStyle(.segmented)
+                        .padding(.top, 6)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
+                }
+
+                Section {
+                    TextField("用户名", text: $username)
+                        .textContentType(.username)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                    SecureField("访问密码", text: $model.password)
-                    Button("验证并连接") { Task { await model.connect() } }
-                    if model.busy { ProgressView() }
-                } header: {
-                    Text("连接你的 VPS")
+                        .focused($focused, equals: .username)
+                        .submitLabel(.next)
+                        .onSubmit { focused = .password }
+                    SecureField(mode == .register ? "密码（至少 6 位）" : "密码", text: $password)
+                        .textContentType(mode == .register ? .newPassword : .password)
+                        .focused($focused, equals: .password)
+                        .submitLabel(mode == .register ? .next : .go)
+                        .onSubmit { mode == .register ? (focused = .displayName) : submit() }
+                    if mode == .register {
+                        TextField("昵称（可选）", text: $displayName)
+                            .focused($focused, equals: .displayName)
+                            .submitLabel(.next)
+                            .onSubmit { focused = .invite }
+                        TextField("邀请码（DA-XXXX-XXXX）", text: $inviteCode)
+                            .textInputAutocapitalization(.characters)
+                            .autocorrectionDisabled()
+                            .focused($focused, equals: .invite)
+                            .submitLabel(.go)
+                            .onSubmit(submit)
+                    }
                 } footer: {
-                    if model.pendingCount > 0 {
-                        Text("手机上还有 \(model.pendingCount) 条内容等待上传，重新连接后会继续上传。")
+                    VStack(alignment: .leading, spacing: 4) {
+                        if mode == .register {
+                            Text("邀请码向已有账号的人索取。")
+                        }
+                        if model.pendingCount > 0 {
+                            Text("手机上还有 \(model.pendingCount) 条内容等待上传，登录同一账号后会继续上传。")
+                        }
                     }
                 }
-                .disabled(model.busy)
+
+                Section {
+                    Button(action: submit) {
+                        HStack(spacing: 8) {
+                            if model.busy { ProgressView() }
+                            Text(mode == .login ? "登录" : "创建并登录")
+                                .fontWeight(.semibold)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .disabled(!canSubmit)
+                }
+
+                Section {
+                    DisclosureGroup(isExpanded: $showServer) {
+                        TextField("HTTPS 地址", text: $model.server)
+                            .keyboardType(.URL)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                    } label: {
+                        LabeledContent("服务器", value: URL(string: model.server)?.host ?? model.server)
+                    }
+                }
             }
+            .disabled(model.busy)
             .navigationTitle("成长顾问")
+            .navigationBarTitleDisplayMode(.inline)
+            .onAppear {
+                if username.isEmpty { username = model.savedAccount }
+            }
+            .onChange(of: mode) { _, _ in model.error = nil }
         }
     }
 }
@@ -591,120 +704,6 @@ private struct MarkdownMessageView: View {
     }
 }
 
-// MARK: - 空对话欢迎页与快捷引导
-
-private struct ChatWelcomeView: View {
-    let mode: ChatMode
-    let online: Bool
-    let onSelectStarter: (ChatMode, String) -> Void
-
-    private struct Starter: Identifiable {
-        let id = UUID()
-        let mode: ChatMode
-        let icon: String
-        let title: String
-        let subtitle: String
-        let prompt: String
-    }
-
-    private let starters: [Starter] = [
-        Starter(
-            mode: .decision,
-            icon: "safari",
-            title: "9 步反讨好决策分析",
-            subtitle: "剥离外界期待，拆解选项与真实权衡",
-            prompt: "我最近面临一个重要选择，想请你按 9 步反讨好决策流程帮我分析："
-        ),
-        Starter(
-            mode: .chat,
-            icon: "bubble.left",
-            title: "聊聊今天的经历与感受",
-            subtitle: "自由倾诉当下情绪，结合过往记忆陪伴",
-            prompt: "今天发生了一件让我感触很深的事，想先和你聊聊当时的感受："
-        ),
-        Starter(
-            mode: .interview,
-            icon: "mic",
-            title: "开始冷启动访谈",
-            subtitle: "用 1–2 个轻松问题建立核心自我档案",
-            prompt: "我想开始一次冷启动访谈，请先用 1–2 个轻松具体的问题帮我梳理「核心自我」和早期重要经历。"
-        ),
-        Starter(
-            mode: .reflect,
-            icon: "sparkles",
-            title: "整理收件箱与阶段反思",
-            subtitle: "回看近期速记，找出情绪模式与洞见",
-            prompt: "请帮我结合 99-收件箱/inbox.md 和近期记忆做一次阶段反思，看看有哪些情绪模式和值得归档的内容。"
-        ),
-    ]
-
-    var body: some View {
-        VStack(spacing: 24) {
-            VStack(spacing: 12) {
-                AdvisorMark(size: 64)
-                    .shadow(color: AdvisorTheme.accent.opacity(0.16), radius: 12, y: 6)
-
-                VStack(spacing: 6) {
-                    Text(mode.heroTitle)
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(AdvisorTheme.ink)
-                        .multilineTextAlignment(.center)
-
-                    Text(online ? "基于你的长期记忆库，陪你克制、清醒地思考" : "当前离线 · 写下的内容会先存手机，联网自动发送")
-                        .font(.footnote)
-                        .foregroundStyle(AdvisorTheme.secondaryInk)
-                        .multilineTextAlignment(.center)
-                }
-            }
-            .padding(.top, 28)
-
-            VStack(spacing: 10) {
-                ForEach(starters) { item in
-                    Button {
-                        onSelectStarter(item.mode, item.prompt)
-                    } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: item.icon)
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(AdvisorTheme.accentInk)
-                                .frame(width: 34, height: 34)
-                                .background(AdvisorTheme.accentSoft, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(item.title)
-                                    .font(.subheadline.weight(.medium))
-                                    .foregroundStyle(AdvisorTheme.ink)
-                                Text(item.subtitle)
-                                    .font(.caption)
-                                    .foregroundStyle(AdvisorTheme.secondaryInk)
-                                    .lineLimit(1)
-                            }
-
-                            Spacer(minLength: 4)
-
-                            Image(systemName: "arrow.up.right")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(AdvisorTheme.tertiaryInk)
-                        }
-                        .padding(.horizontal, 13)
-                        .padding(.vertical, 11)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(AdvisorTheme.cardSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                .strokeBorder(AdvisorTheme.subtleBorder, lineWidth: 0.6)
-                        )
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .frame(maxWidth: 520)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.bottom, 16)
-    }
-}
-
 private struct AdvisorChat: View {
     @ObservedObject var model: AdvisorModel
     @State private var composerFocused = false
@@ -722,23 +721,24 @@ private struct AdvisorChat: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 18) {
                     if model.messages.isEmpty {
-                        ChatWelcomeView(mode: model.mode, online: model.online) { selectedMode, prompt in
-                            model.changeMode(selectedMode)
-                            model.draft = prompt
+                        VStack(spacing: 6) {
+                            XiaosiMascot(size: 120)
+                            Text(model.mode.heroTitle)
+                                .font(.title3.weight(.semibold))
+                                .foregroundStyle(AdvisorTheme.ink)
+                                .multilineTextAlignment(.center)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 72)
+                        .transition(.opacity)
+                    }
+
+                    ForEach(model.messages) { message in
+                        MessageRow(model: model, message: message) { content in
+                            model.draft = content
                             composerFocused = true
                         }
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            composerFocused = false
-                        }
-                    } else {
-                        ForEach(model.messages) { message in
-                            MessageRow(model: model, message: message) { content in
-                                model.draft = content
-                                composerFocused = true
-                            }
-                            .id(message.id)
-                        }
+                        .id(message.id)
                     }
 
                     Color.clear
@@ -834,11 +834,6 @@ private struct AdvisorChat: View {
             }
         }
         .sheet(isPresented: $showHistory) { AdvisorHistory(model: model) }
-        .sheet(isPresented: Binding(
-            get: { !model.proposals.isEmpty }, set: { if !$0 && !model.busy { model.proposals = [] } }
-        )) {
-            AdvisorProposals(model: model)
-        }
     }
 
     private func scrollToBottom(_ proxy: ScrollViewProxy, animated: Bool) {
@@ -928,7 +923,13 @@ private struct AdvisorProposals: View {
                 }
             }
             .interactiveDismissDisabled(model.busy)
+            .onAppear {
+                if selected.isEmpty {
+                    selected = Set(model.proposals.map(\.id))
+                }
+            }
         }
+        .advisorErrorAlert(model)
     }
 }
 
@@ -1109,67 +1110,5 @@ private struct MemoryDetail: View {
             .interactiveDismissDisabled(editing)
         }
         .advisorErrorAlert(model)
-    }
-}
-
-// MARK: - 同步
-
-private struct AdvisorSettings: View {
-    @ObservedObject var model: AdvisorModel
-    @State private var confirmDisconnect = false
-
-    var body: some View {
-        Form {
-            Section("状态") {
-                LabeledContent("网络", value: model.online ? "在线" : "离线")
-                LabeledContent("等待上传", value: "\(model.pendingCount) 条")
-                if let last = model.lastSync {
-                    LabeledContent("上次同步", value: last.formatted(date: .abbreviated, time: .shortened))
-                }
-                Button {
-                    Task { await model.sync() }
-                } label: {
-                    HStack {
-                        Text("立即同步")
-                        if model.syncing { Spacer(); ProgressView() }
-                    }
-                }
-                .disabled(model.syncing || !model.online)
-            }
-            if !model.failedItems.isEmpty {
-                Section {
-                    ForEach(model.failedItems) { item in
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(item.summary)
-                            Text(item.failure ?? "").font(.caption).foregroundStyle(AdvisorTheme.coral)
-                            HStack {
-                                Button("放弃", role: .destructive) { model.discard(item) }
-                                Button("重试") { Task { await model.retry(item) } }
-                            }
-                            .buttonStyle(.bordered)
-                        }
-                    }
-                } header: {
-                    Text("上传失败")
-                } footer: {
-                    Text("这些内容被服务器拒绝了，需要你决定重试还是放弃。")
-                }
-            }
-            Section {
-                LabeledContent("服务器", value: model.server)
-                Button("断开并清除本机数据", role: .destructive) { confirmDisconnect = true }
-                    .disabled(model.busy)
-            } footer: {
-                Text("聊天、速记和新建的记忆都保存在 VPS 上；手机只保留一份缓存和未上传的内容。")
-            }
-        }
-        .navigationTitle("同步")
-        .confirmationDialog("断开连接？", isPresented: $confirmDisconnect, titleVisibility: .visible) {
-            Button("断开并清除", role: .destructive, action: model.disconnect)
-        } message: {
-            Text(model.pendingCount > 0
-                 ? "还有 \(model.pendingCount) 条内容没上传，断开后会一起删除。"
-                 : "VPS 上的数据不受影响。")
-        }
     }
 }

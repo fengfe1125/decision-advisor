@@ -24,6 +24,7 @@ enum AdvisorSection: String, CaseIterable, Identifiable, Sendable {
 enum SettingsTab: String, CaseIterable, Identifiable, Sendable {
     case profile = "个人画像"
     case models = "大模型"
+    case usage = "API 用量"
     case index = "语义索引"
     case account = "账号与同步"
     case snapshots = "版本快照"
@@ -35,6 +36,7 @@ enum SettingsTab: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .profile: return "person.crop.circle"
         case .models: return "cpu"
+        case .usage: return "chart.bar"
         case .index: return "magnifyingglass"
         case .account: return "arrow.triangle.2.circlepath"
         case .snapshots: return "clock.arrow.circlepath"
@@ -188,6 +190,92 @@ struct HealthResponse: Codable, Sendable {
         case deploymentMode = "deployment_mode"
         case activeProviderId = "active_provider_id"
     }
+}
+
+// MARK: - API Usage (GET /api/stats，设置 → API 用量只取 Token 与模型部分)
+
+struct APIUsageDTO: Codable, Sendable {
+    let range: String
+    let overview: APIUsageOverviewDTO
+    let models: [APIUsageModelDTO]
+}
+
+struct APIUsageOverviewDTO: Codable, Sendable {
+    let assistantMessages: Int
+    let tokens: APIUsageTokensDTO
+
+    enum CodingKeys: String, CodingKey {
+        case tokens
+        case assistantMessages = "assistant_messages"
+    }
+}
+
+struct APIUsageTokensDTO: Codable, Sendable {
+    let input: Int
+    let output: Int
+    let cached: Int
+    let total: Int
+    let trackedReplies: Int
+    let cacheHitRate: Double?
+
+    enum CodingKeys: String, CodingKey {
+        case input, output, cached, total
+        case trackedReplies = "tracked_replies"
+        case cacheHitRate = "cache_hit_rate"
+    }
+}
+
+struct APIUsageModelDTO: Codable, Identifiable, Sendable {
+    let model: String
+    let providerName: String
+    let replies: Int
+    let sessions: Int
+    let tokens: Int
+    let outputTokens: Int
+    let share: Double
+
+    var id: String { model }
+
+    enum CodingKeys: String, CodingKey {
+        case model, replies, sessions, tokens, share
+        case providerName = "provider_name"
+        case outputTokens = "output_tokens"
+    }
+}
+
+// MARK: - Chat Calendar (GET /api/stats/calendar)
+
+struct ChatCalendarDTO: Codable, Sendable {
+    /// yyyy-MM
+    let month: String
+    let timezone: String
+    /// 服务端按客户端时区算出的今天（yyyy-MM-dd）
+    let today: String
+    let days: [ChatCalendarDayDTO]
+    let monthChats: Int
+    let activeDays: Int
+    let todayChats: Int
+    let totalChats: Int
+    let earliestMonth: String?
+
+    enum CodingKeys: String, CodingKey {
+        case month, timezone, today, days
+        case monthChats = "month_chats"
+        case activeDays = "active_days"
+        case todayChats = "today_chats"
+        case totalChats = "total_chats"
+        case earliestMonth = "earliest_month"
+    }
+}
+
+struct ChatCalendarDayDTO: Codable, Identifiable, Sendable {
+    /// yyyy-MM-dd
+    let date: String
+    /// 当天发过言的会话数
+    let chats: Int
+    /// 当天发出的消息数
+    let messages: Int
+    var id: String { date }
 }
 
 // MARK: - Account

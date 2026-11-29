@@ -169,8 +169,21 @@ def init_db() -> None:
             """
         )
         msg_cols = {r["name"] for r in conn.execute("PRAGMA table_info(messages)").fetchall()}
-        if "attachments_json" not in msg_cols:
-            conn.execute("ALTER TABLE messages ADD COLUMN attachments_json TEXT NOT NULL DEFAULT '[]'")
+        if not {"attachments_json", "usage_json", "reply_to_message_id"} <= msg_cols:
+            conn.execute("BEGIN IMMEDIATE")
+            msg_cols = {r["name"] for r in conn.execute("PRAGMA table_info(messages)").fetchall()}
+            if "attachments_json" not in msg_cols:
+                conn.execute("ALTER TABLE messages ADD COLUMN attachments_json TEXT NOT NULL DEFAULT '[]'")
+            if "usage_json" not in msg_cols:
+                # 归一化后的 Token 用量 {input, output, cached, total}；v0.25 之前的消息为空对象。
+                conn.execute("ALTER TABLE messages ADD COLUMN usage_json TEXT NOT NULL DEFAULT '{}'")
+            if "reply_to_message_id" not in msg_cols:
+                conn.execute("ALTER TABLE messages ADD COLUMN reply_to_message_id INTEGER REFERENCES messages(id)")
+        conn.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_messages_reply_to "
+            "ON messages(reply_to_message_id) WHERE reply_to_message_id IS NOT NULL"
+        )
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_messages_created ON messages(created_at)")
 
 
 # ---------- App Metadata Key-Value Helpers ----------
@@ -253,6 +266,8 @@ def get_session(session_id: str) -> dict[str, Any] | None:
     messages = []
     for m in msgs:
         d = dict(m)
+        d.pop("reply_to_message_id", None)
+        d.pop("usage_json", None)
         try:
             d["references"] = json.loads(d.pop("references_json", "[]"))
         except Exception:
@@ -304,31 +319,42 @@ def append_message(
     provider_name: str = "",
     references: list[dict[str, Any]] | None = None,
     attachments: list[dict[str, Any]] | None = None,
+    usage: dict[str, int] | None = None,
+    reply_to_message_id: int | None = None,
 ) -> dict[str, Any]:
     now = _now_iso()
     refs_json = json.dumps(references or [], ensure_ascii=False)
     att_json = json.dumps(attachments or [], ensure_ascii=False)
+    usage_json = json.dumps(usage or {}, ensure_ascii=False)
     with get_conn() as conn:
-        cur = conn.execute(
+        row = conn.execute(
             """
-            INSERT INTO messages (session_id, role, content, reasoning, model, provider_name, references_json, attachments_json, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO messages (
+                session_id, role, content, reasoning, model, provider_name,
+                references_json, attachments_json, usage_json, created_at, reply_to_message_id
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(reply_to_message_id) WHERE reply_to_message_id IS NOT NULL DO NOTHING
+            RETURNING id, session_id, role, content, reasoning, model, provider_name, references_json, created_at
             """,
-            (session_id, role, content, reasoning, model, provider_name, refs_json, att_json, now),
-        )
-        msg_id = cur.lastrowid
-        conn.execute("UPDATE sessions SET updated_at = ? WHERE id = ?", (now, session_id))
-    return {
-        "id": msg_id,
-        "session_id": session_id,
-        "role": role,
-        "content": content,
-        "reasoning": reasoning,
-        "model": model,
-        "provider_name": provider_name,
-        "references": references or [],
-        "created_at": now,
-    }
+            (
+                session_id, role, content, reasoning, model, provider_name,
+                refs_json, att_json, usage_json, now, reply_to_message_id,
+            ),
+        ).fetchone()
+        if row is None:
+            row = conn.execute(
+                """
+                SELECT id, session_id, role, content, reasoning, model, provider_name, references_json, created_at
+                FROM messages WHERE reply_to_message_id = ?
+                """,
+                (reply_to_message_id,),
+            ).fetchone()
+        else:
+            conn.execute("UPDATE sessions SET updated_at = ? WHERE id = ?", (now, session_id))
+    message = dict(row)
+    message["references"] = json.loads(message.pop("references_json"))
+    return message
 
 
 def log_proposals(session_id: str | None, proposals: list[dict[str, Any]], status: str = "pending", committed_paths: list[str] | None = None) -> str:
@@ -509,8 +535,15 @@ def client_chat_session(client_id: str) -> str | None:
 
 def reply_after(session_id: str, message_id: int) -> dict[str, Any] | None:
     with get_conn() as conn:
+        linked = conn.execute(
+            "SELECT * FROM messages WHERE reply_to_message_id = ? AND session_id = ?",
+            (message_id, session_id),
+        ).fetchone()
+        if linked:
+            return dict(linked)
+        # Older replies only have the ordering of messages to link them to a turn.
         row = conn.execute(
             "SELECT * FROM messages WHERE session_id = ? AND id > ? ORDER BY id LIMIT 1",
             (session_id, message_id),
         ).fetchone()
-    return dict(row) if row and row["role"] == "assistant" else None
+    return dict(row) if row and row["role"] == "assistant" and row["reply_to_message_id"] is None else None

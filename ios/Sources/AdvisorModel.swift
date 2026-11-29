@@ -1,7 +1,14 @@
 import Network
 import SwiftUI
+import UIKit
 
 typealias Proposal = AdvisorAPI.Proposal
+
+enum AdvisorTab: Hashable {
+    case chat
+    case memories
+    case settings
+}
 
 /// 手动新建记忆时可选的类别，路径规则与后端提案保持一致。
 enum MemoryKind: String, CaseIterable, Identifiable {
@@ -86,9 +93,12 @@ enum ChatMode: String, CaseIterable, Identifiable {
 @MainActor
 final class AdvisorModel: ObservableObject {
     @AppStorage("advisor-server") private var savedServer = "https://decision.sakuramu.edu.kg"
+    /// 上次登录的账号用户名，用来判断是否换了账号（换账号要清掉本机缓存）。
+    @AppStorage("advisor-account") private(set) var savedAccount = ""
     @Published var server = "https://decision.sakuramu.edu.kg"
     @Published var password = ""
     @Published var connected = false
+    @Published var selectedTab: AdvisorTab = .chat
     @Published var error: String?
     @Published var notice: String?
     @Published var busy = false
@@ -108,6 +118,32 @@ final class AdvisorModel: ObservableObject {
     @Published private(set) var outbox: [OutboxItem] = []
     @Published private(set) var lastSync: Date?
     @Published private(set) var lastSyncFailure: String?
+
+    // MARK: 设置页状态
+    @Published private(set) var health: HealthResponseDTO?
+    @Published private(set) var config: PublicConfigDTO?
+    @Published private(set) var onboardingStatus: OnboardingStatusDTO?
+    @Published private(set) var importPromptTemplates: [ImportPromptTemplateDTO] = []
+    @Published private(set) var gitHistory: [GitSnapshotItemDTO] = []
+    @Published private(set) var accountMe: AccountMeResponseDTO?
+    @Published private(set) var invites: [InviteDTO] = []
+    @Published var freshInviteCode: String?
+    @Published var chatgptAuthURL: String = ""
+
+    @Published private(set) var isLoadingSettings = false
+    @Published private(set) var isSavingConfig = false
+    @Published private(set) var testingProviderId: String?
+    @Published private(set) var isRebuildingIndex = false
+    @Published private(set) var isStartingInterview = false
+    @Published private(set) var isSubmittingQuickProfile = false
+    @Published private(set) var isPreviewingImport = false
+    @Published private(set) var isExtractingImport = false
+    @Published private(set) var isStartingChatGPTAuth = false
+    @Published private(set) var isCompletingChatGPTCallback = false
+    @Published private(set) var isRefreshingChatGPTModels = false
+    @Published private(set) var isLoadingInvites = false
+    @Published private(set) var isCreatingInvite = false
+    @Published private(set) var isExportingVault = false
 
     private var connectionID = UUID()
     private let monitor = NWPathMonitor()
@@ -201,33 +237,66 @@ final class AdvisorModel: ObservableObject {
 
     // MARK: - 连接
 
-    func connect() async {
+    /// 与 macOS 一致：用账号登录（或凭邀请码创建账号）连接服务器，拿到的会话令牌存进钥匙串。
+    func signIn(username: String, password accountPassword: String) async {
+        await connectWithAccount(username: username) { client in
+            try await client.accountLogin(username: username, password: accountPassword, device: UIDevice.current.name)
+        }
+    }
+
+    func register(username: String, password accountPassword: String, inviteCode: String, displayName: String) async {
+        await connectWithAccount(username: username) { client in
+            try await client.accountRegister(
+                username: username,
+                password: accountPassword,
+                inviteCode: inviteCode.trimmingCharacters(in: .whitespacesAndNewlines),
+                displayName: displayName.trimmingCharacters(in: .whitespacesAndNewlines),
+                device: UIDevice.current.name
+            )
+        }
+    }
+
+    private func connectWithAccount(
+        username rawUsername: String,
+        _ authenticate: (AdvisorAPI) async throws -> AccountSessionResponseDTO
+    ) async {
+        let username = rawUsername.trimmingCharacters(in: .whitespacesAndNewlines)
         await perform {
-            let client = try api()
-            guard !client.password.isEmpty else {
-                throw AdvisorAPI.APIError(errorDescription: "请输入 VPS 的访问密码。")
-            }
-            var publicClient = client
+            var publicClient = try api()
             publicClient.password = ""
-            let auth: AdvisorAPI.AuthStatus = try await publicClient.request("api/auth/status")
-            guard auth.authRequired else {
-                throw AdvisorAPI.APIError(errorDescription: "请先在 VPS 上启用访问密码。")
+            guard !username.isEmpty else {
+                throw AdvisorAPI.APIError(errorDescription: "请输入用户名。")
             }
+            let session = try await authenticate(publicClient)
+            var client = publicClient
+            client.password = session.token
             let result: AdvisorAPI.Verification = try await client.request("api/auth/verify", method: "POST")
             guard result.deploymentMode == "remote_vps" else {
                 throw AdvisorAPI.APIError(errorDescription: "该地址没有启用 VPS 模式。")
             }
-            if server != savedServer { eraseLocalData() }
-            try AdvisorPassword.save(password, server: server)
+            // 换了服务器或换了账号：本机缓存属于上一个身份，先清掉再进入。
+            // 旧版用访问密码连接时没有记账号，同一服务器首次登录保留未上传的内容。
+            let switchedAccount = !savedAccount.isEmpty
+                && savedAccount.caseInsensitiveCompare(session.account.username) != .orderedSame
+            if server != savedServer || switchedAccount { eraseLocalData() }
+            try AdvisorPassword.save(session.token, server: server)
+            password = session.token
             savedServer = server
+            savedAccount = session.account.username
             connected = true
         }
-        if connected { await sync() }
+        if connected {
+            await sync()
+            await refreshAccountMe()
+        }
     }
 
     /// 断开并清空本机缓存（包括还没上传的内容）。
     func disconnect() {
         guard !busy else { return }
+        if accountMe?.legacyToken != true, !password.isEmpty, let client = try? api() {
+            Task { await client.accountLogout() }
+        }
         AdvisorPassword.remove(server: server)
         password = ""
         connected = false
@@ -251,6 +320,15 @@ final class AdvisorModel: ObservableObject {
         cachedMemories = []
         lastSync = nil
         lastSyncFailure = nil
+        health = nil
+        config = nil
+        onboardingStatus = nil
+        importPromptTemplates = []
+        gitHistory = []
+        accountMe = nil
+        invites = []
+        freshInviteCode = nil
+        chatgptAuthURL = ""
         newConversation()
         AdvisorStore.erase()
     }
@@ -260,7 +338,7 @@ final class AdvisorModel: ObservableObject {
         AdvisorPassword.remove(server: server)
         password = ""
         connected = false
-        error = "访问密码已失效，请重新输入。未上传的内容仍保留在手机上。"
+        error = "登录已失效，请重新登录。未上传的内容仍保留在手机上。"
     }
 
     // MARK: - 同步
@@ -709,17 +787,28 @@ final class AdvisorModel: ObservableObject {
     }
 
     func saveProposals(_ ids: Set<String>) async {
-        guard let activeID, !ids.isEmpty else { return }
+        guard !ids.isEmpty else { return }
+        var committed = false
         await perform {
             let chosen = proposals.filter { ids.contains($0.id) }
+            guard !chosen.isEmpty else { return }
+            var body: [String: Any] = ["items": chosen.map(\.writeParameters)]
+            if let activeID, !activeID.hasPrefix("local-") {
+                body["session_id"] = activeID
+            }
             let result: AdvisorAPI.SaveResult = try await api().request(
                 "api/proposals/commit", method: "POST",
-                body: ["session_id": activeID, "items": chosen.map(\.writeParameters)]
+                body: body
             )
             if result.ok {
                 proposals = []
+                committed = true
                 notice = "已保存 \(result.written?.count ?? chosen.count) 条记忆。"
             }
+        }
+        if committed {
+            await refreshHealthAndConfig()
+            await refreshOnboardingStatus()
         }
     }
 
@@ -820,6 +909,586 @@ final class AdvisorModel: ObservableObject {
             self.error = Self.isTransient(error) && !online
                 ? "当前离线，这个操作需要联网。"
                 : error.localizedDescription
+        }
+    }
+
+    // MARK: - 设置（与 macOS 设置页保持一致）
+
+    /// 服务器是否已部署 API 用量统计接口（v0.25+）。health 尚未加载时先乐观尝试。
+    var serverSupportsAPIUsage: Bool {
+        guard let caps = health?.capabilities else { return true }
+        return caps.contains("usage_stats")
+    }
+
+    var activeProvider: ProviderPresetDTO? {
+        guard let cfg = config else { return nil }
+        return cfg.providers.first(where: { $0.id == cfg.activeProviderId }) ?? cfg.providers.first
+    }
+
+    var adminPageURL: URL? {
+        try? AdvisorAPI.validateURL(server).appending(path: "admin")
+    }
+
+    var mcpEndpointURLString: String {
+        if let mcp = config?.mcpEndpointUrl, !mcp.isEmpty {
+            return mcp
+        }
+        let cleaned = server.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        return cleaned.isEmpty ? "" : "\(cleaned)/mcp"
+    }
+
+    private func handleSettingsError(_ err: Error, prefix: String? = nil, silent: Bool = false) {
+        if err is CancellationError || (err as? URLError)?.code == .cancelled { return }
+        if let failure = err as? AdvisorAPI.APIError, failure.status == 401, connected {
+            handleUnauthorized()
+            return
+        }
+        guard !silent else { return }
+        let message = Self.isTransient(err) && !online
+            ? "当前离线，这个操作需要联网。"
+            : err.localizedDescription
+        self.error = prefix.map { "\($0)：\(message)" } ?? message
+    }
+
+    func refreshSettingsOverview() async {
+        guard connected, online else { return }
+        let id = connectionID
+        isLoadingSettings = true
+        defer { if id == connectionID { isLoadingSettings = false } }
+
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { await self.refreshHealthAndConfig(silent: true) }
+            group.addTask { await self.refreshOnboardingStatus() }
+            group.addTask { await self.refreshAccountMe() }
+            group.addTask { await self.refreshGitHistory() }
+        }
+    }
+
+    func refreshHealthAndConfig(silent: Bool = true) async {
+        guard connected, online else { return }
+        let id = connectionID
+        do {
+            let client = try api()
+            async let h = client.fetchHealth()
+            async let c = client.fetchConfig()
+            let (healthRes, cfgRes) = try await (h, c)
+            guard id == connectionID else { return }
+            self.health = healthRes
+            self.config = cfgRes
+        } catch {
+            guard id == connectionID else { return }
+            handleSettingsError(error, silent: silent)
+        }
+    }
+
+    func refreshOnboardingStatus() async {
+        guard connected, online else { return }
+        let id = connectionID
+        do {
+            let status = try await api().fetchOnboardingStatus()
+            guard id == connectionID else { return }
+            self.onboardingStatus = status
+        } catch {
+            guard id == connectionID else { return }
+            handleSettingsError(error, silent: true)
+        }
+    }
+
+    func ensureImportPromptsLoaded() async {
+        guard importPromptTemplates.isEmpty, connected, online else { return }
+        let id = connectionID
+        do {
+            let res = try await api().fetchImportPrompts()
+            guard id == connectionID else { return }
+            self.importPromptTemplates = res.templates
+        } catch {
+            // 后端未支持或离线时退回内置默认提示词模板
+        }
+    }
+
+    func refreshGitHistory() async {
+        guard connected, online else { return }
+        let id = connectionID
+        do {
+            let res = try await api().fetchGitHistory(limit: 25)
+            guard id == connectionID else { return }
+            self.gitHistory = res.items
+        } catch {
+            guard id == connectionID else { return }
+            handleSettingsError(error, silent: true)
+        }
+    }
+
+    func refreshAccountMe() async {
+        guard connected, online else { return }
+        let id = connectionID
+        do {
+            let res = try await api().fetchAccountMe()
+            guard id == connectionID else { return }
+            self.accountMe = res
+        } catch {
+            guard id == connectionID else { return }
+            handleSettingsError(error, silent: true)
+        }
+    }
+
+    func refreshInvites() async {
+        guard connected, online else { return }
+        let id = connectionID
+        isLoadingInvites = true
+        defer { if id == connectionID { isLoadingInvites = false } }
+        do {
+            let list = try await api().listInvites()
+            guard id == connectionID else { return }
+            self.invites = list
+        } catch {
+            guard id == connectionID else { return }
+            handleSettingsError(error, prefix: "读取邀请码失败")
+        }
+    }
+
+    func createInvite(expiresDays: Int, note: String) async {
+        guard connected, online, !isCreatingInvite else { return }
+        let id = connectionID
+        isCreatingInvite = true
+        defer { if id == connectionID { isCreatingInvite = false } }
+        do {
+            let res = try await api().createInvite(expiresDays: expiresDays, note: note)
+            guard id == connectionID else { return }
+            freshInviteCode = res.code
+            UIPasteboard.general.string = res.code
+            notice = "邀请码已生成并复制到剪贴板。"
+            await refreshInvites()
+        } catch {
+            guard id == connectionID else { return }
+            handleSettingsError(error, prefix: "生成邀请码失败")
+        }
+    }
+
+    func revokeInvite(_ inviteID: String) async {
+        guard connected, online else { return }
+        let id = connectionID
+        do {
+            try await api().revokeInvite(id: inviteID)
+            guard id == connectionID else { return }
+            notice = "已撤销邀请码。"
+            await refreshInvites()
+        } catch {
+            guard id == connectionID else { return }
+            handleSettingsError(error, prefix: "撤销邀请码失败")
+        }
+    }
+
+    func changeAccountPassword(old: String, new: String) async -> Bool {
+        guard connected, online else {
+            error = "当前离线，这个操作需要联网。"
+            return false
+        }
+        let id = connectionID
+        do {
+            try await api().changeAccountPassword(old: old, new: new)
+            guard id == connectionID else { return false }
+            notice = "密码已更新，其他设备已退出登录。"
+            return true
+        } catch {
+            guard id == connectionID else { return false }
+            handleSettingsError(error, prefix: "修改密码失败")
+            return false
+        }
+    }
+
+    func signInAccount(username: String, password: String) async -> Bool {
+        guard connected, online else {
+            error = "当前离线，这个操作需要联网。"
+            return false
+        }
+        let id = connectionID
+        do {
+            var publicClient = try api()
+            publicClient.password = ""
+            let res = try await publicClient.accountLogin(
+                username: username.trimmingCharacters(in: .whitespacesAndNewlines),
+                password: password,
+                device: UIDevice.current.name
+            )
+            guard id == connectionID else { return false }
+            try AdvisorPassword.save(res.token, server: server)
+            self.password = res.token
+            savedAccount = res.account.username
+            await refreshAccountMe()
+            await refreshInvites()
+            notice = "已登录账号 \(res.account.displayName)。"
+            return true
+        } catch {
+            guard id == connectionID else { return false }
+            handleSettingsError(error, prefix: "账号登录失败")
+            return false
+        }
+    }
+
+    func registerAccount(username: String, password: String, inviteCode: String, displayName: String) async -> Bool {
+        guard connected, online else {
+            error = "当前离线，这个操作需要联网。"
+            return false
+        }
+        let id = connectionID
+        do {
+            var publicClient = try api()
+            publicClient.password = ""
+            let res = try await publicClient.accountRegister(
+                username: username.trimmingCharacters(in: .whitespacesAndNewlines),
+                password: password,
+                inviteCode: inviteCode.trimmingCharacters(in: .whitespacesAndNewlines),
+                displayName: displayName.trimmingCharacters(in: .whitespacesAndNewlines),
+                device: UIDevice.current.name
+            )
+            guard id == connectionID else { return false }
+            try AdvisorPassword.save(res.token, server: server)
+            self.password = res.token
+            savedAccount = res.account.username
+            await refreshAccountMe()
+            await refreshInvites()
+            notice = "账号已创建，欢迎 \(res.account.displayName)。"
+            return true
+        } catch {
+            guard id == connectionID else { return false }
+            handleSettingsError(error, prefix: "创建账号失败")
+            return false
+        }
+    }
+
+    func exportVaultArchiveFile() async -> URL? {
+        guard connected, online, !isExportingVault else { return nil }
+        let id = connectionID
+        isExportingVault = true
+        defer { if id == connectionID { isExportingVault = false } }
+        do {
+            let zipData = try await api().downloadVaultArchive()
+            guard id == connectionID else { return nil }
+            let day = Self.dayFormatter.string(from: Date())
+            let fileURL = FileManager.default.temporaryDirectory
+                .appending(path: "decision-vault-\(day).zip")
+            try zipData.write(to: fileURL, options: .atomic)
+            return fileURL
+        } catch {
+            guard id == connectionID else { return nil }
+            handleSettingsError(error, prefix: "导出记忆库归档失败")
+            return nil
+        }
+    }
+
+    // MARK: API 用量
+
+    func fetchAPIUsage(range: String) async throws -> APIUsageDTO {
+        try await api().fetchAPIUsage(range: range, timeZone: TimeZone.current.identifier)
+    }
+
+    // MARK: 大模型与语义索引配置
+
+    @discardableResult
+    func saveConfig(
+        providers: [ProviderPresetDTO],
+        activeProviderId: String,
+        embedding: EmbeddingConfigDTO,
+        publicBaseUrl: String,
+        silentSuccess: Bool = false
+    ) async -> Bool {
+        guard connected, online else {
+            error = "当前离线，这个操作需要联网。"
+            return false
+        }
+        let id = connectionID
+        isSavingConfig = true
+        defer { if id == connectionID { isSavingConfig = false } }
+
+        // api_key 为空字符串时后端会保留已保存的密钥，不会覆盖。
+        let payload: [String: Any] = [
+            "active_provider_id": activeProviderId,
+            "public_base_url": publicBaseUrl,
+            "providers": providers.map {
+                [
+                    "id": $0.id,
+                    "name": $0.name,
+                    "kind": $0.kind,
+                    "base_url": $0.baseUrl,
+                    "model": $0.model,
+                    "api_key": $0.apiKey,
+                    "temperature": $0.temperature ?? 0.7,
+                    "reasoning_effort": $0.defaultReasoningEffort.rawValue,
+                ]
+            },
+            "embedding": [
+                "mode": embedding.mode,
+                "local_model": embedding.localModel,
+                "api_base_url": embedding.apiBaseUrl,
+                "api_model": embedding.apiModel,
+                "api_key": embedding.apiKey,
+            ],
+        ]
+
+        do {
+            let updated = try await api().saveConfig(payload)
+            guard id == connectionID else { return false }
+            self.config = updated
+            if !silentSuccess {
+                notice = "设置已保存。"
+            }
+            return true
+        } catch {
+            guard id == connectionID else { return false }
+            handleSettingsError(error, prefix: "保存设置失败")
+            return false
+        }
+    }
+
+    func testProvider(_ providerId: String) async {
+        guard connected, online else {
+            error = "当前离线，这个操作需要联网。"
+            return
+        }
+        let id = connectionID
+        testingProviderId = providerId
+        defer { if id == connectionID { testingProviderId = nil } }
+        do {
+            let res = try await api().testProvider(providerId: providerId)
+            guard id == connectionID else { return }
+            notice = "\(res.provider) 连通成功：\(res.reply)"
+        } catch {
+            guard id == connectionID else { return }
+            handleSettingsError(error, prefix: "连通失败")
+        }
+    }
+
+    func rebuildVectorIndex() async {
+        guard connected, online, !isRebuildingIndex else { return }
+        let id = connectionID
+        isRebuildingIndex = true
+        defer { if id == connectionID { isRebuildingIndex = false } }
+        do {
+            let res = try await api().rebuildIndex()
+            guard id == connectionID else { return }
+            notice = "索引完成：\(res.embeddedDocs)/\(res.totalDocs) 篇已向量化，\(res.graphEdges) 条图谱边。"
+            await refreshHealthAndConfig(silent: true)
+        } catch {
+            guard id == connectionID else { return }
+            handleSettingsError(error, prefix: "重建索引失败")
+        }
+    }
+
+    // MARK: ChatGPT OAuth
+
+    func startChatGPTAuth(forceRegister: Bool = false) async -> URL? {
+        guard connected, online, !isStartingChatGPTAuth else { return nil }
+        let id = connectionID
+        isStartingChatGPTAuth = true
+        defer { if id == connectionID { isStartingChatGPTAuth = false } }
+        do {
+            let res = try await api().startChatGPTOAuth(forceRegister: forceRegister)
+            guard id == connectionID else { return nil }
+            chatgptAuthURL = res.authUrl
+            return URL(string: res.authUrl)
+        } catch {
+            guard id == connectionID else { return nil }
+            handleSettingsError(error, prefix: "生成授权链接失败")
+            return nil
+        }
+    }
+
+    func completeChatGPTManualCallback(_ callbackURL: String) async -> Bool {
+        let trimmed = callbackURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            error = "请先粘贴浏览器地址栏里的完整回调链接。"
+            return false
+        }
+        guard connected, online, !isCompletingChatGPTCallback else { return false }
+        let id = connectionID
+        isCompletingChatGPTCallback = true
+        defer { if id == connectionID { isCompletingChatGPTCallback = false } }
+        do {
+            let res = try await api().completeChatGPTOAuthCallback(callbackUrl: trimmed)
+            guard id == connectionID else { return false }
+            self.config = res.config
+            let email = res.oauth.accountEmail.isEmpty ? "ChatGPT 账号" : res.oauth.accountEmail
+            let count = res.oauth.availableModels.count
+            notice = count > 0
+                ? "\(email) 授权成功，已同步 \(count) 个可用模型。"
+                : "\(email) 授权成功，可直接调用 GPT 模型。"
+            return true
+        } catch {
+            guard id == connectionID else { return false }
+            handleSettingsError(error, prefix: "回调授权失败")
+            return false
+        }
+    }
+
+    func refreshChatGPTModels() async {
+        guard connected, online, !isRefreshingChatGPTModels else { return }
+        let id = connectionID
+        isRefreshingChatGPTModels = true
+        defer { if id == connectionID { isRefreshingChatGPTModels = false } }
+        do {
+            let res = try await api().refreshChatGPTModels()
+            guard id == connectionID else { return }
+            self.config = res.config
+            notice = "已刷新 ChatGPT 可用模型，共 \(res.models.count) 个。"
+        } catch {
+            guard id == connectionID else { return }
+            handleSettingsError(error, prefix: "刷新模型失败")
+        }
+    }
+
+    func logoutChatGPT(resetClient: Bool = false) async -> Bool {
+        guard connected, online else {
+            error = "当前离线，这个操作需要联网。"
+            return false
+        }
+        let id = connectionID
+        do {
+            let res = try await api().logoutChatGPTOAuth(resetClient: resetClient)
+            guard id == connectionID else { return false }
+            self.config = res.config
+            self.chatgptAuthURL = ""
+            notice = resetClient ? "已退出 ChatGPT 并重置客户端注册。" : "已退出 ChatGPT 授权登录。"
+            return true
+        } catch {
+            guard id == connectionID else { return false }
+            handleSettingsError(error, prefix: "退出失败")
+            return false
+        }
+    }
+
+    // MARK: 个人画像、引导访谈与跨 Agent 记忆导入
+
+    func submitQuickProfile(
+        _ payload: QuickProfilePayload,
+        commit: Bool,
+        onProposals: (([Proposal]) -> Void)? = nil
+    ) async -> Bool {
+        guard connected, online, !isSubmittingQuickProfile else { return false }
+        let id = connectionID
+        isSubmittingQuickProfile = true
+        defer { if id == connectionID { isSubmittingQuickProfile = false } }
+
+        var req = payload
+        req.commit = commit
+        do {
+            let res = try await api().submitQuickProfile(req)
+            guard id == connectionID else { return false }
+            self.onboardingStatus = res.status
+            if commit {
+                notice = "已建立 \(res.written.count) 份核心自我档案并生成 Git 快照。"
+                await refreshHealthAndConfig(silent: true)
+            } else if let onProposals {
+                onProposals(res.proposals)
+            } else {
+                self.proposals = res.proposals
+            }
+            return true
+        } catch {
+            guard id == connectionID else { return false }
+            handleSettingsError(error, prefix: "建档失败")
+            return false
+        }
+    }
+
+    func startGuidedInterview(focusSlot: String? = nil) async -> Bool {
+        guard connected, online, !isStartingInterview else { return false }
+        let id = connectionID
+        isStartingInterview = true
+        defer { if id == connectionID { isStartingInterview = false } }
+
+        do {
+            let client = try api()
+            let res = try await client.startOnboardingInterview(
+                focusSlot: focusSlot,
+                providerId: config?.activeProviderId.isEmpty == false ? config?.activeProviderId : nil,
+                allowSensitive: allowSensitive
+            )
+            guard id == connectionID else { return false }
+            self.onboardingStatus = res.status
+            self.mode = .interview
+
+            let opening = StoredMessage(
+                id: "interview-\(UUID().uuidString)",
+                role: "assistant",
+                content: res.openingMessage,
+                state: .sent
+            )
+            let session = StoredConversation(
+                id: res.sessionId,
+                title: res.title,
+                mode: "interview",
+                updatedAt: Self.now(),
+                messages: [opening],
+                loaded: false
+            )
+            conversations.removeAll { $0.id == res.sessionId }
+            conversations.insert(session, at: 0)
+            activeID = res.sessionId
+            proposals = []
+            persist()
+
+            // 拉取服务端完整消息（含模型标签），再切换到对话页
+            try? await loadMessages(res.sessionId, client: client)
+            selectedTab = .chat
+            notice = res.usedFallback
+                ? "已开启冷启动访谈（配置大模型后即可继续对话）。"
+                : "已开启冷启动访谈，直接回复顾问的问题即可。"
+            return true
+        } catch {
+            guard id == connectionID else { return false }
+            handleSettingsError(error, prefix: "开启访谈失败")
+            return false
+        }
+    }
+
+    func previewAgentImport(
+        rawText: String,
+        files: [(name: String, data: Data)],
+        sourceHint: String = "auto"
+    ) async throws -> ImportPreviewResponseDTO {
+        isPreviewingImport = true
+        defer { isPreviewingImport = false }
+        let encodedFiles: [[String: String]] = files.map { item in
+            [
+                "filename": item.name,
+                "content_base64": item.data.base64EncodedString(),
+            ]
+        }
+        return try await api().previewAgentImport(rawText: rawText, files: encodedFiles, sourceHint: sourceHint)
+    }
+
+    func extractAgentImport(
+        items: [ImportChunkDTO],
+        sourceLabel: String,
+        onProposals: (([Proposal]) -> Void)? = nil
+    ) async -> Bool {
+        guard !items.isEmpty, connected, online, !isExtractingImport else { return false }
+        let id = connectionID
+        isExtractingImport = true
+        defer { if id == connectionID { isExtractingImport = false } }
+        do {
+            let res = try await api().extractAgentImport(
+                items: items,
+                sourceLabel: sourceLabel,
+                providerId: config?.activeProviderId.isEmpty == false ? config?.activeProviderId : nil,
+                allowSensitive: allowSensitive
+            )
+            guard id == connectionID else { return false }
+            if res.proposals.isEmpty {
+                notice = "未从所选内容中提炼出需要新增或更新的个人记忆。"
+                return false
+            }
+            if let onProposals {
+                onProposals(res.proposals)
+            } else {
+                self.proposals = res.proposals
+            }
+            return true
+        } catch {
+            guard id == connectionID else { return false }
+            handleSettingsError(error, prefix: "记忆提炼失败")
+            return false
         }
     }
 }

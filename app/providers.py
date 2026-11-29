@@ -4,6 +4,7 @@ import json
 import re
 from dataclasses import dataclass
 from typing import Any, AsyncIterator
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -102,6 +103,48 @@ def _effective_max_tokens(base_max_tokens: int, effort: str) -> int:
 
 class ProviderError(RuntimeError):
     """Raised when an upstream LLM provider returns an error or invalid payload."""
+
+
+def _as_int(value: Any) -> int:
+    try:
+        return max(0, int(value or 0))
+    except (TypeError, ValueError, OverflowError):
+        return 0
+
+
+def normalize_usage(raw: dict[str, Any] | None) -> dict[str, int]:
+    """Map provider-specific usage payloads to {input, output, cached, total} token counts.
+
+    Cached tokens are a subset of input tokens. OpenAI and DeepSeek already
+    include reasoning in output. Gemini reports thoughts separately.
+    Returns {} when nothing usable is present.
+    """
+    if not isinstance(raw, dict) or not raw:
+        return {}
+    if any(key in raw for key in (
+        "promptTokenCount", "candidatesTokenCount", "totalTokenCount",
+        "toolUsePromptTokenCount", "thoughtsTokenCount",
+    )):
+        input_t = _as_int(raw.get("promptTokenCount")) + _as_int(raw.get("toolUsePromptTokenCount"))
+        output_t = _as_int(raw.get("candidatesTokenCount")) + _as_int(raw.get("thoughtsTokenCount"))
+        cached = _as_int(raw.get("cachedContentTokenCount"))
+        total = _as_int(raw.get("totalTokenCount")) or input_t + output_t
+    elif "cache_read_input_tokens" in raw or "cache_creation_input_tokens" in raw:
+        # Claude: input_tokens excludes cache reads/writes.
+        cached = _as_int(raw.get("cache_read_input_tokens"))
+        input_t = _as_int(raw.get("input_tokens")) + cached + _as_int(raw.get("cache_creation_input_tokens"))
+        output_t = _as_int(raw.get("output_tokens"))
+        total = input_t + output_t
+    else:
+        input_t = _as_int(raw.get("input_tokens") if "input_tokens" in raw else raw.get("prompt_tokens"))
+        output_t = _as_int(raw.get("output_tokens") if "output_tokens" in raw else raw.get("completion_tokens"))
+        details = raw.get("input_tokens_details") or raw.get("prompt_tokens_details") or {}
+        cached = _as_int(details.get("cached_tokens") if isinstance(details, dict) else 0)
+        cached = cached or _as_int(raw.get("prompt_cache_hit_tokens"))  # DeepSeek
+        total = _as_int(raw.get("total_tokens")) or input_t + output_t
+    if not (input_t or output_t or total):
+        return {}
+    return {"input": input_t, "output": output_t, "cached": min(cached, input_t), "total": total}
 
 
 @dataclass
@@ -274,6 +317,11 @@ def build_provider_request(
             body["max_tokens"] = effective_max
         if stream:
             body["stream"] = True
+            # Compatible gateways may reject this optional field. Still accept
+            # usage that they send without being asked.
+            endpoint = urlsplit(url)
+            if endpoint.scheme == "https" and endpoint.hostname in {"api.openai.com", "api.deepseek.com"}:
+                body["stream_options"] = {"include_usage": True}
         allow_temp = not (
             _openai_disallows_temperature(provider.model)
             or _claude_disallows_temperature(provider.model)
@@ -625,7 +673,7 @@ async def _iter_chatgpt_oauth_responses_stream(
                             err_obj = chunk.get("error") if isinstance(chunk.get("error"), dict) else chunk
                             err_msg = err_obj.get("message") or str(err_obj)
                             raise ProviderError(f"ChatGPT 接口错误（{provider.name}）: {err_msg}")
-                        elif ev_type == "response.completed":
+                        elif ev_type in {"response.completed", "response.incomplete"}:
                             resp_obj = chunk.get("response") or {}
                             if isinstance(resp_obj, dict):
                                 if meta_out is not None:
@@ -722,8 +770,12 @@ async def stream_llm(
     max_tokens: int = 4096,
     timeout: float = 180.0,
     reasoning_effort: str | None = None,
+    meta_out: dict[str, Any] | None = None,
 ) -> AsyncIterator[dict[str, str]]:
-    """Yields normalized SSE chunks: {'type': 'text' | 'reasoning', 'delta': '...'}."""
+    """Yields normalized SSE chunks: {'type': 'text' | 'reasoning', 'delta': '...'}.
+
+    When ``meta_out`` is given, it receives upstream usage when reported.
+    """
     if provider.kind == "chatgpt_oauth":
         async for chunk in _iter_chatgpt_oauth_responses_stream(
             provider,
@@ -733,6 +785,7 @@ async def stream_llm(
             max_tokens=max_tokens,
             timeout=timeout,
             reasoning_effort=reasoning_effort,
+            meta_out=meta_out,
         ):
             yield chunk
         return
@@ -774,6 +827,9 @@ async def stream_llm(
                         continue
 
                     if provider.kind in {"deepseek", "openai_compatible"}:
+                        usage = chunk.get("usage")
+                        if meta_out is not None and isinstance(usage, dict) and usage:
+                            meta_out["usage"] = usage
                         choices = chunk.get("choices") or []
                         if not choices:
                             continue
@@ -787,6 +843,15 @@ async def stream_llm(
 
                     elif provider.kind == "claude":
                         ev_type = chunk.get("type")
+                        if meta_out is not None:
+                            if ev_type == "message_start":
+                                start_usage = (chunk.get("message") or {}).get("usage")
+                                if isinstance(start_usage, dict):
+                                    meta_out["usage"] = dict(start_usage)
+                            elif ev_type == "message_delta" and isinstance(chunk.get("usage"), dict):
+                                merged = dict(meta_out.get("usage") or {})
+                                merged.update({k: v for k, v in chunk["usage"].items() if v is not None})
+                                meta_out["usage"] = merged
                         if ev_type == "content_block_delta":
                             delta = chunk.get("delta") or {}
                             if delta.get("type") == "text_delta" and delta.get("text"):
@@ -795,6 +860,9 @@ async def stream_llm(
                                 yield {"type": "reasoning", "delta": str(delta["thinking"])}
 
                     elif provider.kind == "gemini":
+                        usage = chunk.get("usageMetadata")
+                        if meta_out is not None and isinstance(usage, dict) and usage:
+                            meta_out["usage"] = usage
                         candidates = chunk.get("candidates") or []
                         if not candidates:
                             continue

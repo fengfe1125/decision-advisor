@@ -49,28 +49,15 @@ struct ChatView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let canShowInspector = geo.size.width > 980
-            let showInspector = state.isInspectorVisible && canShowInspector
-            HStack(spacing: 0) {
-                chatColumn(canShowInspector: canShowInspector, availableHeight: geo.size.height)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-                if showInspector {
-                    ChatInspectorPanel()
-                        .frame(width: Theme.inspectorWidth)
-                        .glassPanel()
-                        .padding(.trailing, Theme.panelInset)
-                        .padding(.vertical, Theme.panelInset)
-                        .transition(.move(edge: .trailing).combined(with: .opacity))
-                }
-            }
+            chatColumn(availableHeight: geo.size.height)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
     // MARK: Toolbar
 
     @ViewBuilder
-    private func toolbar(canShowInspector: Bool) -> some View {
+    private func toolbar() -> some View {
         @Bindable var state = state
 
         ZStack {
@@ -96,21 +83,6 @@ struct ChatView: View {
                 }
 
                 Spacer(minLength: 8)
-
-                if canShowInspector {
-                    Button {
-                        withAnimation(.spring(response: 0.28, dampingFraction: 0.88)) {
-                            state.isInspectorVisible.toggle()
-                        }
-                    } label: {
-                        Image(systemName: "sidebar.right")
-                            .font(.system(size: 13.5))
-                    }
-                    .buttonStyle(GhostIconButtonStyle(size: 30, isActive: state.isInspectorVisible))
-                    .padding(2)
-                    .glassCapsule()
-                    .help(state.isInspectorVisible ? "隐藏检查器" : "显示检查器（检索上下文与引用记忆）")
-                }
             }
             .padding(.leading, 14)
             .padding(.trailing, 12)
@@ -297,16 +269,15 @@ struct ChatView: View {
     // MARK: Main Column
 
     @ViewBuilder
-    private func chatColumn(canShowInspector: Bool, availableHeight: CGFloat) -> some View {
+    private func chatColumn(availableHeight: CGFloat) -> some View {
         // 输入框最高可占窗口约 45%，超出后在框内滚动。
         let composerMaxHeight = min(480, max(152, availableHeight * 0.45))
         VStack(spacing: 0) {
-            toolbar(canShowInspector: canShowInspector)
+            toolbar()
 
             ZStack(alignment: .bottom) {
                 if state.messages.isEmpty {
-                    Color.clear
-                        .allowsHitTesting(false)
+                    ChatHomeView(bottomInset: composerEditorHeight + (state.pendingImages.isEmpty ? 116 : 196))
                 } else {
                     ScrollViewReader { proxy in
                         ScrollView {
@@ -524,284 +495,6 @@ private struct ComposerChip: View {
                 Capsule().fill(isOn ? tint.opacity(0.13) : (isHovering && isEnabled ? Theme.hoverFill.opacity(0.7) : .clear))
             )
             .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .onHover { isHovering = $0 }
-    }
-}
-
-// MARK: - Right Inspector (检索上下文 · 本轮引用 · 模式协议)
-
-private struct ChatInspectorPanel: View {
-    @Environment(AppState.self) private var state
-
-    private static let decisionSteps: [String] = [
-        "问题重述与判断标准",
-        "对照核心自我：价值观 / 底线 / 模式",
-        "引用高显著历史经历",
-        "回溯同类历史决策",
-        "至少 3 个选项（含暂缓与小步试错）",
-        "价值观体检与情绪干扰警告",
-        "强制反方：事实 / 推断 / 价值判断",
-        "排序建议 + 证据 + 1 周验证动作",
-        "提炼记忆，建档至决策实验室"
-    ]
-
-    private var latestReferences: [MemoryReference] {
-        state.messages.last(where: { $0.role != "user" && !$0.references.isEmpty })?.references ?? []
-    }
-
-    private var modeDescription: String {
-        switch state.chatMode {
-        case .chat: return "自由倾诉当下情绪，顾问会结合过往记忆温和陪伴，必要时轻声提示提炼记忆。"
-        case .decision: return "剥离外界期待，严格按 9 步反讨好协议拆解选择，强制给出反方视角。"
-        case .interview: return "每次只问 1～2 个温和具体的问题，逐步建立核心自我与早期重要经历。"
-        case .reflect: return "回看近期速记与经历，梳理情绪模式，找出值得归档入库的洞见。"
-        }
-    }
-
-    var body: some View {
-        @Bindable var state = state
-
-        ScrollView(.vertical, showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 10) {
-                // Top spacer aligned with toolbar
-                Color.clear.frame(height: 6)
-
-                GlassSectionHeader(title: "对话与检索")
-                VStack(spacing: 0) {
-                    HStack(spacing: 9) {
-                        Image(systemName: "brain")
-                            .font(.system(size: 12.5))
-                            .foregroundStyle(Theme.accent)
-                            .frame(width: 16)
-                        Text("思考强度")
-                            .font(.system(size: 12.5))
-                            .foregroundStyle(Theme.textPrimary)
-                        Spacer()
-                        NeutralMenuPicker(title: state.reasoningEffort.label) {
-                            ForEach(ReasoningEffort.allCases) { level in
-                                Button {
-                                    state.setReasoningEffort(level)
-                                } label: {
-                                    if state.reasoningEffort == level {
-                                        Label(level.label, systemImage: "checkmark")
-                                    } else {
-                                        Text(level.label)
-                                    }
-                                }
-                            }
-                        }
-                        .frame(width: 108)
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-
-                    Divider().padding(.leading, 36).opacity(0.6)
-                    InspectorToggleRow(icon: "calendar", title: "按历史日期回溯", isOn: $state.useAsOfDate)
-                    if state.useAsOfDate {
-                        HStack {
-                            Text("截止日期")
-                                .font(.system(size: 12))
-                                .foregroundStyle(Theme.textSecondary)
-                            Spacer()
-                            DatePicker("", selection: $state.asOfDate, in: ...Date(), displayedComponents: .date)
-                                .labelsHidden()
-                                .datePickerStyle(.compact)
-                                .controlSize(.small)
-                        }
-                        .padding(.horizontal, 12)
-                        .padding(.bottom, 8)
-                    }
-                    Divider().padding(.leading, 36).opacity(0.6)
-                    InspectorToggleRow(icon: "lock.shield", title: "本轮允许敏感记忆", isOn: $state.allowSensitive)
-                }
-                .glassCard(cornerRadius: 12)
-
-                GlassSectionHeader(title: "本轮引用", trailing: latestReferences.isEmpty ? nil : "\(latestReferences.count) 篇")
-                    .padding(.top, 8)
-                if latestReferences.isEmpty {
-                    Text("发送消息后，这里会列出顾问参考的本地记忆，点击即可跳转原文。")
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(Theme.textTertiary)
-                        .lineSpacing(2)
-                        .padding(12)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .glassCard(cornerRadius: 12)
-                } else {
-                    VStack(spacing: 0) {
-                        ForEach(Array(latestReferences.enumerated()), id: \.element.id) { idx, ref in
-                            if idx > 0 {
-                                Divider().padding(.leading, 12).opacity(0.6)
-                            }
-                            InspectorReferenceRow(reference: ref) {
-                                Task { await state.jumpToMemory(path: ref.path) }
-                            }
-                        }
-                    }
-                    .glassCard(cornerRadius: 12)
-                }
-
-                if state.chatMode == .decision {
-                    GlassSectionHeader(title: "9 步反讨好协议", trailing: "9 步")
-                        .padding(.top, 8)
-                    VStack(alignment: .leading, spacing: 7) {
-                        ForEach(Array(Self.decisionSteps.enumerated()), id: \.offset) { idx, step in
-                            HStack(alignment: .top, spacing: 8) {
-                                Text("\(idx + 1)")
-                                    .font(.system(size: 10, weight: .bold).monospacedDigit())
-                                    .foregroundStyle(Theme.onAccent)
-                                    .frame(width: 17, height: 17)
-                                    .background(Circle().fill(Theme.accentGradient))
-                                Text(step)
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(Theme.textSecondary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                    }
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .glassCard(cornerRadius: 12)
-                } else if state.chatMode == .interview, let status = state.onboardingStatus {
-                    GlassSectionHeader(title: "核心档案槽位", trailing: "\(status.completeness)%")
-                        .padding(.top, 8)
-                    VStack(alignment: .leading, spacing: 8) {
-                        ForEach(status.slots) { slot in
-                            Button {
-                                Task { await state.startGuidedInterview(focusSlot: slot.id) }
-                            } label: {
-                                HStack(alignment: .top, spacing: 8) {
-                                    Image(systemName: slot.status == "ready" ? "checkmark.circle.fill" : (slot.status == "partial" ? "circle.lefthalf.filled" : "circle.dashed"))
-                                        .font(.system(size: 12.5))
-                                        .foregroundStyle(slot.status == "ready" ? Theme.success : (slot.status == "partial" ? Theme.warning : Theme.textTertiary))
-                                        .padding(.top, 1)
-                                    VStack(alignment: .leading, spacing: 1.5) {
-                                        Text(slot.title)
-                                            .font(.system(size: 12, weight: .medium))
-                                            .foregroundStyle(Theme.textPrimary)
-                                        Text(slot.status == "ready" ? "已建立 · 点击可继续深化" : slot.description)
-                                            .font(.system(size: 10.5))
-                                            .foregroundStyle(Theme.textTertiary)
-                                            .lineLimit(2)
-                                    }
-                                    Spacer(minLength: 0)
-                                }
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .glassCard(cornerRadius: 12)
-                } else {
-                    GlassSectionHeader(title: "当前模式")
-                        .padding(.top, 8)
-                    HStack(alignment: .top, spacing: 10) {
-                        ColorIconTile(systemName: state.chatMode.icon, color: Theme.accent, size: 28)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(state.chatMode.label)
-                                .font(.system(size: 12.5, weight: .semibold))
-                                .foregroundStyle(Theme.textPrimary)
-                            Text(modeDescription)
-                                .font(.system(size: 11.5))
-                                .foregroundStyle(Theme.textSecondary)
-                                .lineSpacing(2)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .glassCard(cornerRadius: 12)
-                }
-
-                Button {
-                    Task { await state.extractProposals() }
-                } label: {
-                    HStack(spacing: 6) {
-                        if state.isExtractingProposals {
-                            ProgressView().controlSize(.small)
-                            Text("提炼中…")
-                        } else {
-                            Image(systemName: "sparkles")
-                            Text("提炼记忆提案")
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(SprucePrimaryButtonStyle())
-                .disabled(state.messages.isEmpty || state.isExtractingProposals || state.isStreaming)
-                .padding(.top, 10)
-            }
-            .padding(12)
-        }
-    }
-}
-
-private struct InspectorToggleRow: View {
-    let icon: String
-    let title: String
-    @Binding var isOn: Bool
-
-    var body: some View {
-        HStack(spacing: 9) {
-            Image(systemName: icon)
-                .font(.system(size: 12.5))
-                .foregroundStyle(Theme.accent)
-                .frame(width: 16)
-            Text(title)
-                .font(.system(size: 12.5))
-                .foregroundStyle(Theme.textPrimary)
-            Spacer()
-            Toggle("", isOn: $isOn)
-                .labelsHidden()
-                .toggleStyle(.switch)
-                .controlSize(.mini)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
-    }
-}
-
-private struct InspectorReferenceRow: View {
-    let reference: MemoryReference
-    let action: () -> Void
-    @State private var isHovering = false
-
-    var body: some View {
-        Button(action: action) {
-            HStack(alignment: .top, spacing: 9) {
-                Image(systemName: "doc.text")
-                    .font(.system(size: 11))
-                    .foregroundStyle(Theme.accent)
-                    .frame(width: 22, height: 22)
-                    .background(Theme.accentSoft, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(reference.title)
-                        .font(.system(size: 12.5, weight: .medium))
-                        .foregroundStyle(Theme.textPrimary)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
-                    let meta = [reference.category, reference.reasons?.first].compactMap { $0 }.filter { !$0.isEmpty }
-                    if !meta.isEmpty {
-                        Text(meta.joined(separator: " · "))
-                            .font(.system(size: 10.5))
-                            .foregroundStyle(Theme.textTertiary)
-                            .lineLimit(1)
-                    }
-                }
-                Spacer(minLength: 0)
-                if let imp = reference.importance {
-                    Text("★\(imp)")
-                        .font(.system(size: 10.5, weight: .semibold).monospacedDigit())
-                        .foregroundStyle(imp >= 7 ? Theme.warning : Theme.textTertiary)
-                }
-            }
-            .padding(.horizontal, 11)
-            .padding(.vertical, 9)
-            .background(isHovering ? Theme.hoverFill.opacity(0.5) : .clear)
-            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { isHovering = $0 }

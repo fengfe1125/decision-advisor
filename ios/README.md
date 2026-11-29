@@ -1,20 +1,38 @@
 # 成长顾问 iOS
 
-这个客户端采用原生 `UITextView` 悬浮双层聊天输入框（`AdvisorComposer`，兼容 iOS 26+ Liquid Glass 与中文 IME 多行输入），视觉配色与 macOS 端「白玻璃 · 温润薄荷绿」和品牌叶针罗盘保持一致，使用独立的 App 标识（`com.sakura.DecisionAdvisorMobile`）。用 Xcode 打开 `DecisionAdvisorMobile.xcodeproj`，选真机或模拟器运行。改了 `project.yml` 或增删源文件后，在本目录运行 `xcodegen generate` 重新生成工程。
+这个客户端采用原生 `UITextView` 悬浮双层聊天输入框（`AdvisorComposer`，兼容 iOS 26+ Liquid Glass 与中文 IME 多行输入），视觉配色与 macOS 端「白玻璃 · 温润薄荷绿」和品牌吉祥物「小思」（线条云朵）保持一致，使用独立的 App 标识（`com.sakura.DecisionAdvisorMobile`）。用 Xcode 打开 `DecisionAdvisorMobile.xcodeproj`，选真机或模拟器运行。改了 `project.yml` 或增删源文件后，在本目录运行 `xcodegen generate` 重新生成工程。
 
-首次打开时填写顾问 VPS 的 HTTPS 地址和访问密码，密码存在设备钥匙串里。手机和 Mac 远程模式读写同一个 VPS。
+首次打开时与 Mac 一样用账号登录（或凭邀请码创建账号），服务器地址默认是顾问 VPS，可在登录页展开修改；登录令牌存在设备钥匙串里。手机和 Mac 远程模式读写同一个 VPS。
 
 ## 离线与同步
 
 - 聊天、收件箱速记和「新建一条记忆」都先存在手机上（`Application Support/AdvisorCache/state.json`，受数据保护），再按顺序上传到 VPS。没网时照常写，联网、回到前台或手动「立即同步」时自动补传。
 - 每条排队内容带固定的 `client_id`，VPS 用它去重：断网重传不会重复写入消息或速记，已经生成过的回复会直接返回，不会再调用模型。
-- 新建记忆用 `create_only` 写入：同路径已有不同内容时 VPS 返回 409，「同步」页会列出失败项，由你重试或放弃。
+- 新建记忆用 `create_only` 写入：同路径已有不同内容时 VPS 返回 409，「设置」页会列出失败项，由你重试或放弃。
 - 历史会话、记忆列表在本机有缓存，离线可以看。编辑已有记忆、提炼记忆提案、删除会话需要联网。
-- 「同步」页的「断开并清除本机数据」会删掉缓存和没上传的内容，VPS 上的数据不受影响。
+- 「设置 → 账号与同步」里的「退出登录」会删掉手机上的缓存和没上传的内容，VPS 上的数据不受影响。
 
 **这版 App 依赖新的后端字段（`client_id`、`create_only`），先部署后端再装 App。** 旧后端会忽略这两个字段：重传可能出现重复，新建同名记忆会覆盖原文件。
 
 Debug 版允许连接 `http://127.0.0.1` / `localhost` 上的本机测试后端，Release 版只接受 HTTPS。
+
+## 设置
+
+底部「设置」页与 macOS 端保持相同的 7 个分组，顶部显示当前服务器连接与上次同步状态，离线时自动禁用需要联网的配置与管理操作：
+
+- **个人画像**：查看核心自我 5 项档案的完整度，支持 3 分钟快速建档、跨 Agent 记忆导入（粘贴提示词回复或从「文件」选择 JSON/ZIP），以及直接发起 1 对 1 冷启动访谈并切回对话页。
+- **大模型**：切换默认对话模型，新增、编辑、删除并测试 API 服务商（保留空 API Key 不覆盖原密钥的语义），以及管理 ChatGPT 订阅授权与可用模型。
+- **API 用量**：按 7 天 / 30 天 / 全部查看顾问回复的 Token 总量、输入/输出/缓存命中与按模型调用分布；旧版后端（未开放 `usage_stats` 或返回 404）显示不可用提示。
+- **语义索引**：查看向量与图谱索引状态、配置本地 BGE / OpenAI 兼容 Embedding 引擎，并支持手动重建语义索引。
+- **账号与同步**：保留手机端离线队列同步、上传失败项重试/放弃和断开清除本机数据，同时支持账号信息与登录/改密、邀请码管理、记忆库 ZIP 导出、网页管理后台和 MCP 地址复制。
+- **版本快照**：查看记忆库每次变更自动生成的外置 Git 版本快照列表。
+- **关于与更新**：展示 iOS App 版本与当前服务器版本，并提供 GitHub 发布页链接。
+
+**与 macOS 端的平台差异（替代 / 省略）**：
+
+- **ChatGPT OAuth 回调**：macOS 监听本机回环端口自动捕获回调；iOS 改为在 Safari 打开官方授权页后手动粘贴回调 URL 完成授权（复用后端 `/api/chatgpt-oauth/complete-callback`）。
+- **记忆库备份**：macOS 直接解压写入本机 iCloud 目录；iOS 改为从 `/api/vault/export` 下载 ZIP 归档并通过系统分享面板导出（可存入「文件」/ iCloud 云盘）。
+- **应用内自动更新**：macOS 支持从 GitHub Releases 自动下载并替换重启；iOS 受平台机制限制省略该功能，仅保留版本号与 GitHub 发布页入口。
 
 ## AI 访问（MCP）
 

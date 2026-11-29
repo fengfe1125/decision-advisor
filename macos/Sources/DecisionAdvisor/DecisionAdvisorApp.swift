@@ -11,14 +11,14 @@ struct DecisionAdvisorApp: App {
             ContentView()
                 .environment(appState)
                 .environment(updater)
-                .frame(minWidth: 900, minHeight: 620)
+                .frame(minWidth: 780, minHeight: 560)
                 .background(WindowConfigurator())
                 .task {
                     await appState.bootstrap()
                     await updater.checkOnLaunchIfNeeded()
                 }
         }
-        .defaultSize(width: 1320, height: 820)
+        .defaultSize(width: 1200, height: 800)
         .windowStyle(.hiddenTitleBar)
         .commands {
             CommandGroup(after: .appInfo) {

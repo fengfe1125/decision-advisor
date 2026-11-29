@@ -1,21 +1,17 @@
 <svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- 方案 C · 叶针罗盘 (Leaf-needle Compass). Source: Figma "Decision Advisor · Logo Redesign" -->
+  <!-- 云朵「小思」线条图标 · 淡蓝底墨线. Source: Figma "Decision Advisor · Mascot & Icon (Line)" -->
   <defs>
-    <linearGradient id="paperBgC" x1="512" y1="100" x2="512" y2="924" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#FBF9F3"/><stop offset="1" stop-color="#ECE5D6"/>
+    <linearGradient id="skyBg" x1="512" y1="0" x2="512" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F7FAFF"/><stop offset="1" stop-color="#D9E6FF"/>
     </linearGradient>
-    <filter id="dropShadowC" x="40" y="60" width="944" height="944" filterUnits="userSpaceOnUse">
-      <feDropShadow dx="0" dy="18" stdDeviation="24" flood-color="#19211E" flood-opacity="0.22"/>
-    </filter>
   </defs>
-  <path d="M383.41 100H640.59C722.19 100 763 100 799.79 113.89C854.88 131.34 892.66 169.12 910.11 224.21C924 261 924 301.81 924 383.41V640.59C924 722.19 924 763 910.11 799.79C892.66 854.88 854.88 892.66 799.79 910.11C763 924 722.19 924 640.59 924H383.41C301.81 924 261 924 224.21 910.11C169.12 892.66 131.34 854.88 113.89 799.79C100 763 100 722.19 100 640.59V383.41C100 301.81 100 261 113.89 224.21C131.34 169.12 169.12 131.34 224.21 113.89C261 100 301.81 100 383.41 100Z" fill="url(#paperBgC)" filter="url(#dropShadowC)"/>
-  <circle cx="512" cy="512" r="302" stroke="#1E2320" stroke-width="22"/>
-  <path d="M512 274L512 244" stroke="#D9A441" stroke-opacity="1" stroke-width="16" stroke-linecap="round"/>
-  <path d="M750 512L780 512" stroke="#1E2320" stroke-opacity="0.28" stroke-width="16" stroke-linecap="round"/>
-  <path d="M512 750L512 780" stroke="#1E2320" stroke-opacity="0.28" stroke-width="16" stroke-linecap="round"/>
-  <path d="M274 512L244 512" stroke="#1E2320" stroke-opacity="0.28" stroke-width="16" stroke-linecap="round"/>
-  <path d="M512 512 C620.3 527.6 700.8 403.7 680.4 311.3 C585.9 307.2 477.8 408.1 512 512Z" fill="#255A4A"/>
-  <path d="M537.7 481.4L654.7 341.9" stroke="#8CC7B2" stroke-opacity="0.55" stroke-width="9" stroke-linecap="round"/>
-  <path d="M512 512 C450.7 511.7 393.6 593.9 397.6 648.4 C451.9 642.8 522.9 572.3 512 512Z" fill="#1E2320"/>
-  <circle cx="512" cy="512" r="30" fill="#FBF9F3" stroke="#1E2320" stroke-width="12"/>
+  <rect width="1024" height="1024" rx="228" fill="url(#skyBg)"/>
+<g transform="translate(512 556) scale(2.1) translate(-259 -255)">
+  <path d="M150 356C102 356 78 320 86 284C94 250 126 232 158 240C166 188 212 154 260 158C306 162 338 194 346 232C388 220 430 250 432 292C434 330 404 356 370 356Z" stroke="#1D1F24" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M196 290C204 302 220 302 228 290" stroke="#1D1F24" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M288 290C296 302 312 302 320 290" stroke="#1D1F24" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M244 316C252 326 264 326 272 316" stroke="#1D1F24" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M174 316H192M324 316H342" stroke="#4F82F0" stroke-width="13.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M392 116C396 138 404 146 426 150C404 154 396 162 392 184C388 162 380 154 358 150C380 146 388 138 392 116Z" stroke="#4F82F0" stroke-width="14.45" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
 </svg>

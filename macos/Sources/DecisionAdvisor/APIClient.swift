@@ -181,6 +181,28 @@ final class APIClient: Sendable {
         try await perform("/api/health")
     }
 
+    /// API 用量（Token / 按模型）。`range`: all / 30d / 7d。
+    func fetchAPIUsage(range: String, timeZone: String) async throws -> APIUsageDTO {
+        var comps = URLComponents()
+        comps.queryItems = [
+            URLQueryItem(name: "range", value: range),
+            URLQueryItem(name: "tz", value: timeZone),
+        ]
+        let query = (comps.percentEncodedQuery ?? "").replacingOccurrences(of: "+", with: "%2B")
+        return try await perform("/api/stats?\(query)")
+    }
+
+    /// 聊天日历：`month` 为 yyyy-MM（空串表示本月），`timeZone` 用于按本地日历归并。
+    func fetchChatCalendar(month: String, timeZone: String) async throws -> ChatCalendarDTO {
+        var comps = URLComponents()
+        comps.queryItems = [
+            URLQueryItem(name: "month", value: month),
+            URLQueryItem(name: "tz", value: timeZone),
+        ]
+        let query = (comps.percentEncodedQuery ?? "").replacingOccurrences(of: "+", with: "%2B")
+        return try await perform("/api/stats/calendar?\(query)")
+    }
+
     func fetchConfig() async throws -> PublicConfigDTO {
         try await perform("/api/config")
     }

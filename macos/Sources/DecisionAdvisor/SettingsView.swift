@@ -112,6 +112,8 @@ struct SettingsView: View {
                             profileSection
                         case .models:
                             modelsSection
+                        case .usage:
+                            APIUsageSettingsSection()
                         case .index:
                             indexSection
                         case .account:

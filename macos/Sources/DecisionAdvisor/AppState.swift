@@ -9,7 +9,6 @@ final class AppState {
     var activeSettingsTab: SettingsTab = .profile
     var previousNonSettingsSection: AdvisorSection = .chat
     var isSidebarVisible: Bool = true
-    var isInspectorVisible: Bool = true
     var isOnline: Bool = false
     var statusBanner: String? = nil
 
@@ -516,6 +515,30 @@ final class AppState {
             self.isOnline = false
             self.showBanner(error.localizedDescription)
         }
+    }
+
+    // MARK: - API Usage
+
+    /// 服务器是否已部署用量统计接口（v0.25+）。health 尚未加载时先乐观尝试。
+    var serverSupportsAPIUsage: Bool {
+        guard let caps = health?.capabilities else { return true }
+        return caps.contains("usage_stats")
+    }
+
+    func fetchAPIUsage(range: String) async throws -> APIUsageDTO {
+        try await api.fetchAPIUsage(range: range, timeZone: TimeZone.current.identifier)
+    }
+
+    // MARK: - Chat Calendar
+
+    /// 服务器是否已部署聊天日历接口（v0.25+）。health 尚未加载时先乐观尝试。
+    var serverSupportsChatCalendar: Bool {
+        guard let caps = health?.capabilities else { return true }
+        return caps.contains("chat_calendar")
+    }
+
+    func fetchChatCalendar(month: String) async throws -> ChatCalendarDTO {
+        try await api.fetchChatCalendar(month: month, timeZone: TimeZone.current.identifier)
     }
 
     // MARK: - Sessions & Streaming Chat

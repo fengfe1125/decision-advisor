@@ -74,7 +74,7 @@ from .prompts import (
     build_interview_kickoff_prompts,
     parse_proposals_json,
 )
-from .providers import ProviderError, call_llm, stream_llm
+from .providers import ProviderError, call_llm, normalize_usage, stream_llm
 from .search_index import (
     get_index_stats,
     get_knowledge_graph,
@@ -82,6 +82,8 @@ from .search_index import (
     hybrid_search,
     sync_vault_index,
 )
+from .chat_calendar import compute_chat_calendar
+from .usage_stats import compute_usage_stats
 
 API_CAPABILITIES = [
     "chat_stream",
@@ -95,6 +97,8 @@ API_CAPABILITIES = [
     "mcp",
     "vault_export",
     "chatgpt_oauth",
+    "usage_stats",
+    "chat_calendar",
 ]
 
 
@@ -577,6 +581,31 @@ def health() -> dict[str, Any]:
     }
 
 
+@app.get("/api/stats/calendar", dependencies=[Depends(require_auth)])
+def chat_calendar(
+    month: str = Query(default="", pattern=r"^(\d{4}-\d{2})?$"),
+    tz: str = Query(default="", max_length=64),
+) -> dict[str, Any]:
+    """聊天日历：某月（默认本月）每天聊了几次，以及今天 / 本月 / 累计次数；tz 为客户端 IANA 时区。"""
+    init_db()
+    return compute_chat_calendar(month=month or None, tz_name=tz or None)
+
+
+@app.get("/api/stats", dependencies=[Depends(require_auth)])
+def usage_stats(
+    range: str = Query(default="all", pattern="^(all|30d|7d)$"),
+    mode: str = Query(default="", max_length=32),
+    tz: str = Query(default="", max_length=64),
+) -> dict[str, Any]:
+    """用量面板。mode 按会话模式精确匹配，无匹配时返回空的会话统计。
+
+    tz 使用客户端 IANA 时区按本地日历归并，缺省或无法识别时使用 UTC。
+    模式列表按 range 汇总所有模式，热力图按 mode 统计并从周一开始。
+    """
+    init_db()
+    return compute_usage_stats(_get_store(), range_key=range, mode=mode or None, tz_name=tz or None)
+
+
 @app.post("/api/index/rebuild", dependencies=[Depends(require_auth)])
 def rebuild_index() -> dict[str, Any]:
     init_db()
@@ -867,17 +896,13 @@ def _prepare_chat_context(req: ChatRequest):
     latest_user = latest_user_msg.content if latest_user_msg else ""
     latest_images = [img.model_dump() for img in latest_user_msg.images] if latest_user_msg else []
     title_seed = latest_user or ("图片对话" if latest_images else "")
-    if not session_id or not get_session(session_id):
+    existing = get_session(session_id) if session_id else None
+    if not existing:
         sess = create_session(title=_auto_title(title_seed), mode=req.mode, provider_id=provider.id)
         session_id = sess["id"]
-    else:
-        existing = get_session(session_id)
-        if existing and existing["title"] == "新对话" and title_seed:
-            update_session(session_id, title=_auto_title(title_seed), mode=req.mode, provider_id=provider.id)
-        else:
-            update_session(session_id, mode=req.mode, provider_id=provider.id)
 
     prior_reply = None
+    user_message_id = None
     has_user_turn = bool(latest_user or latest_images)
     if req.client_id and has_user_turn:
         session_id, user_message_id, fresh = claim_chat_turn(
@@ -885,7 +910,10 @@ def _prepare_chat_context(req: ChatRequest):
         )
         if not fresh:
             prior_reply = reply_after(session_id, user_message_id)
-    elif has_user_turn:
+    if existing and not prior_reply:
+        title = _auto_title(title_seed) if existing["title"] == "新对话" and title_seed else None
+        update_session(session_id, title=title, mode=req.mode, provider_id=provider.id)
+    if has_user_turn and not req.client_id:
         append_message(session_id, "user", latest_user, attachments=latest_images)
 
     msg_dicts: list[dict[str, Any]] = []
@@ -894,12 +922,12 @@ def _prepare_chat_context(req: ChatRequest):
         if m.images and m.role == "user":
             item["images"] = [img.model_dump() for img in m.images]
         msg_dicts.append(item)
-    return provider, system_prompt, msg_dicts, references, session_id, prior_reply
+    return provider, system_prompt, msg_dicts, references, session_id, user_message_id, prior_reply
 
 
 @app.post("/api/chat", dependencies=[Depends(require_auth)])
 async def chat_with_advisor(req: ChatRequest) -> dict[str, Any]:
-    provider, system_prompt, msg_dicts, references, session_id, prior_reply = _prepare_chat_context(req)
+    provider, system_prompt, msg_dicts, references, session_id, user_message_id, prior_reply = _prepare_chat_context(req)
     effective_effort = (
         normalize_reasoning_effort(req.reasoning_effort)
         if req.reasoning_effort is not None
@@ -927,7 +955,7 @@ async def chat_with_advisor(req: ChatRequest) -> dict[str, Any]:
     except ProviderError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
-    append_message(
+    reply = append_message(
         session_id,
         "assistant",
         result.content,
@@ -935,23 +963,25 @@ async def chat_with_advisor(req: ChatRequest) -> dict[str, Any]:
         model=result.model,
         provider_name=provider.name,
         references=references,
+        usage=normalize_usage(result.usage),
+        reply_to_message_id=user_message_id,
     )
 
     return {
         "session_id": session_id,
-        "reply": result.content,
-        "reasoning": result.reasoning,
-        "model": result.model,
+        "reply": reply["content"],
+        "reasoning": reply["reasoning"],
+        "model": reply["model"],
         "provider_id": provider.id,
-        "provider_name": provider.name,
+        "provider_name": reply["provider_name"],
         "reasoning_effort": effective_effort,
-        "references": references,
+        "references": reply["references"],
     }
 
 
 @app.post("/api/chat/stream", dependencies=[Depends(require_auth)])
 async def chat_stream_with_advisor(req: ChatRequest) -> StreamingResponse:
-    provider, system_prompt, msg_dicts, references, session_id, prior_reply = _prepare_chat_context(req)
+    provider, system_prompt, msg_dicts, references, session_id, user_message_id, prior_reply = _prepare_chat_context(req)
     effective_effort = (
         normalize_reasoning_effort(req.reasoning_effort)
         if req.reasoning_effort is not None
@@ -977,12 +1007,14 @@ async def chat_stream_with_advisor(req: ChatRequest) -> StreamingResponse:
 
         full_text: list[str] = []
         full_reasoning: list[str] = []
+        stream_meta: dict[str, Any] = {}
         try:
             async for chunk in stream_llm(
                 provider,
                 system_prompt,
                 msg_dicts,
                 reasoning_effort=effective_effort,
+                meta_out=stream_meta,
             ):
                 if chunk["type"] == "text":
                     full_text.append(chunk["delta"])
@@ -1002,9 +1034,11 @@ async def chat_stream_with_advisor(req: ChatRequest) -> StreamingResponse:
                 "assistant",
                 content_str,
                 reasoning=reasoning_str,
-                model=provider.model,
+                model=str(stream_meta.get("model") or provider.model),
                 provider_name=provider.name,
                 references=references,
+                usage=normalize_usage(stream_meta.get("usage")),
+                reply_to_message_id=user_message_id,
             )
         yield f"data: {json.dumps({'type': 'done', 'session_id': session_id}, ensure_ascii=False)}\n\n"
 
@@ -1213,6 +1247,7 @@ async def start_onboarding_interview(req: InterviewStartRequest | None = None) -
     used_fallback = False
     model_name = ""
     provider_name = ""
+    usage = {}
 
     if provider is not None:
         has_cred = bool(provider.api_key) or provider.kind == "chatgpt_oauth"
@@ -1227,13 +1262,16 @@ async def start_onboarding_interview(req: InterviewStartRequest | None = None) -
                 opening_text = (res.content or "").strip()
                 model_name = res.model or provider.model
                 provider_name = provider.name
+                usage = normalize_usage(res.usage)
             except ProviderError:
                 opening_text = ""
 
     if not opening_text:
         used_fallback = True
         opening_text = build_interview_opening_fallback(status, focus_slot=focus_slot)
-        provider_name = "引导向导"
+        if not usage:
+            model_name = ""
+            provider_name = "引导向导"
 
     sess = create_session(
         title=title,
@@ -1246,6 +1284,7 @@ async def start_onboarding_interview(req: InterviewStartRequest | None = None) -
         opening_text,
         model=model_name,
         provider_name=provider_name,
+        usage=usage,
     )
 
     return {
