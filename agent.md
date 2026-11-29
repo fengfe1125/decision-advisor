@@ -262,7 +262,7 @@ cd apps/decision-advisor   # 在 monorepo 根目录执行；独立镜像仓库�
 ./macos/build_app.sh --install
 # 编译产物位于 macos/dist/成长决策顾问.app，并自动覆盖安装至 /Applications/成长决策顾问.app
 
-# 生成供 GitHub Release / 应用内更新使用的安装包（不安装）
+# 生成供 GitHub Release / 应用内更新使用的安装包，并同时覆盖安装至 /Applications
 ./macos/build_app.sh --package
 # 产物：macos/dist/DecisionAdvisor-v<X.YY>-macOS.zip
 ```

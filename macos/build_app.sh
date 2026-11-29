@@ -162,7 +162,8 @@ for arg in "$@"; do
     --package) DO_PACKAGE=true ;;
   esac
 done
-if [[ "$DO_INSTALL" == true || ( "$DO_PACKAGE" == false && -w "/Applications" ) ]]; then
+# 打包（--package）时也同步安装，保证本机运行的就是刚发布的版本
+if [[ "$DO_INSTALL" == true || -w "/Applications" ]]; then
   echo "=== 3. Installing / overwriting /Applications/${APP_NAME}.app ==="
   rm -rf "/Applications/${APP_NAME}.app"
   ditto "$APP_BUNDLE" "/Applications/${APP_NAME}.app"
