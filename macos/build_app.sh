@@ -7,7 +7,7 @@ cd "$MACOS_DIR"
 APP_NAME="成长决策顾问"
 EXEC_NAME="DecisionAdvisor"
 BUNDLE_ID="com.sakura.decision-advisor"
-VERSION="0.30"
+VERSION="0.32"
 # CFBundleVersion 由版本号推导：0.13 -> 13，1.00 -> 100（保证单调递增）
 BUILD_NUM="$(( 10#${VERSION//./} ))"
 MIN_MACOS="14.0"
@@ -103,13 +103,26 @@ if [[ -f "$EMBLEM_SRC" ]]; then
   cp "$EMBLEM_SRC" "$APP_BUNDLE/Contents/Resources/AppIconEmblem.png"
 fi
 
+# 界面多语言：中文是源语言（键即中文原文），英文译文在 Resources/*.xcstrings。
+# 编译成 zh-Hans.lproj / en.lproj 放进 bundle，SwiftUI 与 String(localized:) 从 Bundle.main 读取。
+# 新增或修改界面文案后先运行 ./sync-strings.sh 把新键同步进字符串表，再补英文译文。
+echo "=== 2d. Compiling localized strings (zh-Hans / en) ==="
+for catalog in "$MACOS_DIR"/Resources/*.xcstrings; do
+  xcrun xcstringstool compile "$catalog" --output-directory "$APP_BUNDLE/Contents/Resources" >/dev/null
+done
+
 cat >"$APP_BUNDLE/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
   <key>CFBundleDevelopmentRegion</key>
-  <string>zh_CN</string>
+  <string>zh-Hans</string>
+  <key>CFBundleLocalizations</key>
+  <array>
+    <string>zh-Hans</string>
+    <string>en</string>
+  </array>
   <key>CFBundleDisplayName</key>
   <string>${APP_NAME}</string>
   <key>CFBundleExecutable</key>

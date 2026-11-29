@@ -7,12 +7,15 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		2CF00F5CB46CCA057FFFB6C9 /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CCFC482C91E3EFD392FFE6C /* Localization.swift */; };
 		320D86821AF0F15C4A60A1A4 /* AdvisorComposer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4D1133C7E278E792992E12D /* AdvisorComposer.swift */; };
+		4156708F457BCDEA495BA1FC /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 5B85F9F5CCFFF86E3751898B /* InfoPlist.xcstrings */; };
 		4688543D9F8429705794BAA5 /* AdvisorStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5C3E1EE2EAD1007E0C8FDB0 /* AdvisorStore.swift */; };
 		63A719955AB3C8DFE7658287 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4D3FF0ECF35748154CE3DEC1 /* Assets.xcassets */; };
 		716D9F13CD436218806863E4 /* AdvisorModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26DBDFF4B5FEE6F583133906 /* AdvisorModel.swift */; };
 		757412D08CB36C58CDC61E79 /* AdvisorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6E963ED3A223936EFB08CB9 /* AdvisorApp.swift */; };
 		7ED98F48FA0424DD79E672DF /* MurmurControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57241539A643A769A3753A8E /* MurmurControls.swift */; };
+		823FC31E6DEDA9CAA8B4714F /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C6D43CC6D0512D8AC798FDA1 /* Localizable.xcstrings */; };
 		869FF912BD0FC59443152B5F /* AdvisorAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = D92225C2C46C011EEA0FB74E /* AdvisorAPI.swift */; };
 		E1391158704BC14227CC82E3 /* AdvisorSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA66DD495EF8B29D66E8AC15 /* AdvisorSettings.swift */; };
 		F0E8D82803DA4FA332C61209 /* AdvisorSettingsModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEE8F443EF52C41C68AC8506 /* AdvisorSettingsModels.swift */; };
@@ -23,11 +26,15 @@
 		26DBDFF4B5FEE6F583133906 /* AdvisorModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdvisorModel.swift; sourceTree = "<group>"; };
 		4D3FF0ECF35748154CE3DEC1 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		57241539A643A769A3753A8E /* MurmurControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MurmurControls.swift; sourceTree = "<group>"; };
+		57EBD7035847CED0237CD913 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
+		5B85F9F5CCFFF86E3751898B /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		8B09BB1C971058DE82F584CD /* AdvisorHistoryDrawer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdvisorHistoryDrawer.swift; sourceTree = "<group>"; };
+		8CCFC482C91E3EFD392FFE6C /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
 		B0DACED03132865420225C68 /* DecisionAdvisorMobile.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = DecisionAdvisorMobile.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B5C3E1EE2EAD1007E0C8FDB0 /* AdvisorStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdvisorStore.swift; sourceTree = "<group>"; };
 		B6E963ED3A223936EFB08CB9 /* AdvisorApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdvisorApp.swift; sourceTree = "<group>"; };
 		C4D1133C7E278E792992E12D /* AdvisorComposer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdvisorComposer.swift; sourceTree = "<group>"; };
+		C6D43CC6D0512D8AC798FDA1 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		D92225C2C46C011EEA0FB74E /* AdvisorAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdvisorAPI.swift; sourceTree = "<group>"; };
 		EEE8F443EF52C41C68AC8506 /* AdvisorSettingsModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdvisorSettingsModels.swift; sourceTree = "<group>"; };
 		FA66DD495EF8B29D66E8AC15 /* AdvisorSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdvisorSettings.swift; sourceTree = "<group>"; };
@@ -46,6 +53,9 @@
 				EEE8F443EF52C41C68AC8506 /* AdvisorSettingsModels.swift */,
 				B5C3E1EE2EAD1007E0C8FDB0 /* AdvisorStore.swift */,
 				4D3FF0ECF35748154CE3DEC1 /* Assets.xcassets */,
+				5B85F9F5CCFFF86E3751898B /* InfoPlist.xcstrings */,
+				C6D43CC6D0512D8AC798FDA1 /* Localizable.xcstrings */,
+				8CCFC482C91E3EFD392FFE6C /* Localization.swift */,
 				57241539A643A769A3753A8E /* MurmurControls.swift */,
 			);
 			path = Sources;
@@ -54,9 +64,18 @@
 		4594377E9C1602FC5A7E2AB2 = {
 			isa = PBXGroup;
 			children = (
+				C95EFB7444E4C130BC889EB5 /* Config */,
 				2A6623D5E1BD109A7F8F384A /* Sources */,
 				DCB8A90F66B3AB9D6D9669DF /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		C95EFB7444E4C130BC889EB5 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				57EBD7035847CED0237CD913 /* Signing.xcconfig */,
+			);
+			path = Config;
 			sourceTree = "<group>";
 		};
 		DCB8A90F66B3AB9D6D9669DF /* Products */ = {
@@ -103,11 +122,12 @@
 				};
 			};
 			buildConfigurationList = 31CEBB0E67A475FCCB882E34 /* Build configuration list for PBXProject "DecisionAdvisorMobile" */;
-			developmentRegion = en;
+			developmentRegion = "zh-Hans";
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				Base,
 				en,
+				"zh-Hans",
 			);
 			mainGroup = 4594377E9C1602FC5A7E2AB2;
 			minimizedProjectReferenceProxies = 1;
@@ -127,6 +147,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				63A719955AB3C8DFE7658287 /* Assets.xcassets in Resources */,
+				4156708F457BCDEA495BA1FC /* InfoPlist.xcstrings in Resources */,
+				823FC31E6DEDA9CAA8B4714F /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -145,6 +167,7 @@
 				E1391158704BC14227CC82E3 /* AdvisorSettings.swift in Sources */,
 				F0E8D82803DA4FA332C61209 /* AdvisorSettingsModels.swift in Sources */,
 				4688543D9F8429705794BAA5 /* AdvisorStore.swift in Sources */,
+				2CF00F5CB46CCA057FFFB6C9 /* Localization.swift in Sources */,
 				7ED98F48FA0424DD79E672DF /* MurmurControls.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -204,12 +227,14 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 6.0;
 			};
@@ -217,11 +242,11 @@
 		};
 		6DF3B0EEE03EEFD89D4967B4 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 57EBD7035847CED0237CD913 /* Signing.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = FZNVTA2X9J;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "成长顾问";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -230,7 +255,6 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.sakura.DecisionAdvisorMobile;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -238,11 +262,11 @@
 		};
 		C876421DBAC6A4ABB6A039D4 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 57EBD7035847CED0237CD913 /* Signing.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = FZNVTA2X9J;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "成长顾问";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -251,7 +275,6 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.sakura.DecisionAdvisorMobile;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -303,11 +326,13 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 6.0;
 			};

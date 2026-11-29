@@ -5,14 +5,14 @@ struct InboxView: View {
     @FocusState private var isEditorFocused: Bool
 
     private let moods: [(String, Color)] = [
-        ("平静", Color(red: 0.25, green: 0.55, blue: 0.46)),
-        ("开心", Color(red: 0.85, green: 0.60, blue: 0.16)),
-        ("释然", Color(red: 0.24, green: 0.58, blue: 0.62)),
-        ("充能", Color(red: 0.28, green: 0.62, blue: 0.36)),
-        ("焦虑", Color(red: 0.80, green: 0.44, blue: 0.20)),
-        ("委屈", Color(red: 0.48, green: 0.46, blue: 0.72)),
-        ("迷茫", Color(red: 0.54, green: 0.54, blue: 0.50)),
-        ("疲惫", Color(red: 0.62, green: 0.44, blue: 0.40)),
+        (String(localized: "平静"), Color(red: 0.25, green: 0.55, blue: 0.46)),
+        (String(localized: "开心"), Color(red: 0.85, green: 0.60, blue: 0.16)),
+        (String(localized: "释然"), Color(red: 0.24, green: 0.58, blue: 0.62)),
+        (String(localized: "充能"), Color(red: 0.28, green: 0.62, blue: 0.36)),
+        (String(localized: "焦虑"), Color(red: 0.80, green: 0.44, blue: 0.20)),
+        (String(localized: "委屈"), Color(red: 0.48, green: 0.46, blue: 0.72)),
+        (String(localized: "迷茫"), Color(red: 0.54, green: 0.54, blue: 0.50)),
+        (String(localized: "疲惫"), Color(red: 0.62, green: 0.44, blue: 0.40)),
     ]
 
     var body: some View {
@@ -42,7 +42,7 @@ struct InboxView: View {
                         state.startNewChat()
                         state.chatMode = .reflect
                         Task {
-                            await state.sendChat(overrideText: "请帮我读取 99-收件箱/inbox.md 和近期经历，整理出值得归档的经历、情绪洞察与待更新事项。")
+                            await state.sendChat(overrideText: String(localized: "请帮我读取 99-收件箱/inbox.md 和近期经历，整理出值得归档的经历、情绪洞察与待更新事项。"))
                         }
                     } label: {
                         Label("让 AI 整理入库", systemImage: "sparkles")

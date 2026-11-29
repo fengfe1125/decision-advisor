@@ -1,0 +1,7323 @@
+{
+  "sourceLanguage": "zh-Hans",
+  "strings": {
+    "": {
+      "shouldTranslate": false
+    },
+    "%@ Token": {
+      "shouldTranslate": false
+    },
+    "%@ · %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %@ Token · %lld 条消息": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ · %2$@ Token · %3$lld 条消息"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@ tokens · %lld messages"
+          }
+        }
+      }
+    },
+    "%@ · %@ · %lld 个可用模型": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@ · %lld models available"
+          }
+        }
+      }
+    },
+    "%@ · %lld 条消息，未记录 Token": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ · %2$lld 条消息，未记录 Token"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %lld messages, tokens not recorded"
+          }
+        }
+      }
+    },
+    "%@ · 思考强度：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · Reasoning: %@"
+          }
+        }
+      }
+    },
+    "%@ · 没有用量": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · No usage"
+          }
+        }
+      }
+    },
+    "%@ · 没有聊天": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · No chats"
+          }
+        }
+      }
+    },
+    "%@ · 聊了 %lld 次（%lld 条消息）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %lld chats (%lld messages)"
+          }
+        }
+      }
+    },
+    "%@ 到期": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expires %@"
+          }
+        }
+      }
+    },
+    "%@ 已授权完成，现在可以直接调用订阅额度和模型。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is authorized. You can now use your subscription quota and models."
+          }
+        }
+      }
+    },
+    "%@ 执行失败（退出码 %d）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ failed (exit code %d)"
+          }
+        }
+      }
+    },
+    "%@ 次调用 · 占 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ calls · %@ of total"
+          }
+        }
+      }
+    },
+    "%@ 超过 25MB，请先解压后选择核心 JSON 文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is larger than 25 MB. Unzip it first and pick the main JSON file."
+          }
+        }
+      }
+    },
+    "%@（不支持调节思考强度）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (reasoning effort not adjustable)"
+          }
+        }
+      }
+    },
+    "%lld": {
+      "shouldTranslate": false
+    },
+    "%lld 个对话": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld conversation"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld conversations"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld 天": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld days"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld 字": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld character"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld characters"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld%%": {
+      "shouldTranslate": false
+    },
+    "%lld/10": {
+      "shouldTranslate": false
+    },
+    "00-核心自我/boundaries.md（红线与底线）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "00-核心自我/boundaries.md (red lines and boundaries)"
+          }
+        }
+      }
+    },
+    "00-核心自我/goals.md（当下课题与目标）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "00-核心自我/goals.md (current focus and goals)"
+          }
+        }
+      }
+    },
+    "00-核心自我/identity.md（基本画像与沟通风格）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "00-核心自我/identity.md (basic profile and communication style)"
+          }
+        }
+      }
+    },
+    "00-核心自我/patterns.md（情绪与决策模式）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "00-核心自我/patterns.md (emotional and decision patterns)"
+          }
+        }
+      }
+    },
+    "00-核心自我/values.md（核心价值观）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "00-核心自我/values.md (core values)"
+          }
+        }
+      }
+    },
+    "1 个月前": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 month ago"
+          }
+        }
+      }
+    },
+    "1 周前": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 week ago"
+          }
+        }
+      }
+    },
+    "1 天": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 day"
+          }
+        }
+      }
+    },
+    "1 对 1 冷启动深度访谈": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1-on-1 getting-to-know-you interview"
+          }
+        }
+      }
+    },
+    "1 对 1 冷启动访谈": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1-on-1 intro interview"
+          }
+        }
+      }
+    },
+    "1 年前": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 year ago"
+          }
+        }
+      }
+    },
+    "1. 基本画像": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. Basic profile"
+          }
+        }
+      }
+    },
+    "10 秒捕捉此刻的想法与情绪": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capture a thought or feeling in 10 seconds"
+          }
+        }
+      }
+    },
+    "2. 价值观与底线": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Values & boundaries"
+          }
+        }
+      }
+    },
+    "3 个月前": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 months ago"
+          }
+        }
+      }
+    },
+    "3 分钟快速建立个人画像": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build your profile in 3 minutes"
+          }
+        }
+      }
+    },
+    "3 分钟快速建立核心自我": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up your core self in 3 minutes"
+          }
+        }
+      }
+    },
+    "3. 模式与课题": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3. Patterns & goals"
+          }
+        }
+      }
+    },
+    "30 天": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 days"
+          }
+        }
+      }
+    },
+    "4. 沟通风格": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4. Communication style"
+          }
+        }
+      }
+    },
+    "7 天": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 days"
+          }
+        }
+      }
+    },
+    "9 步决策会用它们做「价值观体检」": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The 9-step decision flow uses these for a \"values check\""
+          }
+        }
+      }
+    },
+    "9 步反讨好拆解，强制给出反方": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "9-step, no-flattery breakdown that always argues the other side"
+          }
+        }
+      }
+    },
+    "99-收件箱/inbox.md": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "99-收件箱/inbox.md"
+          }
+        }
+      }
+    },
+    "9步决策": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "9-Step Decision"
+          }
+        }
+      }
+    },
+    "@%@": {
+      "shouldTranslate": false
+    },
+    "@%@ · %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "new",
+            "value": "@%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "API 服务商": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API providers"
+          }
+        }
+      }
+    },
+    "API 用量": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API Usage"
+          }
+        }
+      }
+    },
+    "BAAI/bge-small-zh-v1.5": {
+      "shouldTranslate": false
+    },
+    "ChatGPT / Claude 导出": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ChatGPT / Claude export"
+          }
+        }
+      }
+    },
+    "ChatGPT 官方导出": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ChatGPT official export"
+          }
+        }
+      }
+    },
+    "ChatGPT 授权未完成": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ChatGPT sign-in not completed"
+          }
+        }
+      }
+    },
+    "ChatGPT 授权登录成功": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed in with ChatGPT"
+          }
+        }
+      }
+    },
+    "ChatGPT 授权链接": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ChatGPT sign-in link"
+          }
+        }
+      }
+    },
+    "ChatGPT 订阅": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ChatGPT subscription"
+          }
+        }
+      }
+    },
+    "ChatGPT 订阅授权": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ChatGPT subscription"
+          }
+        }
+      }
+    },
+    "ChatGPT 账号": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ChatGPT account"
+          }
+        }
+      }
+    },
+    "ChatGPT 连接器地址 (MCP)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ChatGPT connector URL (MCP)"
+          }
+        }
+      }
+    },
+    "Claude 原生 API": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude native API"
+          }
+        }
+      }
+    },
+    "Claude 官方导出": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude official export"
+          }
+        }
+      }
+    },
+    "DA-XXXX-XXXX，向已有账号的人索取": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DA-XXXX-XXXX — ask someone who already has an account"
+          }
+        }
+      }
+    },
+    "DA-••••-%@": {
+      "shouldTranslate": false
+    },
+    "DeepSeek 官方": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DeepSeek official"
+          }
+        }
+      }
+    },
+    "Embedding 模型": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Embedding model"
+          }
+        }
+      }
+    },
+    "Gemini 原生 API": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemini native API"
+          }
+        }
+      }
+    },
+    "GitHub API 请求过于频繁，请稍后再试": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many GitHub API requests. Please try again later."
+          }
+        }
+      }
+    },
+    "GitHub 发布页": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub Releases"
+          }
+        }
+      }
+    },
+    "GitHub 返回 HTTP %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub returned HTTP %lld"
+          }
+        }
+      }
+    },
+    "Level 1 · 收件箱": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Level 1 · Inbox"
+          }
+        }
+      }
+    },
+    "Level 2 · 常规记忆": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Level 2 · Regular memory"
+          }
+        }
+      }
+    },
+    "Level 3 · 核心自我": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Level 3 · Core self"
+          }
+        }
+      }
+    },
+    "OpenAI 兼容 Embedding API": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenAI-compatible Embedding API"
+          }
+        }
+      }
+    },
+    "OpenAI 兼容中转站": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenAI-compatible relay"
+          }
+        }
+      }
+    },
+    "Token 总量": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total tokens"
+          }
+        }
+      }
+    },
+    "Token 未记录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tokens not recorded"
+          }
+        }
+      }
+    },
+    "Token 热力图": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token heatmap"
+          }
+        }
+      }
+    },
+    "calendar.weekday.fri": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "F"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "五"
+          }
+        }
+      }
+    },
+    "calendar.weekday.mon": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "M"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一"
+          }
+        }
+      }
+    },
+    "calendar.weekday.sat": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "六"
+          }
+        }
+      }
+    },
+    "calendar.weekday.sun": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日"
+          }
+        }
+      }
+    },
+    "calendar.weekday.thu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "T"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四"
+          }
+        }
+      }
+    },
+    "calendar.weekday.tue": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "T"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "二"
+          }
+        }
+      }
+    },
+    "calendar.weekday.wed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三"
+          }
+        }
+      }
+    },
+    "http://127.0.0.1:.../auth/callback?code=...": {
+      "shouldTranslate": false
+    },
+    "https://api.openai.com/v1": {
+      "shouldTranslate": false
+    },
+    "normal · 常规": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "normal · Regular"
+          }
+        }
+      }
+    },
+    "private · 默认私密": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "private · Private (default)"
+          }
+        }
+      }
+    },
+    "reasoning.effort.off": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭"
+          }
+        }
+      }
+    },
+    "sensitive · 拦截云端": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sensitive · Never sent to cloud"
+          }
+        }
+      }
+    },
+    "text-embedding-3-small": {
+      "shouldTranslate": false
+    },
+    "v%@": {
+      "shouldTranslate": false
+    },
+    "v0.25 之前的回复没有记录 Token，所以已记录次数少于调用次数。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replies before v0.25 didn't record tokens, so the tracked count is lower than the call count."
+          }
+        }
+      }
+    },
+    "{\"memories\": [{\"content\": \"...\"}]} 或 [{\"memory\": \"...\"}]": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{\"memories\": [{\"content\": \"...\"}]} or [{\"memory\": \"...\"}]"
+          }
+        }
+      }
+    },
+    "·": {
+      "shouldTranslate": false
+    },
+    "· %lld 条消息": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "· %lld message"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "· %lld messages"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "⌘N": {
+      "shouldTranslate": false
+    },
+    "★ 高显著": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "★ High importance"
+          }
+        }
+      }
+    },
+    "★%lld": {
+      "shouldTranslate": false
+    },
+    "⚠️ 启动本机回调端口失败，将改用手动粘贴回调链接模式：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⚠️ Couldn't open the local callback port. Switching to manual callback-link mode: %@"
+          }
+        }
+      }
+    },
+    "⚠️ 调用失败：%@\n\n请在「设置 → 大模型」中检查对应模型的 API Key 与 Base URL。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⚠️ Request failed: %@\n\nCheck the model's API key and base URL in Settings → Models."
+          }
+        }
+      }
+    },
+    "⚠️ 连接失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⚠️ Connection failed: %@"
+          }
+        }
+      }
+    },
+    "✅ %@ 授权成功，可直接调用 GPT 模型": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✅ %@ authorized. GPT models are ready to use"
+          }
+        }
+      }
+    },
+    "✅ %@ 授权成功，已同步 %lld 个可用模型": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✅ %@ authorized. Synced %lld available models"
+          }
+        }
+      }
+    },
+    "✅ %@ 授权登录成功，已同步 %lld 个模型": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✅ Signed in as %@. Synced %lld models"
+          }
+        }
+      }
+    },
+    "✅ %@ 连通成功：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✅ %@ connected: %@"
+          }
+        }
+      }
+    },
+    "✅ 密码已更新，其他设备已退出登录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✅ Password updated. Other devices have been signed out"
+          }
+        }
+      }
+    },
+    "✅ 已刷新 ChatGPT 可用模型，共 %lld 个": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✅ Refreshed ChatGPT models: %lld available"
+          }
+        }
+      }
+    },
+    "✅ 已将记忆库备份到本机 iCloud 目录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✅ Memory vault backed up to your local iCloud folder"
+          }
+        }
+      }
+    },
+    "✅ 已建立 %lld 份核心自我档案并生成 Git 快照": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✅ Created %lld core-self files and a Git snapshot"
+          }
+        }
+      }
+    },
+    "✅ 已提炼 %lld 条记忆提案，请审阅 Diff 后确认写入": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✅ Extracted %lld memory proposals. Review the diff, then confirm"
+          }
+        }
+      }
+    },
+    "✅ 欢迎回来，%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✅ Welcome back, %@"
+          }
+        }
+      }
+    },
+    "✅ 设置已保存": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✅ Settings saved"
+          }
+        }
+      }
+    },
+    "✅ 账号已创建，欢迎 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✅ Account created. Welcome, %@"
+          }
+        }
+      }
+    },
+    "✅ 邀请码已生成并复制": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✅ Invite code created and copied"
+          }
+        }
+      }
+    },
+    "❌ ChatGPT 授权失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "❌ ChatGPT sign-in failed: %@"
+          }
+        }
+      }
+    },
+    "❌ 云端备份失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "❌ Cloud backup failed: %@"
+          }
+        }
+      }
+    },
+    "❌ 刷新模型失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "❌ Couldn't refresh models: %@"
+          }
+        }
+      }
+    },
+    "❌ 回调授权失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "❌ Callback authorization failed: %@"
+          }
+        }
+      }
+    },
+    "❌ 建档失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "❌ Profile setup failed: %@"
+          }
+        }
+      }
+    },
+    "❌ 开启访谈失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "❌ Couldn't start the interview: %@"
+          }
+        }
+      }
+    },
+    "❌ 授权回调处理失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "❌ Couldn't process the sign-in callback: %@"
+          }
+        }
+      }
+    },
+    "❌ 生成 ChatGPT 授权链接失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "❌ Couldn't create the ChatGPT sign-in link: %@"
+          }
+        }
+      }
+    },
+    "❌ 解压同步失败 (exit %d)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "❌ Unzip failed (exit %d)"
+          }
+        }
+      }
+    },
+    "❌ 记忆提炼失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "❌ Memory extraction failed: %@"
+          }
+        }
+      }
+    },
+    "❌ 读取邀请码失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "❌ Couldn't load invite codes: %@"
+          }
+        }
+      }
+    },
+    "❌ 连通失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "❌ Connection test failed: %@"
+          }
+        }
+      }
+    },
+    "❌ 退出失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "❌ Sign-out failed: %@"
+          }
+        }
+      }
+    },
+    "一次聊天 = 当天发过言的一个对话；当月有 %lld 天聊过": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One chat = one conversation you wrote in that day. You chatted on %lld days this month"
+          }
+        }
+      }
+    },
+    "上一步": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        }
+      }
+    },
+    "上个月": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous month"
+          }
+        }
+      }
+    },
+    "上次检查：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last checked: %@"
+          }
+        }
+      }
+    },
+    "下一步": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next"
+          }
+        }
+      }
+    },
+    "下个月": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next month"
+          }
+        }
+      }
+    },
+    "下载失败：HTTP %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download failed: HTTP %lld"
+          }
+        }
+      }
+    },
+    "下载并安装": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download and Install"
+          }
+        }
+      }
+    },
+    "下载并安装 v%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download and Install v%@"
+          }
+        }
+      }
+    },
+    "不思考": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No reasoning"
+          }
+        }
+      }
+    },
+    "不想从头讲一遍人生？复制内置提示词让 ChatGPT / Claude / Gemini 吐出对你的记忆，或直接拖入官方导出 JSON/ZIP、Mem0 / PAM 记忆文件，提炼审阅 Diff 后一键入库。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don't want to retell your life story? Copy the built-in prompt so ChatGPT / Claude / Gemini lists what it remembers about you, or drop in an official JSON/ZIP export or a Mem0 / PAM memory file. Review the diff, then save in one click."
+          }
+        }
+      }
+    },
+    "不支持": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not supported"
+          }
+        }
+      }
+    },
+    "不支持的文件类型：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsupported file type: %@"
+          }
+        }
+      }
+    },
+    "不爱填表？直接让顾问先开口，围绕你目前空白的核心维度每次只问 1～2 个温和、有画面感的问题，聊完点一下「提炼记忆」即可入库。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not into forms? Let the advisor start. It asks 1–2 gentle, concrete questions at a time about the parts of your profile that are still empty. When you're done, tap \"Extract Memories\" to save."
+          }
+        }
+      }
+    },
+    "个人画像": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profile"
+          }
+        }
+      }
+    },
+    "中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medium"
+          }
+        }
+      }
+    },
+    "中转站": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relay"
+          }
+        }
+      }
+    },
+    "也可以直接粘贴任意自我介绍、ChatGPT 记忆清单或 Markdown 个人档案": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can also paste any self-introduction, ChatGPT memory list, or Markdown profile"
+          }
+        }
+      }
+    },
+    "人生章节": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Life Chapters"
+          }
+        }
+      }
+    },
+    "什么事一旦踩线会让你极度内耗或事后后悔？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What would drain you badly or leave you full of regret if crossed?"
+          }
+        }
+      }
+    },
+    "仅检索该日期之前的记忆，还原当时视角": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only search memories before this date, to see things as you did then"
+          }
+        }
+      }
+    },
+    "仅选推荐": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recommended only"
+          }
+        }
+      }
+    },
+    "今天": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today"
+          }
+        }
+      }
+    },
+    "今天想聊点什么？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What's on your mind today?"
+          }
+        }
+      }
+    },
+    "从 GitHub Releases 检查新版本并自动替换重启": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check GitHub Releases for new versions and update automatically"
+          }
+        }
+      }
+    },
+    "从当前对话提炼记忆提案（半自动确认写入）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extract memory proposals from this conversation (you confirm before saving)"
+          }
+        }
+      }
+    },
+    "令牌有效期内": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token still valid"
+          }
+        }
+      }
+    },
+    "价值观补充说明（选填）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More about your values (optional)"
+          }
+        }
+      }
+    },
+    "低": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low"
+          }
+        }
+      }
+    },
+    "你希望顾问平时怎么和你说话？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How should the advisor talk to you?"
+          }
+        }
+      }
+    },
+    "你现在的职业、角色或所处的人生阶段": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your current job, role, or stage of life"
+          }
+        }
+      }
+    },
+    "你的 ChatGPT 账号": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your ChatGPT account"
+          }
+        }
+      }
+    },
+    "你的情绪与决策惯性（高压/犹豫时常见反应）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your emotional and decision habits (how you react under pressure or when unsure)"
+          }
+        }
+      }
+    },
+    "你还没有填写任何内容，请返回前面步骤至少填一项。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You haven't filled anything in yet. Go back and fill in at least one field."
+          }
+        }
+      }
+    },
+    "使用 ChatGPT 授权登录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in with ChatGPT"
+          }
+        }
+      }
+    },
+    "使用 ChatGPT 授权登录…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in with ChatGPT…"
+          }
+        }
+      }
+    },
+    "使用 Plus / Pro 订阅额度": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use your Plus / Pro subscription quota"
+          }
+        }
+      }
+    },
+    "例如“结论先行、不要说教、多举我自己的历史例子”": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. \"Lead with the conclusion, no lecturing, use examples from my own past\""
+          }
+        }
+      }
+    },
+    "例如哪些原则高于短期收益": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. which principles matter more than short-term gains"
+          }
+        }
+      }
+    },
+    "例如：1. 把副业跑通第一批真实付费用户；2. 决定今年底是否换城市生活；3. 建立规律运动习惯…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. 1. Get the first real paying users for my side project; 2. Decide by year-end whether to move cities; 3. Build a regular exercise habit…"
+          }
+        }
+      }
+    },
+    "例如：DeepSeek 官方": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. DeepSeek official"
+          }
+        }
+      }
+    },
+    "例如：一焦虑就容易过度搜集信息拖延；被他人期待推着走时容易勉强答应；独处散步和写下来最能帮我恢复能量…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. When anxious I over-research and procrastinate; I say yes reluctantly when pushed by others' expectations; walking alone and writing things down recharge me best…"
+          }
+        }
+      }
+    },
+    "例如：不接受长期失控加班、不和缺乏基本尊重的人共事、不在情绪上头时当晚拍板大决定…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. No endless overtime, no working with people who lack basic respect, no big decisions the same night I'm upset…"
+          }
+        }
+      }
+    },
+    "例如：主业节奏很紧，同时晚上在做自己的小产品，精力经常不够用…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. My day job is intense, and I build my own small product at night, so I'm often short on energy…"
+          }
+        }
+      }
+    },
+    "例如：互联网产品经理第 5 年，正在思考是否转独立开发 / 刚组建家庭": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. 5th year as a product manager, thinking about going indie / just started a family"
+          }
+        }
+      }
+    },
+    "例如：先说核心判断，再展开分析，别给我灌鸡汤": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. Key judgment first, then the analysis — no platitudes"
+          }
+        }
+      }
+    },
+    "例如：宁愿少赚 20%，也不想牺牲自主权和睡眠健康…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. I'd rather earn 20% less than give up autonomy and sleep…"
+          }
+        }
+      }
+    },
+    "例如：阿明 / Sakura": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. Alex / Sakura"
+          }
+        }
+      }
+    },
+    "保存": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
+          }
+        }
+      }
+    },
+    "保存到 99-收件箱 · 与手机端实时同步": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved to 99-收件箱 · syncs with your phone"
+          }
+        }
+      }
+    },
+    "保存失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save failed: %@"
+          }
+        }
+      }
+    },
+    "保存或写入新记忆后会自动生成外置 Git 版本快照": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Git snapshot is created automatically whenever you save or add memories"
+          }
+        }
+      }
+    },
+    "保存更改": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Changes"
+          }
+        }
+      }
+    },
+    "保存设置失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't save settings: %@"
+          }
+        }
+      }
+    },
+    "修改中…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updating…"
+          }
+        }
+      }
+    },
+    "修改后其他设备需要重新登录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other devices will need to sign in again"
+          }
+        }
+      }
+    },
+    "修改密码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change Password"
+          }
+        }
+      }
+    },
+    "做重要取舍时的第一优先级与绝不妥协的原则": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your top priorities in big trade-offs and principles you won't compromise on"
+          }
+        }
+      }
+    },
+    "做重要选择时，你最看重的价值观（可多选）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Values that matter most to you in big decisions (pick any)"
+          }
+        }
+      }
+    },
+    "健康": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Health"
+          }
+        }
+      }
+    },
+    "充能": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energized"
+          }
+        }
+      }
+    },
+    "先写下此刻的感受或想法吧": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write down how you feel or what you're thinking first"
+          }
+        }
+      }
+    },
+    "先接住真实感受，再冷静拆解事实、利弊与反方观点，保持克制清醒。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acknowledge how you really feel first, then calmly break down the facts, trade-offs, and counterarguments."
+          }
+        }
+      }
+    },
+    "先本地解析预览（零额度消耗），筛选后由大模型去重提炼为提案，经你确认 Diff 再写入": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parsed locally first (no quota used). After you filter, the model dedupes and turns them into proposals, and nothing is saved until you confirm the diff"
+          }
+        }
+      }
+    },
+    "全不选": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deselect All"
+          }
+        }
+      }
+    },
+    "全选": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select All"
+          }
+        }
+      }
+    },
+    "全部": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All"
+          }
+        }
+      }
+    },
+    "公开仓库暂无正式发布版本": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The public repository has no releases yet"
+          }
+        }
+      }
+    },
+    "共同人物": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shared person"
+          }
+        }
+      }
+    },
+    "关于与更新": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About & Updates"
+          }
+        }
+      }
+    },
+    "关联关系（%lld）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connections (%lld)"
+          }
+        }
+      }
+    },
+    "关闭": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        }
+      }
+    },
+    "关闭 (Esc)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close (Esc)"
+          }
+        }
+      }
+    },
+    "关闭向量（仅词法 + 图谱）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vectors off (keywords + graph only)"
+          }
+        }
+      }
+    },
+    "关闭当前记忆": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close this memory"
+          }
+        }
+      }
+    },
+    "关闭思考": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reasoning off"
+          }
+        }
+      }
+    },
+    "关闭记忆预览": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close memory preview"
+          }
+        }
+      }
+    },
+    "其他沟通约定（选填）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other preferences (optional)"
+          }
+        }
+      }
+    },
+    "兼容多种通用 Agent 记忆格式": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Works with many common agent memory formats"
+          }
+        }
+      }
+    },
+    "写入 identity.md，每次对话自动生效": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved to identity.md and applied to every conversation"
+          }
+        }
+      }
+    },
+    "写入中…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving…"
+          }
+        }
+      }
+    },
+    "写入失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save failed: %@"
+          }
+        }
+      }
+    },
+    "决策实验室": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decision Lab"
+          }
+        }
+      }
+    },
+    "冷启动访谈": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intro Interview"
+          }
+        }
+      }
+    },
+    "冷静拆解这个重要选择": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calmly break down this big decision"
+          }
+        }
+      }
+    },
+    "准备中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing"
+          }
+        }
+      }
+    },
+    "切换侧边栏": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toggle sidebar"
+          }
+        }
+      }
+    },
+    "切换对话模式：日常倾诉 / 9步决策 / 冷启动访谈 / 周期反思": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch mode: Daily Chat / 9-Step Decision / Intro Interview / Reflection"
+          }
+        }
+      }
+    },
+    "切换账号（重新注册）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch account (register again)"
+          }
+        }
+      }
+    },
+    "列表": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List"
+          }
+        }
+      }
+    },
+    "创建并登录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create and Sign In"
+          }
+        }
+      }
+    },
+    "创建账号": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create Account"
+          }
+        }
+      }
+    },
+    "创造力": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creativity"
+          }
+        }
+      }
+    },
+    "删除": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        }
+      }
+    },
+    "删除「%@」后会自动记录一次 Git 版本快照，方便日后追溯恢复。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleting \"%@\" records a Git snapshot so you can restore it later."
+          }
+        }
+      }
+    },
+    "删除失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete failed: %@"
+          }
+        }
+      }
+    },
+    "删除对话": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Conversation"
+          }
+        }
+      }
+    },
+    "删除此记忆文件（自动留存 Git 快照）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this memory file (a Git snapshot is kept)"
+          }
+        }
+      }
+    },
+    "刷新": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh"
+          }
+        }
+      }
+    },
+    "刷新中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refreshing"
+          }
+        }
+      }
+    },
+    "刷新收件箱": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh inbox"
+          }
+        }
+      }
+    },
+    "刷新数据": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh Data"
+          }
+        }
+      }
+    },
+    "刷新模型": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh Models"
+          }
+        }
+      }
+    },
+    "刷新状态与记忆": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh status and memories"
+          }
+        }
+      }
+    },
+    "加载中…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading…"
+          }
+        }
+      }
+    },
+    "加载历史对话失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't load conversation: %@"
+          }
+        }
+      }
+    },
+    "加载失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to load: %@"
+          }
+        }
+      }
+    },
+    "加载记忆失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't load memories: %@"
+          }
+        }
+      }
+    },
+    "勾选后将写入 iCloud 纯 Markdown，并自动刷新语义索引与本地 Git 快照": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checked items are saved as plain Markdown in iCloud, and the semantic index and local Git snapshot refresh automatically"
+          }
+        }
+      }
+    },
+    "协议": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protocol"
+          }
+        }
+      }
+    },
+    "单日最高": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily peak"
+          }
+        }
+      }
+    },
+    "双链关联": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiki link"
+          }
+        }
+      }
+    },
+    "发现新版本 v%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New version v%@ available"
+          }
+        }
+      }
+    },
+    "发现新版本 v%@ · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New version v%@ available · %@"
+          }
+        }
+      }
+    },
+    "发生于 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Happened %@"
+          }
+        }
+      }
+    },
+    "发送消息（↩ 发送 · ⇧↩ 换行）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send message (↩ to send · ⇧↩ for new line)"
+          }
+        }
+      }
+    },
+    "取消": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "同一章节": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same chapter"
+          }
+        }
+      }
+    },
+    "同步对话与记忆": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync chats and memories"
+          }
+        }
+      }
+    },
+    "同步状态": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync status"
+          }
+        }
+      }
+    },
+    "名字、昵称或英文名都可以": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your name, a nickname — anything works"
+          }
+        }
+      }
+    },
+    "名称": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        }
+      }
+    },
+    "向量已索引": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vectors indexed"
+          }
+        }
+      }
+    },
+    "向量引擎": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vector engine"
+          }
+        }
+      }
+    },
+    "向量引擎配置": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vector engine"
+          }
+        }
+      }
+    },
+    "含敏感": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sensitive on"
+          }
+        }
+      }
+    },
+    "启动时自动检查更新": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for updates on launch"
+          }
+        }
+      }
+    },
+    "周期反思": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reflection"
+          }
+        }
+      }
+    },
+    "命中 %@ 输入 Token": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ input tokens cached"
+          }
+        }
+      }
+    },
+    "响应异常": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unexpected response"
+          }
+        }
+      }
+    },
+    "回到本月": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to this month"
+          }
+        }
+      }
+    },
+    "回望近期轨迹与情绪模式": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Look back at recent events and emotional patterns"
+          }
+        }
+      }
+    },
+    "回溯": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As of"
+          }
+        }
+      }
+    },
+    "回溯 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As of %@"
+          }
+        }
+      }
+    },
+    "回溯截止日期": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As-of date"
+          }
+        }
+      }
+    },
+    "回看近期速记，梳理情绪模式": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review recent notes and spot emotional patterns"
+          }
+        }
+      }
+    },
+    "图谱": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Graph"
+          }
+        }
+      }
+    },
+    "图谱关联边": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Graph edges"
+          }
+        }
+      }
+    },
+    "在 App 中显示的名字": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name shown in the app"
+          }
+        }
+      }
+    },
+    "在此粘贴 ChatGPT / Claude / Gemini / DeepSeek 导出的个人记忆内容…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste the memory output from ChatGPT / Claude / Gemini / DeepSeek here…"
+          }
+        }
+      }
+    },
+    "在浏览器查看服务状态、管理设备与邀请码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View server status and manage devices and invite codes in your browser"
+          }
+        }
+      }
+    },
+    "在记忆库中打开": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in Memories"
+          }
+        }
+      }
+    },
+    "在访达中打开本机备份目录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the local backup folder in Finder"
+          }
+        }
+      }
+    },
+    "均衡思考深度与响应速度": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balances depth of reasoning and speed"
+          }
+        }
+      }
+    },
+    "填完自动生成纯 Markdown 核心档案（已有内容会安全融合，不会覆盖）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generates plain Markdown core-self files (existing content is merged safely, never overwritten)"
+          }
+        }
+      }
+    },
+    "备份与外部接入": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup & integrations"
+          }
+        }
+      }
+    },
+    "备份中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backing up"
+          }
+        }
+      }
+    },
+    "备份中…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backing up…"
+          }
+        }
+      }
+    },
+    "备份到本机 iCloud": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back Up to iCloud"
+          }
+        }
+      }
+    },
+    "备份记忆库到本机 iCloud": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back up the vault to local iCloud"
+          }
+        }
+      }
+    },
+    "备注（可选），如：家里的 iPad": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note (optional), e.g. home iPad"
+          }
+        }
+      }
+    },
+    "复制": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy"
+          }
+        }
+      }
+    },
+    "复制授权链接": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Sign-in Link"
+          }
+        }
+      }
+    },
+    "复制提示词": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Prompt"
+          }
+        }
+      }
+    },
+    "复制链接": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Link"
+          }
+        }
+      }
+    },
+    "多": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More"
+          }
+        }
+      }
+    },
+    "大模型": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Models"
+          }
+        }
+      }
+    },
+    "大模型提炼去重中…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model is deduplicating and extracting…"
+          }
+        }
+      }
+    },
+    "天": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "days"
+          }
+        }
+      }
+    },
+    "好": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
+    "委屈": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wronged"
+          }
+        }
+      }
+    },
+    "存入收件箱": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save to Inbox"
+          }
+        }
+      }
+    },
+    "安装包 SHA-256 校验失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installer SHA-256 check failed"
+          }
+        }
+      }
+    },
+    "安装包内未找到 .app": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No .app found in the installer"
+          }
+        }
+      }
+    },
+    "安装包版本 v%@ 不高于当前版本": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installer version v%@ isn't newer than the current version"
+          }
+        }
+      }
+    },
+    "安装包的 Bundle ID 与当前 App 不一致，已中止": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The installer's bundle ID doesn't match this app. Update cancelled"
+          }
+        }
+      }
+    },
+    "完善个人画像": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Complete Your Profile"
+          }
+        }
+      }
+    },
+    "完成": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
+    "完成授权": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish Sign-in"
+          }
+        }
+      }
+    },
+    "完整版": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full"
+          }
+        }
+      }
+    },
+    "完整画像迁移提示词（全平台通用）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full profile migration prompt (works on any platform)"
+          }
+        }
+      }
+    },
+    "家庭": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Family"
+          }
+        }
+      }
+    },
+    "密码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password"
+          }
+        }
+      }
+    },
+    "对话模式": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat mode"
+          }
+        }
+      }
+    },
+    "导入其他 Agent 的记忆": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import memories from other agents"
+          }
+        }
+      }
+    },
+    "导入其他 Agent 记忆": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Agent Memories"
+          }
+        }
+      }
+    },
+    "导入其他 Agent 记忆…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Agent Memories…"
+          }
+        }
+      }
+    },
+    "导入其他 Agent 记忆（ChatGPT / Claude / 通用 JSON）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import agent memories (ChatGPT / Claude / generic JSON)"
+          }
+        }
+      }
+    },
+    "导出失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export failed"
+          }
+        }
+      }
+    },
+    "将云端 Markdown 记忆库另存到本地 iCloud 目录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save a copy of the cloud Markdown vault to your local iCloud folder"
+          }
+        }
+      }
+    },
+    "小思": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xiaosi"
+          }
+        }
+      }
+    },
+    "少": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Less"
+          }
+        }
+      }
+    },
+    "少客套，直接指出盲区、自欺与隐性代价，给我清醒的反方视角。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip the pleasantries. Point out blind spots, self-deception, and hidden costs, and give me a sober counterpoint."
+          }
+        }
+      }
+    },
+    "尚未检查": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not checked yet"
+          }
+        }
+      }
+    },
+    "尚未登录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not signed in"
+          }
+        }
+      }
+    },
+    "尝试调整分类筛选或搜索关键词": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try a different category filter or search term"
+          }
+        }
+      }
+    },
+    "尽量关闭思考链，追求最快响应": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip reasoning where possible for the fastest replies"
+          }
+        }
+      }
+    },
+    "展开聊天日历": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show chat calendar"
+          }
+        }
+      }
+    },
+    "展开记忆列表": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show memory list"
+          }
+        }
+      }
+    },
+    "已使用 / 已失效（%lld）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used / expired (%lld)"
+          }
+        }
+      }
+    },
+    "已保存并刷新索引与快照": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved. Index and snapshot refreshed"
+          }
+        }
+      }
+    },
+    "已保存，留空不修改": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved — leave blank to keep"
+          }
+        }
+      }
+    },
+    "已写入 %lld 篇记忆并生成 Git 快照": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved %lld memories and created a Git snapshot"
+          }
+        }
+      }
+    },
+    "已删除历史对话": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversation deleted"
+          }
+        }
+      }
+    },
+    "已删除记忆并记录 Git 快照": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memory deleted and Git snapshot recorded"
+          }
+        }
+      }
+    },
+    "已勾选 %lld / %lld 条片段（约 %lld 字）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld / %lld snippets selected (~%lld chars)"
+          }
+        }
+      }
+    },
+    "已勾选 %lld / %lld 条记忆": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld / %lld memories selected"
+          }
+        }
+      }
+    },
+    "已同步": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synced"
+          }
+        }
+      }
+    },
+    "已向量化": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vectorized"
+          }
+        }
+      }
+    },
+    "已在浏览器打开 ChatGPT 官方授权页，完成登录并同意额度权限后将自动回传": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opened the ChatGPT sign-in page in your browser. Sign in and grant quota access, and you'll be brought back automatically"
+          }
+        }
+      }
+    },
+    "已复制": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied"
+          }
+        }
+      }
+    },
+    "已复制%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied %@"
+          }
+        }
+      }
+    },
+    "已复制到剪贴板，关闭后无法再次查看完整邀请码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied to clipboard. You won't be able to see the full code again after closing"
+          }
+        }
+      }
+    },
+    "已复制迁移提示词，直接发给 ChatGPT / Claude / Gemini 即可": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Migration prompt copied. Send it to ChatGPT / Claude / Gemini"
+          }
+        }
+      }
+    },
+    "已复制邀请码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invite code copied"
+          }
+        }
+      }
+    },
+    "已存入收件箱并同步 iCloud": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved to Inbox and synced to iCloud"
+          }
+        }
+      }
+    },
+    "已安全保存（%@），留空不修改": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved securely (%@) — leave blank to keep"
+          }
+        }
+      }
+    },
+    "已完成授权处理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign-in complete"
+          }
+        }
+      }
+    },
+    "已就绪": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready"
+          }
+        }
+      }
+    },
+    "已建立 %lld/%lld 项核心档案 · 另有 %lld 篇历史记忆": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld/%lld core files set up · %lld other memories"
+          }
+        }
+      }
+    },
+    "已建立：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up: %@"
+          }
+        }
+      }
+    },
+    "已开启冷启动访谈（配置大模型后即可继续对话）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intro interview started (set up a model to continue)"
+          }
+        }
+      }
+    },
+    "已开启冷启动访谈，直接回复顾问的问题即可": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intro interview started. Just answer the advisor's questions"
+          }
+        }
+      }
+    },
+    "已授予订阅额度": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscription quota granted"
+          }
+        }
+      }
+    },
+    "已撤销": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revoked"
+          }
+        }
+      }
+    },
+    "已撤销邀请码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invite code revoked"
+          }
+        }
+      }
+    },
+    "已收录 %lld 篇记忆节点，暂未发现显式关联边": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld memory nodes, no explicit connections yet"
+          }
+        }
+      }
+    },
+    "已是最新版本": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're up to date"
+          }
+        }
+      }
+    },
+    "已是最新版本 · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to date · %@"
+          }
+        }
+      }
+    },
+    "已暂跳过引导，随时可在「设置 → 个人画像」或菜单栏重新打开": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setup skipped. You can reopen it anytime from Settings → Profile or the menu bar"
+          }
+        }
+      }
+    },
+    "已添加 %lld 个文件": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Added %lld file"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Added %lld files"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "已生成 ChatGPT 官方授权登录链接，可点击复制并在浏览器打开": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ChatGPT sign-in link created. Click to copy and open it in your browser"
+          }
+        }
+      }
+    },
+    "已登录 ChatGPT": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed in to ChatGPT"
+          }
+        }
+      }
+    },
+    "已被 @%@ 使用 · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used by @%@ · %@"
+          }
+        }
+      }
+    },
+    "已记录 Token 的 %@ 次": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ with tokens recorded"
+          }
+        }
+      }
+    },
+    "已过期": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expired"
+          }
+        }
+      }
+    },
+    "已连接": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected"
+          }
+        }
+      }
+    },
+    "已退出 ChatGPT 并重置客户端注册": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed out of ChatGPT and reset client registration"
+          }
+        }
+      }
+    },
+    "已退出 ChatGPT 授权登录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed out of ChatGPT"
+          }
+        }
+      }
+    },
+    "已配置 Key %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Key set %@"
+          }
+        }
+      }
+    },
+    "希望顾问平时怎么称呼你？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What should the advisor call you?"
+          }
+        }
+      }
+    },
+    "帮顾问在关键时刻提前提醒你的盲区": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helps the advisor flag your blind spots at key moments"
+          }
+        }
+      }
+    },
+    "平静": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calm"
+          }
+        }
+      }
+    },
+    "建档中…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setting up…"
+          }
+        }
+      }
+    },
+    "建立你的个人记忆档案": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build your personal memory profile"
+          }
+        }
+      }
+    },
+    "开启中…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starting…"
+          }
+        }
+      }
+    },
+    "开始填写": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start"
+          }
+        }
+      }
+    },
+    "开始导入": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Import"
+          }
+        }
+      }
+    },
+    "开始聊天后自动归档在此": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversations are saved here once you start chatting"
+          }
+        }
+      }
+    },
+    "开心": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Happy"
+          }
+        }
+      }
+    },
+    "当下课题与目标": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current focus & goals"
+          }
+        }
+      }
+    },
+    "当前 App 所在目录不可写：%@\n已为你打开发布页，请手动下载安装。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app's folder isn't writable: %@\nThe releases page has been opened so you can download and install manually."
+          }
+        }
+      }
+    },
+    "当前为默认模型": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current default model"
+          }
+        }
+      }
+    },
+    "当前密码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current password"
+          }
+        }
+      }
+    },
+    "当前对话": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current conversation"
+          }
+        }
+      }
+    },
+    "当前服务器尚未提供 API 用量统计，部署 v0.25 及以上的后端后即可查看。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This server doesn't provide API usage stats yet. Deploy backend v0.25 or later to see them."
+          }
+        }
+      }
+    },
+    "当前服务器尚未提供聊天日历，部署 v0.25 及以上的后端后即可查看。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This server doesn't provide the chat calendar yet. Deploy backend v0.25 or later to see it."
+          }
+        }
+      }
+    },
+    "当前模型": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current model"
+          }
+        }
+      }
+    },
+    "当前模型不支持思考强度调节": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This model doesn't support reasoning effort"
+          }
+        }
+      }
+    },
+    "当前模型（%@）不支持调节思考强度": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The current model (%@) doesn't support reasoning effort"
+          }
+        }
+      }
+    },
+    "当前版本": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current version"
+          }
+        }
+      }
+    },
+    "当前版本 v%@ 已是最新（最新发布 v%@）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "v%@ is the latest version (latest release: v%@)."
+          }
+        }
+      }
+    },
+    "当前版本 v%@。\n\n%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current version: v%@.\n\n%@"
+          }
+        }
+      }
+    },
+    "当前账号": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current account"
+          }
+        }
+      }
+    },
+    "当月": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That month"
+          }
+        }
+      }
+    },
+    "影响力": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Influence"
+          }
+        }
+      }
+    },
+    "念头": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thought"
+          }
+        }
+      }
+    },
+    "思考中…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thinking…"
+          }
+        }
+      }
+    },
+    "思考强度": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reasoning effort"
+          }
+        }
+      }
+    },
+    "思考过程": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reasoning"
+          }
+        }
+      }
+    },
+    "总览": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overview"
+          }
+        }
+      }
+    },
+    "恢复当前时间": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to now"
+          }
+        }
+      }
+    },
+    "恢复由模型自动决定思考强度": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let the model choose reasoning effort again"
+          }
+        }
+      }
+    },
+    "情绪与决策模式": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emotional & decision patterns"
+          }
+        }
+      }
+    },
+    "成长决策顾问": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decision Advisor"
+          }
+        }
+      }
+    },
+    "我是谁与当下阶段": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Who I am now"
+          }
+        }
+      }
+    },
+    "或者直接粘贴 JSON 内容（选填）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Or paste JSON directly (optional)"
+          }
+        }
+      }
+    },
+    "截止日期": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As-of date"
+          }
+        }
+      }
+    },
+    "手动粘贴": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste Manually"
+          }
+        }
+      }
+    },
+    "手动粘贴回调链接…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste Callback Link Manually…"
+          }
+        }
+      }
+    },
+    "手动粘贴回调链接（浏览器未自动跳回时使用）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste the callback link manually (if the browser didn't return automatically)"
+          }
+        }
+      }
+    },
+    "打开": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open"
+          }
+        }
+      }
+    },
+    "打开发布页": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Releases Page"
+          }
+        }
+      }
+    },
+    "打开后台": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Admin"
+          }
+        }
+      }
+    },
+    "打开本机备份目录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Local Backup Folder"
+          }
+        }
+      }
+    },
+    "打开目录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Folder"
+          }
+        }
+      }
+    },
+    "拖入 ChatGPT / Claude 导出的 .zip 或 .json 文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop a ChatGPT / Claude export .zip or .json file here"
+          }
+        }
+      }
+    },
+    "指定想回顾的时间段、人物或情绪主题…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick a time period, person, or emotional theme to look back on…"
+          }
+        }
+      }
+    },
+    "按 Token 用量比较": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compared by token usage"
+          }
+        }
+      }
+    },
+    "按历史日期回溯": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search as of a past date"
+          }
+        }
+      }
+    },
+    "按历史日期回溯：仅检索该日期之前的记忆": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search as of a past date: only memories before that date"
+          }
+        }
+      }
+    },
+    "按模型": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By model"
+          }
+        }
+      }
+    },
+    "授权登录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign In"
+          }
+        }
+      }
+    },
+    "掌控感": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sense of control"
+          }
+        }
+      }
+    },
+    "接下来聊点什么，%@？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What's next, %@?"
+          }
+        }
+      }
+    },
+    "接下来聊点什么？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What's next?"
+          }
+        }
+      }
+    },
+    "推荐": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recommended"
+          }
+        }
+      }
+    },
+    "推荐 · 约 3 分钟": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recommended · about 3 min"
+          }
+        }
+      }
+    },
+    "描述你正在权衡的决定与顾虑…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Describe the decision you're weighing and what worries you…"
+          }
+        }
+      }
+    },
+    "提炼中…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extracting…"
+          }
+        }
+      }
+    },
+    "提炼为记忆提案 (%lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extract as Memory Proposals (%lld)"
+          }
+        }
+      }
+    },
+    "提炼失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extraction failed: %@"
+          }
+        }
+      }
+    },
+    "提炼记忆": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extract Memories"
+          }
+        }
+      }
+    },
+    "搜索标题、人物、感受…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search titles, people, feelings…"
+          }
+        }
+      }
+    },
+    "撤销": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revoke"
+          }
+        }
+      }
+    },
+    "支持 ChatGPT / Claude / Gemini / DeepSeek 提示词复制、官方导出与通用记忆 JSON": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supports copy-paste prompts for ChatGPT / Claude / Gemini / DeepSeek, official exports, and generic memory JSON"
+          }
+        }
+      }
+    },
+    "支持一次拖入多个文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can drop several files at once"
+          }
+        }
+      }
+    },
+    "支持情绪结构卡片、中文语义召回、人生双时间轴与原生 Markdown 实时编辑": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emotion cards, semantic recall, a bi-temporal life timeline, and live Markdown editing"
+          }
+        }
+      }
+    },
+    "收件箱": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inbox"
+          }
+        }
+      }
+    },
+    "收件箱目前是空的，有想法随时丢进来。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your inbox is empty. Drop thoughts in anytime."
+          }
+        }
+      }
+    },
+    "收件箱记录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inbox notes"
+          }
+        }
+      }
+    },
+    "收起模型列表": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collapse model list"
+          }
+        }
+      }
+    },
+    "收起粘贴": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide Paste"
+          }
+        }
+      }
+    },
+    "收起聊天日历": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide chat calendar"
+          }
+        }
+      }
+    },
+    "收起记忆列表": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide memory list"
+          }
+        }
+      }
+    },
+    "敏感": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sensitive"
+          }
+        }
+      }
+    },
+    "敏感保护": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sensitive off"
+          }
+        }
+      }
+    },
+    "数据解析失败: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't parse data: %@"
+          }
+        }
+      }
+    },
+    "新中转站": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New relay"
+          }
+        }
+      }
+    },
+    "新增自定义中转站或模型预设": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a custom relay or model preset"
+          }
+        }
+      }
+    },
+    "新密码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New password"
+          }
+        }
+      }
+    },
+    "新对话": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New conversation"
+          }
+        }
+      }
+    },
+    "新建对话": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Chat"
+          }
+        }
+      }
+    },
+    "新建对话 (⌘N)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Chat (⌘N)"
+          }
+        }
+      }
+    },
+    "无思考": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No reasoning"
+          }
+        }
+      }
+    },
+    "无效的地址": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid URL"
+          }
+        }
+      }
+    },
+    "无效的服务器响应": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid server response"
+          }
+        }
+      }
+    },
+    "无权写入 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No permission to write to %@"
+          }
+        }
+      }
+    },
+    "无法分配本机回调端口": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't allocate a local callback port"
+          }
+        }
+      }
+    },
+    "无法自动安装": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't Install Automatically"
+          }
+        }
+      }
+    },
+    "无法读取 %@：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't read %@: %@"
+          }
+        }
+      }
+    },
+    "无法读取该记忆": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't load this memory"
+          }
+        }
+      }
+    },
+    "日常倾诉": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily Chat"
+          }
+        }
+      }
+    },
+    "时间轴": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timeline"
+          }
+        }
+      }
+    },
+    "时间轴暂无记录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing on the timeline yet"
+          }
+        }
+      }
+    },
+    "明确拒绝的事情、不可触碰的边界与长期消耗源": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Things you refuse, hard boundaries, and what drains you over time"
+          }
+        }
+      }
+    },
+    "明确拒绝的红线与底线": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Red lines and hard boundaries"
+          }
+        }
+      }
+    },
+    "昵称（可选）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Display name (optional)"
+          }
+        }
+      }
+    },
+    "显示侧边栏 (⌘\\)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Sidebar (⌘\\)"
+          }
+        }
+      }
+    },
+    "显著性 %lld/10": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importance %lld/10"
+          }
+        }
+      }
+    },
+    "暂不写入": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not Now"
+          }
+        }
+      }
+    },
+    "暂不可用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unavailable"
+          }
+        }
+      }
+    },
+    "暂无 API 服务商，点击右上角「+ 添加」进行配置": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No API providers yet. Click \"+ Add\" at the top right to set one up"
+          }
+        }
+      }
+    },
+    "暂无匹配记忆": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No matching memories"
+          }
+        }
+      }
+    },
+    "暂无历史对话": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No conversations yet"
+          }
+        }
+      }
+    },
+    "暂无可用的邀请码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No active invite codes"
+          }
+        }
+      }
+    },
+    "暂无图谱关联": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No graph connections yet"
+          }
+        }
+      }
+    },
+    "暂无已配置模型（请先填写 Key 或授权）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No models set up (add a key or sign in first)"
+          }
+        }
+      }
+    },
+    "暂无快照记录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No snapshots yet"
+          }
+        }
+      }
+    },
+    "暂无调用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No calls yet"
+          }
+        }
+      }
+    },
+    "更新失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update Failed"
+          }
+        }
+      }
+    },
+    "最新发布": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Latest release"
+          }
+        }
+      }
+    },
+    "最近对话": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recent conversations"
+          }
+        }
+      }
+    },
+    "最近生活和工作里最占精力的重心是什么？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What's taking most of your energy in life and work lately?"
+          }
+        }
+      }
+    },
+    "有图片无法读取，已跳过": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some images couldn't be read and were skipped"
+          }
+        }
+      }
+    },
+    "有新版本 v%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update available: v%@"
+          }
+        }
+      }
+    },
+    "有新版本可用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update available"
+          }
+        }
+      }
+    },
+    "有用量": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active days"
+          }
+        }
+      }
+    },
+    "服务状态": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server status"
+          }
+        }
+      }
+    },
+    "未从所选内容中提炼出需要新增或更新的个人记忆": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing in the selection needs to be added or updated in your memories"
+          }
+        }
+      }
+    },
+    "未勾选订阅额度": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscription quota not granted"
+          }
+        }
+      }
+    },
+    "未勾选订阅额度，请重新授权": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscription quota not granted. Please sign in again"
+          }
+        }
+      }
+    },
+    "未命名对话": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Untitled conversation"
+          }
+        }
+      }
+    },
+    "未命名服务商": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Untitled provider"
+          }
+        }
+      }
+    },
+    "未来 6～12 个月最想推进的目标或正在权衡的核心选择": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goals for the next 6–12 months or the key choices you're weighing"
+          }
+        }
+      }
+    },
+    "未来 6～12 个月最想推进的目标或正在纠结的课题": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goals you most want to move forward, or questions you're wrestling with, in the next 6–12 months"
+          }
+        }
+      }
+    },
+    "未知错误": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown error"
+          }
+        }
+      }
+    },
+    "未配置": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not set up"
+          }
+        }
+      }
+    },
+    "未配置模型": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No model set up"
+          }
+        }
+      }
+    },
+    "本地中文模型": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local model"
+          }
+        }
+      }
+    },
+    "本地离线中文 BGE 向量（免费隐私）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local offline Chinese BGE vectors (free, private)"
+          }
+        }
+      }
+    },
+    "本月": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This month"
+          }
+        }
+      }
+    },
+    "本机回调监听已取消": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local callback listener cancelled"
+          }
+        }
+      }
+    },
+    "本次将写入/融合的核心自我文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Core-self files to be written or merged"
+          }
+        }
+      }
+    },
+    "本轮对话暂无需要新沉淀的正式记忆": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing from this conversation needs to be saved as a memory"
+          }
+        }
+      }
+    },
+    "极限深度推理，适合重大人生决策": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maximum depth, for major life decisions"
+          }
+        }
+      }
+    },
+    "极高": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Max"
+          }
+        }
+      }
+    },
+    "查看历史版本变更日志与手动安装包": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See the changelog and download installers manually"
+          }
+        }
+      }
+    },
+    "查看变更 Diff": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View Diff"
+          }
+        }
+      }
+    },
+    "查看或微调 Markdown": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View or tweak the Markdown"
+          }
+        }
+      }
+    },
+    "核心价值观": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Core values"
+          }
+        }
+      }
+    },
+    "核心自我": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Core Self"
+          }
+        }
+      }
+    },
+    "核心自我档案完整度": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Core-self completeness"
+          }
+        }
+      }
+    },
+    "根目录": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Root"
+          }
+        }
+      }
+    },
+    "检查中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking"
+          }
+        }
+      }
+    },
+    "检查失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check failed: %@"
+          }
+        }
+      }
+    },
+    "检查更新": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for Updates"
+          }
+        }
+      }
+    },
+    "检查更新…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for Updates…"
+          }
+        }
+      }
+    },
+    "检查更新失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't Check for Updates"
+          }
+        }
+      }
+    },
+    "检索": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retrieval"
+          }
+        }
+      }
+    },
+    "模型": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model"
+          }
+        }
+      }
+    },
+    "模型与思考强度": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model & reasoning"
+          }
+        }
+      }
+    },
+    "次": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "chats"
+          }
+        }
+      }
+    },
+    "正在下载新版本安装包…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading the new version…"
+          }
+        }
+      }
+    },
+    "正在加载记忆…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading memories…"
+          }
+        }
+      }
+    },
+    "正在安装，App 将自动重启…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installing. The app will restart automatically…"
+          }
+        }
+      }
+    },
+    "正在生成授权链接…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creating sign-in link…"
+          }
+        }
+      }
+    },
+    "正在结合你的记忆思考…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thinking with your memories…"
+          }
+        }
+      }
+    },
+    "正在结合你的记忆深入思考…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thinking deeply with your memories…"
+          }
+        }
+      }
+    },
+    "正在读取核心自我档案状态…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading core-self status…"
+          }
+        }
+      }
+    },
+    "正在连接 GitHub 检查更新…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking GitHub for updates…"
+          }
+        }
+      }
+    },
+    "此刻状态": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right now"
+          }
+        }
+      }
+    },
+    "步骤 1：复制提取提示词发给旧 AI": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step 1: Copy the extraction prompt and send it to your old AI"
+          }
+        }
+      }
+    },
+    "步骤 2：把旧 AI 的回复粘贴到这里": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step 2: Paste your old AI's reply here"
+          }
+        }
+      }
+    },
+    "每 12 小时最多自动检查一次": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checks at most once every 12 hours"
+          }
+        }
+      }
+    },
+    "每条消息最多附带 %lld 张图片": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to %lld images per message"
+          }
+        }
+      }
+    },
+    "每次记忆变更自动生成外置 Git 快照，随时可追溯": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every memory change creates a Git snapshot you can trace back anytime"
+          }
+        }
+      }
+    },
+    "测试中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Testing"
+          }
+        }
+      }
+    },
+    "测试连通": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test Connection"
+          }
+        }
+      }
+    },
+    "深入推理，适合复杂权衡与 9 步决策": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deep reasoning, for complex trade-offs and the 9-step decision flow"
+          }
+        }
+      }
+    },
+    "深度关系": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deep relationships"
+          }
+        }
+      }
+    },
+    "添加": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add"
+          }
+        }
+      }
+    },
+    "添加图片（也可以直接粘贴或拖入）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add images (you can also paste or drag them in)"
+          }
+        }
+      }
+    },
+    "添加服务商": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Provider"
+          }
+        }
+      }
+    },
+    "清空": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear"
+          }
+        }
+      }
+    },
+    "温和追问，逐步建立核心档案": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gentle questions that build your core profile step by step"
+          }
+        }
+      }
+    },
+    "温和陪伴": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warm & gentle"
+          }
+        }
+      }
+    },
+    "点击展开并切换模型（共 %lld 个）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click to expand and switch models (%lld total)"
+          }
+        }
+      }
+    },
+    "点击左侧单选圆点切换默认模型，点击任意行配置详情与测试连通。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click the dot on the left to set the default model. Click a row to configure and test it."
+          }
+        }
+      }
+    },
+    "点击查看原图": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click to view full size"
+          }
+        }
+      }
+    },
+    "点击针对「%@」开启 1 对 1 访谈": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click to start a 1-on-1 interview about \"%@\""
+          }
+        }
+      }
+    },
+    "焦虑": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anxious"
+          }
+        }
+      }
+    },
+    "版本快照": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snapshots"
+          }
+        }
+      }
+    },
+    "现在可以关闭此页面并返回「成长决策顾问」。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can close this page and return to Decision Advisor."
+          }
+        }
+      }
+    },
+    "理性均衡": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balanced"
+          }
+        }
+      }
+    },
+    "生成中…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creating…"
+          }
+        }
+      }
+    },
+    "生成邀请码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create Invite Code"
+          }
+        }
+      }
+    },
+    "用 4 步轻量卡片填好称呼、核心价值观、底线、情绪惯性与希望顾问的说话风格，立刻让 9 步决策和日常对话贴合你本人。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four quick cards cover your name, core values, boundaries, emotional habits, and how the advisor should talk to you, so the 9-step decisions and daily chats fit you right away."
+          }
+        }
+      }
+    },
+    "用户名": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Username"
+          }
+        }
+      }
+    },
+    "由模型默认策略自动决定": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let the model decide"
+          }
+        }
+      }
+    },
+    "由模型默认策略自动决定，拖动滑块可随时手动指定": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The model decides by default. Drag the slider to set it yourself"
+          }
+        }
+      }
+    },
+    "由顾问先提 1～2 个温和问题，逐步建档": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The advisor asks 1–2 gentle questions at a time to build your profile"
+          }
+        }
+      }
+    },
+    "界面语言": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Language"
+          }
+        }
+      }
+    },
+    "疲惫": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tired"
+          }
+        }
+      }
+    },
+    "登录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign In"
+          }
+        }
+      }
+    },
+    "登录你的账号": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to your account"
+          }
+        }
+      }
+    },
+    "登录同一账号，在桌面端与手机端之间自动同步对话与记忆": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in with the same account to sync chats and memories between your Mac and phone"
+          }
+        }
+      }
+    },
+    "登录后即可同步对话与记忆": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to sync chats and memories"
+          }
+        }
+      }
+    },
+    "登录后，对话与记忆会在你的设备间自动同步": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Once signed in, chats and memories sync across your devices"
+          }
+        }
+      }
+    },
+    "登录已失效，请重新登录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your session has expired. Please sign in again"
+          }
+        }
+      }
+    },
+    "登录账号": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign In"
+          }
+        }
+      }
+    },
+    "直率泼冷水": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blunt critic"
+          }
+        }
+      }
+    },
+    "真实": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Authenticity"
+          }
+        }
+      }
+    },
+    "确认修改": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm"
+          }
+        }
+      }
+    },
+    "确认写入 (%lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save (%lld)"
+          }
+        }
+      }
+    },
+    "确认写入记忆提案": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm memory proposals"
+          }
+        }
+      }
+    },
+    "确认删除这篇记忆？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this memory?"
+          }
+        }
+      }
+    },
+    "确认建档并写入": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create and Save"
+          }
+        }
+      }
+    },
+    "离线": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline"
+          }
+        }
+      }
+    },
+    "称呼、职业或角色、当前所处的人生阶段与生活重心": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your name, job or role, current stage of life, and where your energy goes"
+          }
+        }
+      }
+    },
+    "移除图片": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove image"
+          }
+        }
+      }
+    },
+    "稍后": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Later"
+          }
+        }
+      }
+    },
+    "稍后再说": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maybe Later"
+          }
+        }
+      }
+    },
+    "立即备份": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back Up Now"
+          }
+        }
+      }
+    },
+    "立即重启": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restart Now"
+          }
+        }
+      }
+    },
+    "第一步：先做纯本地解析与个人相关性筛选（不消耗大模型额度）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step 1: parse locally and filter for personal relevance (no model quota used)"
+          }
+        }
+      }
+    },
+    "等待浏览器完成授权…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for the browser to finish sign-in…"
+          }
+        }
+      }
+    },
+    "管理你的 5 项核心自我档案、开启引导访谈或从其他 Agent 迁移记忆": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manage your 5 core-self files, start a guided interview, or migrate memories from other agents"
+          }
+        }
+      }
+    },
+    "管理离线中文向量与知识图谱召回引擎": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manage the offline vector and knowledge-graph retrieval engine"
+          }
+        }
+      }
+    },
+    "粘贴 AI 记忆": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste AI memories"
+          }
+        }
+      }
+    },
+    "粘贴 API Key": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste API key"
+          }
+        }
+      }
+    },
+    "粘贴 Embedding API Key": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste Embedding API key"
+          }
+        }
+      }
+    },
+    "粘贴 Mem0 / PAM / 自定义记忆 JSON 后可直接解析": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste Mem0 / PAM / custom memory JSON to parse it directly"
+          }
+        }
+      }
+    },
+    "粘贴回调地址 http://127.0.0.1:.../auth/callback?code=...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste the callback URL http://127.0.0.1:.../auth/callback?code=..."
+          }
+        }
+      }
+    },
+    "精简版": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Short"
+          }
+        }
+      }
+    },
+    "系统协议": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System Protocol"
+          }
+        }
+      }
+    },
+    "索引完成：%lld/%lld 篇已向量化，%lld 条图谱边": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indexing done: %lld/%lld vectorized, %lld graph edges"
+          }
+        }
+      }
+    },
+    "累计": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All time"
+          }
+        }
+      }
+    },
+    "红线与底线": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Red lines & boundaries"
+          }
+        }
+      }
+    },
+    "纯 Markdown 记忆库 · 所有 AI 提炼均需你确认 Diff 后才落盘": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plain Markdown vault · nothing the AI extracts is saved until you confirm the diff"
+          }
+        }
+      }
+    },
+    "经历与感受": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Experiences & Feelings"
+          }
+        }
+      }
+    },
+    "统计顾问对话里每条回复上报的 Token；记忆提炼、导入等后台调用暂不计入。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Counts the tokens reported by each advisor reply. Background calls like memory extraction and imports aren't included."
+          }
+        }
+      }
+    },
+    "缓存命中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cache hits"
+          }
+        }
+      }
+    },
+    "编辑原文": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit Source"
+          }
+        }
+      }
+    },
+    "网络连接失败，请检查网络后重试": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Network connection failed. Check your connection and try again"
+          }
+        }
+      }
+    },
+    "网页后台": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web Admin"
+          }
+        }
+      }
+    },
+    "网页后台…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web Admin…"
+          }
+        }
+      }
+    },
+    "网页管理后台": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web admin"
+          }
+        }
+      }
+    },
+    "聊天日历": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat calendar"
+          }
+        }
+      }
+    },
+    "聊聊你的背景、价值取向或最早的重要经历…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tell me about your background, values, or your earliest important experiences…"
+          }
+        }
+      }
+    },
+    "自主权": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autonomy"
+          }
+        }
+      }
+    },
+    "自动": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto"
+          }
+        }
+      }
+    },
+    "自动·%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto · %@"
+          }
+        }
+      }
+    },
+    "自动续期已开启": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-renew on"
+          }
+        }
+      }
+    },
+    "自动识别 Mem0（results/memory）、Portable AI Memory (PAM)、Letta / MemGPT（core_memory/blocks）、通用记忆数组 JSON，也兼容 .md / .txt 档案文件。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detects Mem0 (results/memory), Portable AI Memory (PAM), Letta / MemGPT (core_memory/blocks), and generic memory-array JSON. Also works with .md / .txt files."
+          }
+        }
+      }
+    },
+    "自动过滤低价值代码报错/翻译问答，优先精选高个人相关性对话与官方记忆": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filters out low-value code errors and translation Q&A, and keeps the most personal conversations and official memories"
+          }
+        }
+      }
+    },
+    "自动（由模型决定）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto (model decides)"
+          }
+        }
+      }
+    },
+    "自定义情绪…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom feeling…"
+          }
+        }
+      }
+    },
+    "自然语言语义检索（如：被否定后的焦虑）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semantic search in plain language (e.g. anxiety after being criticized)"
+          }
+        }
+      }
+    },
+    "自由": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freedom"
+          }
+        }
+      }
+    },
+    "自由倾诉当下情绪，温和陪伴": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Talk freely about how you feel, with gentle support"
+          }
+        }
+      }
+    },
+    "至少 6 位": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At least 6 characters"
+          }
+        }
+      }
+    },
+    "解析中…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parsing…"
+          }
+        }
+      }
+    },
+    "解析失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parsing failed: %@"
+          }
+        }
+      }
+    },
+    "解析并预览内容": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parse and Preview"
+          }
+        }
+      }
+    },
+    "触发": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trigger"
+          }
+        }
+      }
+    },
+    "订阅账号": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscription accounts"
+          }
+        }
+      }
+    },
+    "订阅额度已授权": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscription quota granted"
+          }
+        }
+      }
+    },
+    "认知演进": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evolving Views"
+          }
+        }
+      }
+    },
+    "认识我 · 初始化向导…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get to Know Me · Setup…"
+          }
+        }
+      }
+    },
+    "让 AI 整理入库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let AI Organize & Save"
+          }
+        }
+      }
+    },
+    "让顾问主动发起冷启动访谈…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let the Advisor Start an Intro Interview…"
+          }
+        }
+      }
+    },
+    "让顾问先开口": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let the Advisor Start"
+          }
+        }
+      }
+    },
+    "让顾问先真正认识你": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let the advisor really get to know you"
+          }
+        }
+      }
+    },
+    "让顾问理解你的现实语境，不做脱离实际的建议": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helps the advisor understand your real situation and avoid unrealistic advice"
+          }
+        }
+      }
+    },
+    "让顾问知道你当下最重要的主线": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tells the advisor what matters most to you right now"
+          }
+        }
+      }
+    },
+    "记下此刻的感受、发生的小事，或脑海里闪过的一个念头…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jot down how you feel, something small that happened, or a passing thought…"
+          }
+        }
+      }
+    },
+    "记录于 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded %@"
+          }
+        }
+      }
+    },
+    "记录经历并标注事件发生时间后，将在此按人生轨迹呈现": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Experiences with an event date will appear here along your life timeline"
+          }
+        }
+      }
+    },
+    "记忆中出现双链、共同人物或同章节时将自动编织关系图谱": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiki links, shared people, or shared chapters in your memories build the graph automatically"
+          }
+        }
+      }
+    },
+    "记忆库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memories"
+          }
+        }
+      }
+    },
+    "记忆库概览": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vault overview"
+          }
+        }
+      }
+    },
+    "记忆总数": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total memories"
+          }
+        }
+      }
+    },
+    "记忆篇数": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memories"
+          }
+        }
+      }
+    },
+    "设为默认模型": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set as default model"
+          }
+        }
+      }
+    },
+    "设置": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        }
+      }
+    },
+    "设置 (⌘,)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings (⌘,)"
+          }
+        }
+      }
+    },
+    "设置 → 数据控制 → 导出数据，上传收到的 .zip 或解压后的 conversations.json": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings → Data controls → Export data, then upload the .zip you receive or the unzipped conversations.json"
+          }
+        }
+      }
+    },
+    "设置 → 隐私 → 导出数据，上传 .zip 或里面的 memories.json / conversations.json": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings → Privacy → Export data, then upload the .zip or the memories.json / conversations.json inside"
+          }
+        }
+      }
+    },
+    "设置…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings…"
+          }
+        }
+      }
+    },
+    "语义": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semantic"
+          }
+        }
+      }
+    },
+    "语义索引": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semantic Index"
+          }
+        }
+      }
+    },
+    "语义记忆检索": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semantic memory search"
+          }
+        }
+      }
+    },
+    "语气更温和细腻、循序渐进，在尊重情绪节奏的前提下温和提醒风险。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A warmer, gentler, step-by-step tone that respects your emotional pace while still flagging risks."
+          }
+        }
+      }
+    },
+    "语言 / Language": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语言 / Language"
+          }
+        }
+      }
+    },
+    "说说今天的经历、情绪或正在思考的事…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tell me about your day, how you feel, or what's on your mind…"
+          }
+        }
+      }
+    },
+    "请先完成授权登录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in first"
+          }
+        }
+      }
+    },
+    "请先粘贴浏览器地址栏里的完整回调链接": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste the full callback link from the browser's address bar first"
+          }
+        }
+      }
+    },
+    "请帮我读取 99-收件箱/inbox.md 和近期经历，整理出值得归档的经历、情绪洞察与待更新事项。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please read 99-收件箱/inbox.md and my recent experiences, and pull out experiences worth archiving, emotional insights, and things to update."
+          }
+        }
+      }
+    },
+    "请把我过去与你对话里、以及你「记忆/自定义指令」中记住的关于我的一切重要信息，整理成一份简洁客观的 Markdown 个人档案，按以下 6 项输出（无记录写暂无，严禁编造）：1. 我是谁与当下阶段 2. 核心价值观与红线底线 3. 性格、情绪与决策模式 4. 重要人物与关系 5. 关键经历与过往决策 6. 当下课题与目标。请勿包含密码或绝密凭据。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please gather everything important you know about me from our past conversations and from your memory / custom instructions, and write it up as a concise, objective Markdown profile with these 6 sections (write \"none\" if you have nothing — do not make anything up): 1. Who I am and my current stage of life 2. Core values, red lines, and boundaries 3. Personality, emotional and decision patterns 4. Important people and relationships 5. Key experiences and past decisions 6. Current focus and goals. Do not include passwords or secret credentials."
+          }
+        }
+      }
+    },
+    "请求失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request failed"
+          }
+        }
+      }
+    },
+    "请求失败（%lld）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request failed (%lld)"
+          }
+        }
+      }
+    },
+    "请至少勾选 1 条记忆": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select at least 1 memory"
+          }
+        }
+      }
+    },
+    "请选择": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose"
+          }
+        }
+      }
+    },
+    "读取记忆失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't load memory: %@"
+          }
+        }
+      }
+    },
+    "调用次数": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calls"
+          }
+        }
+      }
+    },
+    "财务安全": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Financial security"
+          }
+        }
+      }
+    },
+    "账号": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Username"
+          }
+        }
+      }
+    },
+    "账号与同步": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account & Sync"
+          }
+        }
+      }
+    },
+    "账号与同步…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account & Sync…"
+          }
+        }
+      }
+    },
+    "账号或密码不正确": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incorrect username or password"
+          }
+        }
+      }
+    },
+    "跟随系统": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System"
+          }
+        }
+      }
+    },
+    "跳转到记忆库查看与编辑，可一键返回当前对话": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in Memories to view and edit, with one click back to this conversation"
+          }
+        }
+      }
+    },
+    "跳过此版本": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip This Version"
+          }
+        }
+      }
+    },
+    "跳过这一步": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip"
+          }
+        }
+      }
+    },
+    "身体": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Body"
+          }
+        }
+      }
+    },
+    "轻度思考，适合日常倾诉与快速问答": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light reasoning, for daily chats and quick questions"
+          }
+        }
+      }
+    },
+    "输入": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Input"
+          }
+        }
+      }
+    },
+    "输入一个场景、情绪或问题，回车通过中文向量与图谱召回相关记忆": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type a situation, feeling, or question and press Return to recall related memories via vectors and the graph"
+          }
+        }
+      }
+    },
+    "输入当前密码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter current password"
+          }
+        }
+      }
+    },
+    "输入模型名": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter model name"
+          }
+        }
+      }
+    },
+    "输出": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Output"
+          }
+        }
+      }
+    },
+    "近 %lld 周": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last %lld weeks"
+          }
+        }
+      }
+    },
+    "返回": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        }
+      }
+    },
+    "返回原界面": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        }
+      }
+    },
+    "返回原界面 (⌘[)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back (⌘[)"
+          }
+        }
+      }
+    },
+    "返回对话": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to Chat"
+          }
+        }
+      }
+    },
+    "返回应用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Return to App"
+          }
+        }
+      }
+    },
+    "返回收件箱": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to Inbox"
+          }
+        }
+      }
+    },
+    "返回选择": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        }
+      }
+    },
+    "还原": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revert"
+          }
+        }
+      }
+    },
+    "这个时间范围内还没有顾问回复": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No advisor replies in this time range"
+          }
+        }
+      }
+    },
+    "连接器地址": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connector URL"
+          }
+        }
+      }
+    },
+    "迷茫": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lost"
+          }
+        }
+      }
+    },
+    "退出并重置客户端 ID": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign Out and Reset Client ID"
+          }
+        }
+      }
+    },
+    "退出登录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign Out"
+          }
+        }
+      }
+    },
+    "适用于 ChatGPT、Claude、Gemini、DeepSeek、豆包等任意对话 AI": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Works with ChatGPT, Claude, Gemini, DeepSeek, Doubao, and any other chat AI"
+          }
+        }
+      }
+    },
+    "选填，一两句话即可": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional — a sentence or two is enough"
+          }
+        }
+      }
+    },
+    "选择一篇记忆开始阅读": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick a memory to start reading"
+          }
+        }
+      }
+    },
+    "选择任意一种最轻松的方式初始化个人记忆库，后续也可随时补充或迭代": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick whichever way is easiest to set up your memory vault. You can add to it or refine it anytime"
+          }
+        }
+      }
+    },
+    "选择已配置的模型": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a configured model"
+          }
+        }
+      }
+    },
+    "选择或拖入记忆文件（.json / .zip / .md / .txt）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose or drop memory files (.json / .zip / .md / .txt)"
+          }
+        }
+      }
+    },
+    "选择本地文件…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Files…"
+          }
+        }
+      }
+    },
+    "选择模型": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose model"
+          }
+        }
+      }
+    },
+    "选择默认对话模型，或配置订阅账号与 API 服务商": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the default chat model, or set up subscription accounts and API providers"
+          }
+        }
+      }
+    },
+    "通用记忆 JSON": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generic memory JSON"
+          }
+        }
+      }
+    },
+    "通过官方 Sign in with ChatGPT 授权，无需填写 API Key": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uses the official Sign in with ChatGPT — no API key needed"
+          }
+        }
+      }
+    },
+    "速记收件箱": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inbox"
+          }
+        }
+      }
+    },
+    "遵循当前模型预设（%@），拖动滑块可手动接管": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Following the model preset (%@). Drag the slider to take over"
+          }
+        }
+      }
+    },
+    "邀请码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invite codes"
+          }
+        }
+      }
+    },
+    "邀请码有效期": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invite code expiry"
+          }
+        }
+      }
+    },
+    "部署 v0.30 及以上的后端后即可查看每日 Token 热力图。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deploy backend v0.30 or later to see the daily token heatmap."
+          }
+        }
+      }
+    },
+    "配置服务商": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configure Provider"
+          }
+        }
+      }
+    },
+    "配置模型与授权…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set Up Models & Sign-in…"
+          }
+        }
+      }
+    },
+    "释然": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relieved"
+          }
+        }
+      }
+    },
+    "重启 App 后生效": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Takes effect after restarting the app"
+          }
+        }
+      }
+    },
+    "重建中…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rebuilding…"
+          }
+        }
+      }
+    },
+    "重建失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rebuild failed: %@"
+          }
+        }
+      }
+    },
+    "重建索引": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rebuild Index"
+          }
+        }
+      }
+    },
+    "重新授权": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign In Again"
+          }
+        }
+      }
+    },
+    "重要关系": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relationships"
+          }
+        }
+      }
+    },
+    "重试": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry"
+          }
+        }
+      }
+    },
+    "重选素材": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Again"
+          }
+        }
+      }
+    },
+    "长期成长": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Long-term growth"
+          }
+        }
+      }
+    },
+    "随时记录情绪波动、灵光一闪或日常小事，之后可在周期反思里一键整理入库。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capture mood swings, sudden ideas, or little everyday things anytime, then organize them in one go during a reflection."
+          }
+        }
+      }
+    },
+    "隐藏侧边栏 (⌘\\)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide Sidebar (⌘\\)"
+          }
+        }
+      }
+    },
+    "零冷启动迁移": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No cold start"
+          }
+        }
+      }
+    },
+    "零压力聊天建库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build it by chatting"
+          }
+        }
+      }
+    },
+    "顾问对话": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat"
+          }
+        }
+      }
+    },
+    "顾问每次回复消耗的 Token 与各模型调用情况，数据来自当前连接的服务器": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tokens used by each advisor reply and calls per model, from the connected server"
+          }
+        }
+      }
+    },
+    "预览 Diff 后确认": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm after reviewing the diff"
+          }
+        }
+      }
+    },
+    "预览记忆原文": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview memory"
+          }
+        }
+      }
+    },
+    "高": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "High"
+          }
+        }
+      }
+    },
+    "高压/犹豫时的典型反应、容易陷入的思维惯性与充能方式": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How you react under pressure or when unsure, your thinking traps, and how you recharge"
+          }
+        }
+      }
+    },
+    "高级与故障排查": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Advanced & troubleshooting"
+          }
+        }
+      }
+    },
+    "默认思考强度": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default reasoning effort"
+          }
+        }
+      }
+    },
+    "默认拦截 privacy: sensitive 记忆，开启后仅本轮放行": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "privacy: sensitive memories are blocked by default. Turning this on allows them for this turn only"
+          }
+        }
+      }
+    },
+    "默认跟随系统语言，可单独为本 App 指定中文或英文": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follows your system language by default. You can pick Chinese or English for this app only"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

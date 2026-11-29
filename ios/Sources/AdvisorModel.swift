@@ -18,6 +18,15 @@ enum MemoryKind: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// 界面显示名（rawValue 是稳定标识，不随语言变化）。
+    var title: String {
+        switch self {
+        case .experience: return String(localized: "经历与感受")
+        case .relation: return String(localized: "重要关系")
+        case .decision: return String(localized: "决策实验室")
+        }
+    }
+
     var type: String {
         switch self {
         case .experience: "经历"
@@ -46,19 +55,19 @@ enum ChatMode: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .chat: "日常倾诉"
-        case .decision: "9步决策"
-        case .interview: "深度访谈"
-        case .reflect: "周期反思"
+        case .chat: String(localized: "日常倾诉")
+        case .decision: String(localized: "9步决策")
+        case .interview: String(localized: "深度访谈")
+        case .reflect: String(localized: "周期反思")
         }
     }
 
     var shortLabel: String {
         switch self {
-        case .chat: "日常"
-        case .decision: "决策"
-        case .interview: "访谈"
-        case .reflect: "复盘"
+        case .chat: String(localized: "日常")
+        case .decision: String(localized: "决策")
+        case .interview: String(localized: "访谈")
+        case .reflect: String(localized: "复盘")
         }
     }
 
@@ -73,19 +82,19 @@ enum ChatMode: String, CaseIterable, Identifiable {
 
     var heroTitle: String {
         switch self {
-        case .chat: "今天想聊点什么？"
-        case .decision: "冷静拆解这个重要选择"
-        case .interview: "建立你的个人记忆档案"
-        case .reflect: "回望近期轨迹与情绪模式"
+        case .chat: String(localized: "今天想聊点什么？")
+        case .decision: String(localized: "冷静拆解这个重要选择")
+        case .interview: String(localized: "建立你的个人记忆档案")
+        case .reflect: String(localized: "回望近期轨迹与情绪模式")
         }
     }
 
     var placeholder: String {
         switch self {
-        case .chat: "说说今天的经历、情绪或正在思考的事…"
-        case .decision: "描述你正在权衡的决定与顾虑…"
-        case .interview: "聊聊你的背景、价值取向或早期经历…"
-        case .reflect: "指定想回顾的时间段、人物或情绪主题…"
+        case .chat: String(localized: "说说今天的经历、情绪或正在思考的事…")
+        case .decision: String(localized: "描述你正在权衡的决定与顾虑…")
+        case .interview: String(localized: "聊聊你的背景、价值取向或早期经历…")
+        case .reflect: String(localized: "指定想回顾的时间段、人物或情绪主题…")
         }
     }
 }
@@ -163,9 +172,9 @@ final class AdvisorModel: ObservableObject {
         let (snapshot, issue) = AdvisorStore.load()
         switch issue {
         case .quarantined(let fileName):
-            notice = "本机缓存无法解析，已另存为 \(fileName)，没有覆盖。未上传的内容可能需要重新录入。"
+            notice = String(localized: "本机缓存无法解析，已另存为 \(fileName)，没有覆盖。未上传的内容可能需要重新录入。")
         case .unreadable:
-            notice = "本机缓存暂时读不出来，本次不会写入手机，请重启 App。"
+            notice = String(localized: "本机缓存暂时读不出来，本次不会写入手机，请重启 App。")
         case nil:
             break
         }
@@ -261,7 +270,7 @@ final class AdvisorModel: ObservableObject {
             ))
             return true
         } catch {
-            self.error = "无法保存到手机：\(error.localizedDescription)"
+            self.error = String(localized: "无法保存到手机：\(error.localizedDescription)")
             return false
         }
     }
@@ -300,14 +309,14 @@ final class AdvisorModel: ObservableObject {
             var publicClient = try api()
             publicClient.password = ""
             guard !username.isEmpty else {
-                throw AdvisorAPI.APIError(errorDescription: "请输入用户名。")
+                throw AdvisorAPI.APIError(errorDescription: String(localized: "请输入用户名。"))
             }
             let session = try await authenticate(publicClient)
             var client = publicClient
             client.password = session.token
             let result: AdvisorAPI.Verification = try await client.request("api/auth/verify", method: "POST")
             guard result.deploymentMode == "remote_vps" else {
-                throw AdvisorAPI.APIError(errorDescription: "该地址没有启用 VPS 模式。")
+                throw AdvisorAPI.APIError(errorDescription: String(localized: "该地址没有启用 VPS 模式。"))
             }
             // 换了服务器或换了账号：本机缓存属于上一个身份，先清掉再进入。
             // 旧版用访问密码连接时没有记账号，同一服务器首次登录保留未上传的内容。
@@ -375,7 +384,7 @@ final class AdvisorModel: ObservableObject {
         AdvisorPassword.remove(server: server)
         password = ""
         connected = false
-        error = "登录已失效，请重新登录。未上传的内容仍保留在手机上。"
+        error = String(localized: "登录已失效，请重新登录。未上传的内容仍保留在手机上。")
     }
 
     // MARK: - 同步
@@ -582,7 +591,7 @@ final class AdvisorModel: ObservableObject {
             finish(item)
         } else {
             // 尚未到达服务器前即手动取消，标记失败以便用户决定重试或删除。
-            fail(item, reason: "已手动停止")
+            fail(item, reason: String(localized: "已手动停止"))
         }
     }
 
@@ -765,7 +774,7 @@ final class AdvisorModel: ObservableObject {
         await sync()
         guard id == connectionID else { return }
         if online && error == nil {
-            notice = "已存入收件箱速记。"
+            notice = String(localized: "已存入收件箱速记。")
         }
     }
 
@@ -858,7 +867,7 @@ final class AdvisorModel: ObservableObject {
     func extract() async {
         guard let active, !active.messages.isEmpty, !extracting else { return }
         guard !active.isLocal else {
-            notice = "这段对话还没上传到 VPS，上传后再提炼记忆。"
+            notice = String(localized: "这段对话还没上传到 VPS，上传后再提炼记忆。")
             return
         }
         extracting = true
@@ -875,7 +884,7 @@ final class AdvisorModel: ObservableObject {
                 ]
             )
             proposals = result.proposals
-            if proposals.isEmpty { notice = "这段对话暂时没有记忆提案。" }
+            if proposals.isEmpty { notice = String(localized: "这段对话暂时没有记忆提案。") }
         }
     }
 
@@ -896,7 +905,7 @@ final class AdvisorModel: ObservableObject {
             if result.ok {
                 proposals = []
                 committed = true
-                notice = "已保存 \(result.written?.count ?? chosen.count) 条记忆。"
+                notice = String(localized: "已保存 \(result.written?.count ?? chosen.count) 条记忆。")
             }
         }
         if committed {
@@ -942,7 +951,7 @@ final class AdvisorModel: ObservableObject {
             outbox.removeLast()
             return false
         }
-        if !online { notice = "已存到手机，联网后会自动上传到 VPS。" }
+        if !online { notice = String(localized: "已存到手机，联网后会自动上传到 VPS。") }
         return true
     }
 
@@ -1000,7 +1009,7 @@ final class AdvisorModel: ObservableObject {
             handleUnauthorized()
         } catch {
             self.error = Self.isTransient(error) && !online
-                ? "当前离线，这个操作需要联网。"
+                ? String(localized: "当前离线，这个操作需要联网。")
                 : error.localizedDescription
         }
     }
@@ -1038,7 +1047,7 @@ final class AdvisorModel: ObservableObject {
         }
         guard !silent else { return }
         let message = Self.isTransient(err) && !online
-            ? "当前离线，这个操作需要联网。"
+            ? String(localized: "当前离线，这个操作需要联网。")
             : err.localizedDescription
         self.error = prefix.map { "\($0)：\(message)" } ?? message
     }
@@ -1136,7 +1145,7 @@ final class AdvisorModel: ObservableObject {
             self.invites = list
         } catch {
             guard id == connectionID else { return }
-            handleSettingsError(error, prefix: "读取邀请码失败")
+            handleSettingsError(error, prefix: String(localized: "读取邀请码失败"))
         }
     }
 
@@ -1150,11 +1159,11 @@ final class AdvisorModel: ObservableObject {
             guard id == connectionID else { return }
             freshInviteCode = res.code
             UIPasteboard.general.string = res.code
-            notice = "邀请码已生成并复制到剪贴板。"
+            notice = String(localized: "邀请码已生成并复制到剪贴板。")
             await refreshInvites()
         } catch {
             guard id == connectionID else { return }
-            handleSettingsError(error, prefix: "生成邀请码失败")
+            handleSettingsError(error, prefix: String(localized: "生成邀请码失败"))
         }
     }
 
@@ -1164,35 +1173,35 @@ final class AdvisorModel: ObservableObject {
         do {
             try await api().revokeInvite(id: inviteID)
             guard id == connectionID else { return }
-            notice = "已撤销邀请码。"
+            notice = String(localized: "已撤销邀请码。")
             await refreshInvites()
         } catch {
             guard id == connectionID else { return }
-            handleSettingsError(error, prefix: "撤销邀请码失败")
+            handleSettingsError(error, prefix: String(localized: "撤销邀请码失败"))
         }
     }
 
     func changeAccountPassword(old: String, new: String) async -> Bool {
         guard connected, online else {
-            error = "当前离线，这个操作需要联网。"
+            error = String(localized: "当前离线，这个操作需要联网。")
             return false
         }
         let id = connectionID
         do {
             try await api().changeAccountPassword(old: old, new: new)
             guard id == connectionID else { return false }
-            notice = "密码已更新，其他设备已退出登录。"
+            notice = String(localized: "密码已更新，其他设备已退出登录。")
             return true
         } catch {
             guard id == connectionID else { return false }
-            handleSettingsError(error, prefix: "修改密码失败")
+            handleSettingsError(error, prefix: String(localized: "修改密码失败"))
             return false
         }
     }
 
     func signInAccount(username: String, password: String) async -> Bool {
         guard connected, online else {
-            error = "当前离线，这个操作需要联网。"
+            error = String(localized: "当前离线，这个操作需要联网。")
             return false
         }
         let id = connectionID
@@ -1210,18 +1219,18 @@ final class AdvisorModel: ObservableObject {
             savedAccount = res.account.username
             await refreshAccountMe()
             await refreshInvites()
-            notice = "已登录账号 \(res.account.displayName)。"
+            notice = String(localized: "已登录账号 \(res.account.displayName)。")
             return true
         } catch {
             guard id == connectionID else { return false }
-            handleSettingsError(error, prefix: "账号登录失败")
+            handleSettingsError(error, prefix: String(localized: "账号登录失败"))
             return false
         }
     }
 
     func registerAccount(username: String, password: String, inviteCode: String, displayName: String) async -> Bool {
         guard connected, online else {
-            error = "当前离线，这个操作需要联网。"
+            error = String(localized: "当前离线，这个操作需要联网。")
             return false
         }
         let id = connectionID
@@ -1241,11 +1250,11 @@ final class AdvisorModel: ObservableObject {
             savedAccount = res.account.username
             await refreshAccountMe()
             await refreshInvites()
-            notice = "账号已创建，欢迎 \(res.account.displayName)。"
+            notice = String(localized: "账号已创建，欢迎 \(res.account.displayName)。")
             return true
         } catch {
             guard id == connectionID else { return false }
-            handleSettingsError(error, prefix: "创建账号失败")
+            handleSettingsError(error, prefix: String(localized: "创建账号失败"))
             return false
         }
     }
@@ -1265,7 +1274,7 @@ final class AdvisorModel: ObservableObject {
             return fileURL
         } catch {
             guard id == connectionID else { return nil }
-            handleSettingsError(error, prefix: "导出记忆库归档失败")
+            handleSettingsError(error, prefix: String(localized: "导出记忆库归档失败"))
             return nil
         }
     }
@@ -1287,7 +1296,7 @@ final class AdvisorModel: ObservableObject {
         silentSuccess: Bool = false
     ) async -> Bool {
         guard connected, online else {
-            error = "当前离线，这个操作需要联网。"
+            error = String(localized: "当前离线，这个操作需要联网。")
             return false
         }
         let id = connectionID
@@ -1324,19 +1333,19 @@ final class AdvisorModel: ObservableObject {
             guard id == connectionID else { return false }
             self.config = updated
             if !silentSuccess {
-                notice = "设置已保存。"
+                notice = String(localized: "设置已保存。")
             }
             return true
         } catch {
             guard id == connectionID else { return false }
-            handleSettingsError(error, prefix: "保存设置失败")
+            handleSettingsError(error, prefix: String(localized: "保存设置失败"))
             return false
         }
     }
 
     func testProvider(_ providerId: String) async {
         guard connected, online else {
-            error = "当前离线，这个操作需要联网。"
+            error = String(localized: "当前离线，这个操作需要联网。")
             return
         }
         let id = connectionID
@@ -1345,10 +1354,10 @@ final class AdvisorModel: ObservableObject {
         do {
             let res = try await api().testProvider(providerId: providerId)
             guard id == connectionID else { return }
-            notice = "\(res.provider) 连通成功：\(res.reply)"
+            notice = String(localized: "\(res.provider) 连通成功：\(res.reply)")
         } catch {
             guard id == connectionID else { return }
-            handleSettingsError(error, prefix: "连通失败")
+            handleSettingsError(error, prefix: String(localized: "连通失败"))
         }
     }
 
@@ -1360,11 +1369,11 @@ final class AdvisorModel: ObservableObject {
         do {
             let res = try await api().rebuildIndex()
             guard id == connectionID else { return }
-            notice = "索引完成：\(res.embeddedDocs)/\(res.totalDocs) 篇已向量化，\(res.graphEdges) 条图谱边。"
+            notice = String(localized: "索引完成：\(res.embeddedDocs)/\(res.totalDocs) 篇已向量化，\(res.graphEdges) 条图谱边。")
             await refreshHealthAndConfig(silent: true)
         } catch {
             guard id == connectionID else { return }
-            handleSettingsError(error, prefix: "重建索引失败")
+            handleSettingsError(error, prefix: String(localized: "重建索引失败"))
         }
     }
 
@@ -1382,7 +1391,7 @@ final class AdvisorModel: ObservableObject {
             return URL(string: res.authUrl)
         } catch {
             guard id == connectionID else { return nil }
-            handleSettingsError(error, prefix: "生成授权链接失败")
+            handleSettingsError(error, prefix: String(localized: "生成授权链接失败"))
             return nil
         }
     }
@@ -1390,7 +1399,7 @@ final class AdvisorModel: ObservableObject {
     func completeChatGPTManualCallback(_ callbackURL: String) async -> Bool {
         let trimmed = callbackURL.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
-            error = "请先粘贴浏览器地址栏里的完整回调链接。"
+            error = String(localized: "请先粘贴浏览器地址栏里的完整回调链接。")
             return false
         }
         guard connected, online, !isCompletingChatGPTCallback else { return false }
@@ -1401,15 +1410,15 @@ final class AdvisorModel: ObservableObject {
             let res = try await api().completeChatGPTOAuthCallback(callbackUrl: trimmed)
             guard id == connectionID else { return false }
             self.config = res.config
-            let email = res.oauth.accountEmail.isEmpty ? "ChatGPT 账号" : res.oauth.accountEmail
+            let email = res.oauth.accountEmail.isEmpty ? String(localized: "ChatGPT 账号") : res.oauth.accountEmail
             let count = res.oauth.availableModels.count
             notice = count > 0
-                ? "\(email) 授权成功，已同步 \(count) 个可用模型。"
-                : "\(email) 授权成功，可直接调用 GPT 模型。"
+                ? String(localized: "\(email) 授权成功，已同步 \(count) 个可用模型。")
+                : String(localized: "\(email) 授权成功，可直接调用 GPT 模型。")
             return true
         } catch {
             guard id == connectionID else { return false }
-            handleSettingsError(error, prefix: "回调授权失败")
+            handleSettingsError(error, prefix: String(localized: "回调授权失败"))
             return false
         }
     }
@@ -1423,16 +1432,16 @@ final class AdvisorModel: ObservableObject {
             let res = try await api().refreshChatGPTModels()
             guard id == connectionID else { return }
             self.config = res.config
-            notice = "已刷新 ChatGPT 可用模型，共 \(res.models.count) 个。"
+            notice = String(localized: "已刷新 ChatGPT 可用模型，共 \(res.models.count) 个。")
         } catch {
             guard id == connectionID else { return }
-            handleSettingsError(error, prefix: "刷新模型失败")
+            handleSettingsError(error, prefix: String(localized: "刷新模型失败"))
         }
     }
 
     func logoutChatGPT(resetClient: Bool = false) async -> Bool {
         guard connected, online else {
-            error = "当前离线，这个操作需要联网。"
+            error = String(localized: "当前离线，这个操作需要联网。")
             return false
         }
         let id = connectionID
@@ -1441,11 +1450,11 @@ final class AdvisorModel: ObservableObject {
             guard id == connectionID else { return false }
             self.config = res.config
             self.chatgptAuthURL = ""
-            notice = resetClient ? "已退出 ChatGPT 并重置客户端注册。" : "已退出 ChatGPT 授权登录。"
+            notice = resetClient ? String(localized: "已退出 ChatGPT 并重置客户端注册。") : String(localized: "已退出 ChatGPT 授权登录。")
             return true
         } catch {
             guard id == connectionID else { return false }
-            handleSettingsError(error, prefix: "退出失败")
+            handleSettingsError(error, prefix: String(localized: "退出失败"))
             return false
         }
     }
@@ -1469,7 +1478,7 @@ final class AdvisorModel: ObservableObject {
             guard id == connectionID else { return false }
             self.onboardingStatus = res.status
             if commit {
-                notice = "已建立 \(res.written.count) 份核心自我档案并生成 Git 快照。"
+                notice = String(localized: "已建立 \(res.written.count) 份核心自我档案并生成 Git 快照。")
                 await refreshHealthAndConfig(silent: true)
             } else if let onProposals {
                 onProposals(res.proposals)
@@ -1479,7 +1488,7 @@ final class AdvisorModel: ObservableObject {
             return true
         } catch {
             guard id == connectionID else { return false }
-            handleSettingsError(error, prefix: "建档失败")
+            handleSettingsError(error, prefix: String(localized: "建档失败"))
             return false
         }
     }
@@ -1525,12 +1534,12 @@ final class AdvisorModel: ObservableObject {
             try? await loadMessages(res.sessionId, client: client)
             selectedTab = .chat
             notice = res.usedFallback
-                ? "已开启冷启动访谈（配置大模型后即可继续对话）。"
-                : "已开启冷启动访谈，直接回复顾问的问题即可。"
+                ? String(localized: "已开启冷启动访谈（配置大模型后即可继续对话）。")
+                : String(localized: "已开启冷启动访谈，直接回复顾问的问题即可。")
             return true
         } catch {
             guard id == connectionID else { return false }
-            handleSettingsError(error, prefix: "开启访谈失败")
+            handleSettingsError(error, prefix: String(localized: "开启访谈失败"))
             return false
         }
     }
@@ -1569,7 +1578,7 @@ final class AdvisorModel: ObservableObject {
             )
             guard id == connectionID else { return false }
             if res.proposals.isEmpty {
-                notice = "未从所选内容中提炼出需要新增或更新的个人记忆。"
+                notice = String(localized: "未从所选内容中提炼出需要新增或更新的个人记忆。")
                 return false
             }
             if let onProposals {
@@ -1580,7 +1589,7 @@ final class AdvisorModel: ObservableObject {
             return true
         } catch {
             guard id == connectionID else { return false }
-            handleSettingsError(error, prefix: "记忆提炼失败")
+            handleSettingsError(error, prefix: String(localized: "记忆提炼失败"))
             return false
         }
     }

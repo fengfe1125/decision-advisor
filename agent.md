@@ -1,7 +1,7 @@
 # Agent 开发者与维护指南 (`agent.md`)
 
 > **项目名称**：成长决策顾问（Decision Advisor）  
-> **当前版本**：`v0.30`\
+> **当前版本**：`v0.32`\
 > **核心定位**：Local-First 个人成长决策顾问与双时间轴长期记忆引擎（原生 macOS SwiftUI 客户端 + 内置/远程 VPS 双模 FastAPI 后端 + 4 路中文混合检索 + 官方 ChatGPT OAuth 订阅直连 & Remote MCP）
 
 本文档面向参与本项目的 AI Coding Agent 与开发者，详细梳理**后端架构设计、核心模块职责、数据库与 API 规范**以及**目前程序的整体现状与运维工作流**。
@@ -239,6 +239,12 @@ macOS 客户端已精简为**纯远程客户端**（不再在 `.app` 内打包�
    - 请求公开仓库 `GET https://api.github.com/repos/fengfe1125/decision-advisor/releases/latest`，按点分数字比较 `tag_name`（去掉 `v`）与本机 `CFBundleShortVersionString`。
    - 入口：菜单「成长决策顾问 → 检查更新…」、设置页「关于与更新」；默认启动时自动检查（每 12 小时最多一次，可关闭，支持“跳过此版本”）。
    - 「下载并安装」会下载 `DecisionAdvisor-v<X.YY>-macOS.zip`，校验 SHA-256、Bundle ID 与版本号后，由独立 shell 进程在 App 退出后替换当前 `.app`（失败自动回滚）并重新打开。
+4. **界面多语言（简体中文 / English，macOS 与 iOS 共用同一套做法）**：
+   - 中文是源语言：界面文案直接写中文，字符串键就是中文原文；英文译文放在 String Catalog——macOS 为 `macos/Resources/Localizable.xcstrings`（`build_app.sh` 用 `xcstringstool compile` 编进 `zh-Hans.lproj` / `en.lproj`），iOS 为 `ios/Sources/Localizable.xcstrings`（Xcode 构建时自动编译与同步）。App 名称的译名在同目录的 `InfoPlist.xcstrings`。
+   - `Text("…")`、`Button("…")`、`.help("…")` 等 SwiftUI 字面量会自动本地化；**传给 `String` 参数或存进变量的文案必须写成 `String(localized: "…")`**（横幅、错误信息、自定义组件的 `title:` 等），否则编译器提取不到、英文界面会显示中文。
+   - 写进 Markdown / 发给后端的数据（记忆路径、分类目录名、frontmatter `type`、`commit_message`、枚举 `rawValue`）**保持中文不翻译**；需要显示的枚举用 `title` 计算属性。服务器返回的固定中文标签（分类名、核心档案槽位、顾问风格）用 `L(_:)` 查表翻译，新增这类标签时要在字符串表里手动加键。
+   - 改完 macOS 文案后运行 `./macos/sync-strings.sh`：它会全量编译提取文案、同步进字符串表并列出缺英文的键；iOS 在 Xcode 中构建即可同步，打开 `.xcstrings` 补译文。
+   - 语言切换：默认跟随系统；设置 →「关于与更新 → 界面语言」可单独指定（写入 `AppleLanguages`，macOS 可一键重启生效，iOS 需重开 App，也可用系统「设置 → 成长顾问 → 语言」）。`AppLanguage.isChineseUI` / `AppLanguage.locale` 用于数字与日期格式（中文用万/亿，英文用 K/M）。
 
 ---
 

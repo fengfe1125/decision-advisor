@@ -8,12 +8,12 @@ enum APIError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidURL: return "无效的地址"
-        case .httpError(401, _): return "登录已失效，请重新登录"
+        case .invalidURL: return String(localized: "无效的地址")
+        case .httpError(401, _): return String(localized: "登录已失效，请重新登录")
         case .httpError(let code, let detail):
-            return detail.isEmpty ? "请求失败（\(code)）" : detail
-        case .decodeError(let msg): return "数据解析失败: \(msg)"
-        case .offline: return "网络连接失败，请检查网络后重试"
+            return detail.isEmpty ? String(localized: "请求失败（\(code)）") : detail
+        case .decodeError(let msg): return String(localized: "数据解析失败: \(msg)")
+        case .offline: return String(localized: "网络连接失败，请检查网络后重试")
         }
     }
 
@@ -101,7 +101,7 @@ final class APIClient: Sendable {
             throw APIError.offline(error.localizedDescription)
         }
         guard let http = response as? HTTPURLResponse else {
-            throw APIError.offline("响应异常")
+            throw APIError.offline(String(localized: "响应异常"))
         }
         if http.statusCode >= 400 {
             let detail: String
@@ -109,7 +109,7 @@ final class APIClient: Sendable {
                let d = errObj["detail"] as? String {
                 detail = d
             } else {
-                detail = String(data: data, encoding: .utf8) ?? "请求失败"
+                detail = String(data: data, encoding: .utf8) ?? String(localized: "请求失败")
             }
             throw APIError.httpError(http.statusCode, detail)
         }
@@ -332,10 +332,10 @@ final class APIClient: Sendable {
             throw APIError.offline(error.localizedDescription)
         }
         guard let http = response as? HTTPURLResponse else {
-            throw APIError.offline("响应异常")
+            throw APIError.offline(String(localized: "响应异常"))
         }
         if http.statusCode >= 400 {
-            let detail = String(data: data, encoding: .utf8) ?? "导出失败"
+            let detail = String(data: data, encoding: .utf8) ?? String(localized: "导出失败")
             throw APIError.httpError(http.statusCode, detail)
         }
         return data
@@ -482,7 +482,7 @@ final class APIClient: Sendable {
                     let streamSession = Self.session(for: clientBase)
                     let (bytes, response) = try await streamSession.bytes(for: req)
                     guard let http = response as? HTTPURLResponse else {
-                        throw APIError.offline("响应异常")
+                        throw APIError.offline(String(localized: "响应异常"))
                     }
                     if http.statusCode >= 400 {
                         var errBuf = ""
@@ -523,7 +523,7 @@ final class APIClient: Sendable {
                                 continuation.yield(.text(delta))
                             }
                         case "error":
-                            let detail = dict["detail"] as? String ?? "未知错误"
+                            let detail = dict["detail"] as? String ?? String(localized: "未知错误")
                             continuation.yield(.error(detail))
                         case "done":
                             let sid = dict["session_id"] as? String ?? ""

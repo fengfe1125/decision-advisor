@@ -53,7 +53,7 @@ final class LocalOAuthCallbackCatcher: @unchecked Sendable {
                             cont.resume(throwing: NSError(
                                 domain: "LocalOAuthCallbackCatcher",
                                 code: 1,
-                                userInfo: [NSLocalizedDescriptionKey: "无法分配本机回调端口"]
+                                userInfo: [NSLocalizedDescriptionKey: String(localized: "无法分配本机回调端口")]
                             ))
                         }
                     }
@@ -66,7 +66,7 @@ final class LocalOAuthCallbackCatcher: @unchecked Sendable {
                         cont.resume(throwing: NSError(
                             domain: "LocalOAuthCallbackCatcher",
                             code: 2,
-                            userInfo: [NSLocalizedDescriptionKey: "本机回调监听已取消"]
+                            userInfo: [NSLocalizedDescriptionKey: String(localized: "本机回调监听已取消")]
                         ))
                     }
                 default:
@@ -127,8 +127,8 @@ final class LocalOAuthCallbackCatcher: @unchecked Sendable {
             if alreadyHandled {
                 let html = Self.renderHTML(
                     success: true,
-                    title: "已完成授权处理",
-                    message: "现在可以关闭此页面并返回「成长决策顾问」。"
+                    title: String(localized: "已完成授权处理"),
+                    message: String(localized: "现在可以关闭此页面并返回「成长决策顾问」。")
                 )
                 self.sendHTTP(conn, status: "200 OK", html: html, closeListenerAfter: false)
                 return

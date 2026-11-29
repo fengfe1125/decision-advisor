@@ -220,11 +220,11 @@ private struct HistoryDrawerSidebar: View {
 
         var title: String {
             switch self {
-            case .today: "今天"
-            case .yesterday: "昨天"
-            case .last7Days: "最近 7 天"
-            case .last30Days: "最近 30 天"
-            case .older: "更早"
+            case .today: String(localized: "今天")
+            case .yesterday: String(localized: "昨天")
+            case .last7Days: String(localized: "最近 7 天")
+            case .last30Days: String(localized: "最近 30 天")
+            case .older: String(localized: "更早")
             }
         }
     }
@@ -305,7 +305,7 @@ private struct HistoryDrawerSidebar: View {
                             emptyState
                         } else {
                             if !pinnedConversations.isEmpty {
-                                sectionTitle("置顶")
+                                sectionTitle(String(localized: "置顶"))
                                 ForEach(pinnedConversations) { conversation in
                                     conversationRow(conversation, isPinnedSection: true)
                                 }
@@ -480,7 +480,7 @@ private struct HistoryDrawerSidebar: View {
         let isStreaming = conversation.messages.contains { $0.state == .streaming }
         let chatMode = ChatMode(rawValue: conversation.mode) ?? .chat
         let displayTitle = conversation.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            ? "未命名对话"
+            ? String(localized: "未命名对话")
             : conversation.title
 
         return Button {

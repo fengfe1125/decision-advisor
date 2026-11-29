@@ -97,7 +97,7 @@ struct AdvisorAPI: Sendable {
               allowed.contains(parts.scheme?.lowercased() ?? ""), parts.host?.isEmpty == false,
               parts.user == nil, parts.password == nil, parts.query == nil, parts.fragment == nil,
               let url = parts.url else {
-            throw APIError(errorDescription: "请输入 VPS 的 HTTPS 地址。")
+            throw APIError(errorDescription: String(localized: "请输入 VPS 的 HTTPS 地址。"))
         }
         return url
     }
@@ -115,7 +115,7 @@ struct AdvisorAPI: Sendable {
         let encodedQuery = components?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
         components?.percentEncodedQuery = encodedQuery
         guard let url = components?.url else {
-            throw APIError(errorDescription: "服务器地址无效。")
+            throw APIError(errorDescription: String(localized: "服务器地址无效。"))
         }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
         request.httpMethod = method
@@ -129,7 +129,7 @@ struct AdvisorAPI: Sendable {
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             let detail = try? JSONDecoder().decode(Failure.self, from: data).detail
             let status = (response as? HTTPURLResponse)?.statusCode
-            throw APIError(errorDescription: detail ?? "服务器请求失败（\(status ?? 0)）。", status: status)
+            throw APIError(errorDescription: detail ?? String(localized: "服务器请求失败（\(status ?? 0)）。"), status: status)
         }
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
@@ -145,7 +145,7 @@ struct AdvisorAPI: Sendable {
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             let detail = try? JSONDecoder().decode(Failure.self, from: data).detail
             let status = (response as? HTTPURLResponse)?.statusCode
-            throw APIError(errorDescription: detail ?? "下载失败（\(status ?? 0)）。", status: status)
+            throw APIError(errorDescription: detail ?? String(localized: "下载失败（\(status ?? 0)）。"), status: status)
         }
         return data
     }
@@ -173,7 +173,7 @@ struct AdvisorAPI: Sendable {
             for try await byte in bytes { data.append(byte) }
             let status = (response as? HTTPURLResponse)?.statusCode
             let detail = try? JSONDecoder().decode(Failure.self, from: data).detail
-            throw APIError(errorDescription: detail ?? "服务器请求失败（\(status ?? 0)）。", status: status)
+            throw APIError(errorDescription: detail ?? String(localized: "服务器请求失败（\(status ?? 0)）。"), status: status)
         }
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
@@ -185,7 +185,7 @@ struct AdvisorAPI: Sendable {
                   let event = try? decoder.decode(StreamEvent.self, from: Data(dataLines.joined(separator: "\n").utf8))
             else { return false }
             if event.type == "error" {
-                throw APIError(errorDescription: event.detail ?? "模型没有回应。", status: 400)
+                throw APIError(errorDescription: event.detail ?? String(localized: "模型没有回应。"), status: 400)
             }
             if event.type == "done" { return true }
             await onEvent(event)
@@ -205,7 +205,7 @@ struct AdvisorAPI: Sendable {
         }
         try Task.checkCancellation()
         if try await dispatch() { return }
-        throw APIError(errorDescription: "回复连接中断，请重试。")
+        throw APIError(errorDescription: String(localized: "回复连接中断，请重试。"))
     }
 }
 
@@ -448,10 +448,10 @@ enum AdvisorPassword {
             entry[kSecValueData as String] = bytes
             entry[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
             guard SecItemAdd(entry as CFDictionary, nil) == errSecSuccess else {
-                throw AdvisorAPI.APIError(errorDescription: "访问密码无法写入钥匙串。")
+                throw AdvisorAPI.APIError(errorDescription: String(localized: "访问密码无法写入钥匙串。"))
             }
         } else if status != errSecSuccess {
-            throw AdvisorAPI.APIError(errorDescription: "访问密码无法更新。")
+            throw AdvisorAPI.APIError(errorDescription: String(localized: "访问密码无法更新。"))
         }
     }
 

@@ -8,6 +8,16 @@ enum AdvisorSection: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
+    /// 界面显示名（rawValue 是稳定标识，不随语言变化）。
+    var title: String {
+        switch self {
+        case .chat: return String(localized: "顾问对话")
+        case .memories: return String(localized: "记忆库")
+        case .inbox: return String(localized: "速记收件箱")
+        case .settings: return String(localized: "设置")
+        }
+    }
+
     var icon: String {
         switch self {
         case .chat: return "bubble.left.and.text.bubble.right"
@@ -32,6 +42,19 @@ enum SettingsTab: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
+    /// 界面显示名（rawValue 是稳定标识，不随语言变化）。
+    var title: String {
+        switch self {
+        case .profile: return String(localized: "个人画像")
+        case .models: return String(localized: "大模型")
+        case .usage: return String(localized: "API 用量")
+        case .index: return String(localized: "语义索引")
+        case .account: return String(localized: "账号与同步")
+        case .snapshots: return String(localized: "版本快照")
+        case .about: return String(localized: "关于与更新")
+        }
+    }
+
     var icon: String {
         switch self {
         case .profile: return "person.crop.circle"
@@ -55,10 +78,10 @@ enum ChatMode: String, CaseIterable, Identifiable, Sendable {
 
     var label: String {
         switch self {
-        case .chat: return "日常倾诉"
-        case .decision: return "9步决策"
-        case .interview: return "冷启动访谈"
-        case .reflect: return "周期反思"
+        case .chat: return String(localized: "日常倾诉")
+        case .decision: return String(localized: "9步决策")
+        case .interview: return String(localized: "冷启动访谈")
+        case .reflect: return String(localized: "周期反思")
         }
     }
 
@@ -73,28 +96,28 @@ enum ChatMode: String, CaseIterable, Identifiable, Sendable {
 
     var heroTitle: String {
         switch self {
-        case .chat: return "今天想聊点什么？"
-        case .decision: return "冷静拆解这个重要选择"
-        case .interview: return "建立你的个人记忆档案"
-        case .reflect: return "回望近期轨迹与情绪模式"
+        case .chat: return String(localized: "今天想聊点什么？")
+        case .decision: return String(localized: "冷静拆解这个重要选择")
+        case .interview: return String(localized: "建立你的个人记忆档案")
+        case .reflect: return String(localized: "回望近期轨迹与情绪模式")
         }
     }
 
     var placeholder: String {
         switch self {
-        case .chat: return "说说今天的经历、情绪或正在思考的事…"
-        case .decision: return "描述你正在权衡的决定与顾虑…"
-        case .interview: return "聊聊你的背景、价值取向或最早的重要经历…"
-        case .reflect: return "指定想回顾的时间段、人物或情绪主题…"
+        case .chat: return String(localized: "说说今天的经历、情绪或正在思考的事…")
+        case .decision: return String(localized: "描述你正在权衡的决定与顾虑…")
+        case .interview: return String(localized: "聊聊你的背景、价值取向或最早的重要经历…")
+        case .reflect: return String(localized: "指定想回顾的时间段、人物或情绪主题…")
         }
     }
 
     var shortSubtitle: String {
         switch self {
-        case .chat: return "自由倾诉当下情绪，温和陪伴"
-        case .decision: return "9 步反讨好拆解，强制给出反方"
-        case .interview: return "温和追问，逐步建立核心档案"
-        case .reflect: return "回看近期速记，梳理情绪模式"
+        case .chat: return String(localized: "自由倾诉当下情绪，温和陪伴")
+        case .decision: return String(localized: "9 步反讨好拆解，强制给出反方")
+        case .interview: return String(localized: "温和追问，逐步建立核心档案")
+        case .reflect: return String(localized: "回看近期速记，梳理情绪模式")
         }
     }
 }
@@ -111,23 +134,23 @@ enum ReasoningEffort: String, CaseIterable, Identifiable, Codable, Sendable {
 
     var label: String {
         switch self {
-        case .auto: return "自动"
-        case .none: return "关闭思考"
-        case .low: return "低"
-        case .medium: return "中"
-        case .high: return "高"
-        case .xhigh: return "极高"
+        case .auto: return String(localized: "自动")
+        case .none: return String(localized: "关闭思考")
+        case .low: return String(localized: "低")
+        case .medium: return String(localized: "中")
+        case .high: return String(localized: "高")
+        case .xhigh: return String(localized: "极高")
         }
     }
 
     var pillLabel: String {
         switch self {
-        case .auto: return "自动"
-        case .none: return "不思考"
-        case .low: return "低"
-        case .medium: return "中"
-        case .high: return "高"
-        case .xhigh: return "极高"
+        case .auto: return String(localized: "自动")
+        case .none: return String(localized: "不思考")
+        case .low: return String(localized: "低")
+        case .medium: return String(localized: "中")
+        case .high: return String(localized: "高")
+        case .xhigh: return String(localized: "极高")
         }
     }
 
@@ -151,12 +174,12 @@ enum ReasoningEffort: String, CaseIterable, Identifiable, Codable, Sendable {
 
     var subtitle: String {
         switch self {
-        case .auto: return "由模型默认策略自动决定"
-        case .none: return "尽量关闭思考链，追求最快响应"
-        case .low: return "轻度思考，适合日常倾诉与快速问答"
-        case .medium: return "均衡思考深度与响应速度"
-        case .high: return "深入推理，适合复杂权衡与 9 步决策"
-        case .xhigh: return "极限深度推理，适合重大人生决策"
+        case .auto: return String(localized: "由模型默认策略自动决定")
+        case .none: return String(localized: "尽量关闭思考链，追求最快响应")
+        case .low: return String(localized: "轻度思考，适合日常倾诉与快速问答")
+        case .medium: return String(localized: "均衡思考深度与响应速度")
+        case .high: return String(localized: "深入推理，适合复杂权衡与 9 步决策")
+        case .xhigh: return String(localized: "极限深度推理，适合重大人生决策")
         }
     }
 
@@ -172,6 +195,16 @@ enum MemoryViewMode: String, CaseIterable, Identifiable, Sendable {
     case graph = "图谱"
 
     var id: String { rawValue }
+
+    /// 界面显示名（rawValue 是稳定标识，不随语言变化）。
+    var title: String {
+        switch self {
+        case .list: return String(localized: "列表")
+        case .semantic: return String(localized: "语义")
+        case .timeline: return String(localized: "时间轴")
+        case .graph: return String(localized: "图谱")
+        }
+    }
 }
 
 // MARK: - API Response Models

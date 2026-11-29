@@ -59,9 +59,9 @@ struct OutboxItem: Codable, Identifiable, Equatable, Sendable {
 
     var summary: String {
         switch kind {
-        case .chat: "对话消息"
-        case .note(let text): "速记：\(text.prefix(24))"
-        case .memory(_, _, let title): "新记忆：\(title)"
+        case .chat: String(localized: "对话消息")
+        case .note(let text): String(localized: "速记：\(text.prefix(24))")
+        case .memory(_, _, let title): String(localized: "新记忆：\(title)")
         }
     }
 }
@@ -93,7 +93,7 @@ enum AdvisorStore {
     }
 
     struct SaveBlocked: LocalizedError {
-        var errorDescription: String? { "本机缓存暂时读不出来，为避免覆盖已暂停保存，请重启 App 后再试。" }
+        var errorDescription: String? { String(localized: "本机缓存暂时读不出来，为避免覆盖已暂停保存，请重启 App 后再试。") }
     }
 
     private static var directory: URL {

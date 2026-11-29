@@ -11,7 +11,7 @@ struct ChatHomeView: View {
 
     private var greeting: String {
         let name = state.accountDisplayName.trimmingCharacters(in: .whitespacesAndNewlines)
-        return name.isEmpty ? "接下来聊点什么？" : "接下来聊点什么，\(name)？"
+        return name.isEmpty ? String(localized: "接下来聊点什么？") : String(localized: "接下来聊点什么，\(name)？")
     }
 
     var body: some View {
@@ -82,7 +82,7 @@ struct ChatCalendarCard: View {
     @State private var errorText: String?
     @State private var refreshNonce = 0
 
-    private static let unsupportedText = "当前服务器尚未提供聊天日历，部署 v0.25 及以上的后端后即可查看。"
+    private static let unsupportedText = String(localized: "当前服务器尚未提供聊天日历，部署 v0.25 及以上的后端后即可查看。")
 
     private static var calendar: Calendar {
         var cal = Calendar(identifier: .gregorian)
@@ -108,8 +108,7 @@ struct ChatCalendarCard: View {
     }
 
     private var monthTitle: String {
-        let c = Self.calendar.dateComponents([.year, .month], from: month)
-        return "\(c.year ?? 0)年\(c.month ?? 0)月"
+        month.formatted(.dateTime.year().month(.wide).locale(AppLanguage.locale))
     }
 
     private var reloadKey: String {
@@ -182,9 +181,9 @@ struct ChatCalendarCard: View {
 
     private func counts(_ d: ChatCalendarDTO) -> some View {
         HStack(spacing: 6) {
-            CountCell(title: "今天", value: d.todayChats)
-            CountCell(title: isCurrentMonth ? "本月" : "当月", value: d.monthChats)
-            CountCell(title: "累计", value: d.totalChats)
+            CountCell(title: String(localized: "今天"), value: d.todayChats)
+            CountCell(title: isCurrentMonth ? String(localized: "本月") : String(localized: "当月"), value: d.monthChats)
+            CountCell(title: String(localized: "累计"), value: d.totalChats)
         }
         .help("一次聊天 = 当天发过言的一个对话；当月有 \(d.activeDays) 天聊过")
     }
@@ -226,7 +225,7 @@ struct ChatCalendarCard: View {
             return
         } catch {
             if (error as? URLError)?.code == .cancelled { return }
-            errorText = "加载失败：\(error.localizedDescription)"
+            errorText = String(localized: "加载失败：\(error.localizedDescription)")
         }
     }
 }
@@ -264,7 +263,15 @@ private struct CalendarGrid: View {
     let calendar: Calendar
     let data: ChatCalendarDTO
 
-    private static let weekdays = ["一", "二", "三", "四", "五", "六", "日"]
+    private static let weekdays = [
+        String(localized: "calendar.weekday.mon", defaultValue: "一"),
+        String(localized: "calendar.weekday.tue", defaultValue: "二"),
+        String(localized: "calendar.weekday.wed", defaultValue: "三"),
+        String(localized: "calendar.weekday.thu", defaultValue: "四"),
+        String(localized: "calendar.weekday.fri", defaultValue: "五"),
+        String(localized: "calendar.weekday.sat", defaultValue: "六"),
+        String(localized: "calendar.weekday.sun", defaultValue: "日"),
+    ]
     private static let levelOpacity: [Double] = [0, 0.16, 0.34, 0.58, 0.85]
 
     private var maxChats: Int { max(1, data.days.map(\.chats).max() ?? 1) }
@@ -315,10 +322,16 @@ private struct CalendarGrid: View {
         let isFuture: Bool
 
         private var tooltip: String {
-            let parts = day.date.split(separator: "-")
-            let label = parts.count == 3 ? "\(Int(parts[1]) ?? 0)月\(Int(parts[2]) ?? 0)日" : day.date
+            let parts = day.date.split(separator: "-").compactMap { Int($0) }
+            let label: String
+            if parts.count == 3,
+               let date = Calendar(identifier: .gregorian).date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2])) {
+                label = date.formatted(.dateTime.month().day().locale(AppLanguage.locale))
+            } else {
+                label = day.date
+            }
             if isFuture { return label }
-            return day.chats > 0 ? "\(label) · 聊了 \(day.chats) 次（\(day.messages) 条消息）" : "\(label) · 没有聊天"
+            return day.chats > 0 ? String(localized: "\(label) · 聊了 \(day.chats) 次（\(day.messages) 条消息）") : String(localized: "\(label) · 没有聊天")
         }
 
         var body: some View {

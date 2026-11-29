@@ -36,7 +36,7 @@ struct ChatView: View {
            !sess.title.isEmpty {
             return sess.title
         }
-        return state.messages.isEmpty ? "新对话" : "当前对话"
+        return state.messages.isEmpty ? String(localized: "新对话") : String(localized: "当前对话")
     }
 
     private func submitComposer() {
@@ -181,21 +181,21 @@ struct ChatView: View {
                         }
                         return p.displayModelName
                     }
-                    return configuredProviders.isEmpty ? "未配置模型" : (activeProvider?.displayModelName ?? "选择模型")
+                    return configuredProviders.isEmpty ? String(localized: "未配置模型") : (activeProvider?.displayModelName ?? String(localized: "选择模型"))
                 }()
 
                 let effortSuffix: String? = {
                     guard isReady, supported else { return nil }
                     if currentEffort == .auto && presetDefault != .auto {
-                        return "自动·\(presetDefault.pillLabel)"
+                        return String(localized: "自动·\(presetDefault.pillLabel)")
                     }
                     return currentEffort.pillLabel
                 }()
 
                 let helpText: String = {
-                    let modelPart = activeProvider.map { "\($0.name) · \($0.displayModelName)" } ?? "选择已配置的模型"
-                    guard supported else { return "\(modelPart)（不支持调节思考强度）" }
-                    return "\(modelPart) · 思考强度：\(currentEffort.label)"
+                    let modelPart = activeProvider.map { "\($0.name) · \($0.displayModelName)" } ?? String(localized: "选择已配置的模型")
+                    guard supported else { return String(localized: "\(modelPart)（不支持调节思考强度）") }
+                    return String(localized: "\(modelPart) · 思考强度：\(currentEffort.label)")
                 }()
 
                 Button {
@@ -385,7 +385,7 @@ struct ChatView: View {
 
                 ComposerChip(
                     icon: state.useAsOfDate ? "calendar.badge.clock" : "calendar",
-                    text: state.useAsOfDate ? "回溯 \(formattedAsOfShort)" : "回溯",
+                    text: state.useAsOfDate ? String(localized: "回溯 \(formattedAsOfShort)") : String(localized: "回溯"),
                     isOn: state.useAsOfDate || showAsOfPopover
                 ) {
                     showModelEffortPopover = false
@@ -399,7 +399,7 @@ struct ChatView: View {
 
                 ComposerChip(
                     icon: state.allowSensitive ? "lock.open" : "lock.shield",
-                    text: state.allowSensitive ? "含敏感" : "敏感保护",
+                    text: state.allowSensitive ? String(localized: "含敏感") : String(localized: "敏感保护"),
                     isOn: state.allowSensitive,
                     tint: state.allowSensitive ? Theme.warning : Theme.accent
                 ) {
@@ -410,7 +410,7 @@ struct ChatView: View {
                 if !state.messages.isEmpty {
                     ComposerChip(
                         icon: state.isExtractingProposals ? "hourglass" : "sparkles",
-                        text: state.isExtractingProposals ? "提炼中…" : "提炼记忆",
+                        text: state.isExtractingProposals ? String(localized: "提炼中…") : String(localized: "提炼记忆"),
                         isOn: false
                     ) {
                         showAsOfPopover = false
@@ -472,11 +472,11 @@ struct ChatView: View {
         panel.allowedContentTypes = [.image]
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
-        panel.prompt = "添加"
+        panel.prompt = String(localized: "添加")
         guard panel.runModal() == .OK else { return }
         let images = panel.urls.compactMap { ImageAttachmentEncoder.encode(fileURL: $0) }
         if images.count < panel.urls.count {
-            state.showBanner("有图片无法读取，已跳过")
+            state.showBanner(String(localized: "有图片无法读取，已跳过"))
         }
         state.addPendingImages(images)
     }
@@ -805,10 +805,10 @@ private struct AsOfDatePopover: View {
     @Binding var isPresented: Bool
 
     private static let presets: [(label: String, component: Calendar.Component, value: Int)] = [
-        ("1 周前", .day, -7),
-        ("1 个月前", .month, -1),
-        ("3 个月前", .month, -3),
-        ("1 年前", .year, -1),
+        (String(localized: "1 周前"), .day, -7),
+        (String(localized: "1 个月前"), .month, -1),
+        (String(localized: "3 个月前"), .month, -3),
+        (String(localized: "1 年前"), .year, -1),
     ]
 
     private func applyPreset(component: Calendar.Component, value: Int) {
@@ -1353,9 +1353,9 @@ private struct ProposalCardView: View {
 
     private var levelLabel: String {
         switch proposal.level {
-        case 3: return "Level 3 · 核心自我"
-        case 1: return "Level 1 · 收件箱"
-        default: return "Level 2 · 常规记忆"
+        case 3: return String(localized: "Level 3 · 核心自我")
+        case 1: return String(localized: "Level 1 · 收件箱")
+        default: return String(localized: "Level 2 · 常规记忆")
         }
     }
 
@@ -1430,9 +1430,9 @@ private struct ProposalCardView: View {
 
                 let privacyLabel: String = {
                     switch proposal.privacy {
-                    case "normal": return "normal · 常规"
-                    case "sensitive": return "sensitive · 拦截云端"
-                    default: return "private · 默认私密"
+                    case "normal": return String(localized: "normal · 常规")
+                    case "sensitive": return String(localized: "sensitive · 拦截云端")
+                    default: return String(localized: "private · 默认私密")
                     }
                 }()
                 NeutralMenuPicker(title: privacyLabel) {

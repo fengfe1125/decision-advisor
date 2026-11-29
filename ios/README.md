@@ -4,6 +4,25 @@
 
 首次打开时与 Mac 一样用账号登录（或凭邀请码创建账号），服务器地址默认是顾问 VPS，可在登录页展开修改；登录令牌存在设备钥匙串里。手机和 Mac 远程模式读写同一个 VPS。
 
+## 签名与真机安装
+
+团队与 App 标识不写死在工程里，统一放在 `Config/Signing.xcconfig`（默认团队 `FZNVTA2X9J`、标识 `com.sakura.DecisionAdvisorMobile`）。
+
+换了 Mac，或 Xcode 里登录的是另一个 Apple ID（例如个人团队）时，不要改默认值：
+
+1. 复制 `Config/Signing.local.xcconfig.example` 为 `Config/Signing.local.xcconfig`（已被 `.gitignore` 忽略）。
+2. 填入自己的 `DEVELOPMENT_TEAM`；个人团队不能复用别的团队注册过的标识，再把 `BUNDLE_ID_SUFFIX` 设为 `.<团队 ID>`。
+
+之后 Xcode 直接运行，或命令行安装到真机：
+
+```bash
+xcodebuild -project DecisionAdvisorMobile.xcodeproj -scheme DecisionAdvisorMobile -configuration Release \
+  -destination 'id=<设备 UDID>' -derivedDataPath /tmp/decision-advisor-ios -allowProvisioningUpdates build
+xcrun devicectl device install app --device <设备 UDID> /tmp/decision-advisor-ios/Build/Products/Release-iphoneos/DecisionAdvisorMobile.app
+```
+
+个人团队签名 7 天有效，到期后重新安装即可。
+
 ## 离线与同步
 
 - 聊天、收件箱速记和「新建一条记忆」都先存在手机上（`Application Support/AdvisorCache/state.json`，受数据保护），再按顺序上传到 VPS。没网时照常写，联网、回到前台或手动「立即同步」时自动补传。
@@ -33,6 +52,10 @@ Debug 版允许连接 `http://127.0.0.1` / `localhost` 上的本机测试后端�
 - **ChatGPT OAuth 回调**：macOS 监听本机回环端口自动捕获回调；iOS 改为在 Safari 打开官方授权页后手动粘贴回调 URL 完成授权（复用后端 `/api/chatgpt-oauth/complete-callback`）。
 - **记忆库备份**：macOS 直接解压写入本机 iCloud 目录；iOS 改为从 `/api/vault/export` 下载 ZIP 归档并通过系统分享面板导出（可存入「文件」/ iCloud 云盘）。
 - **应用内自动更新**：macOS 支持从 GitHub Releases 自动下载并替换重启；iOS 受平台机制限制省略该功能，仅保留版本号与 GitHub 发布页入口。
+
+## 界面语言
+
+App 支持简体中文与英文，默认跟随系统语言；也可在「设置 → 关于与更新 → 界面语言」或系统「设置 → 成长顾问 → 语言」中单独切换，重新打开 App 后生效。译文在 `Sources/Localizable.xcstrings`，新增界面文案后在 Xcode 构建一次即可同步新键，再补英文。规则见上级目录 `agent.md`「界面多语言」。
 
 ## AI 访问（MCP）
 

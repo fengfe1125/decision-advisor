@@ -1,0 +1,13 @@
+// 签名配置（由 project.yml 的 configFiles 引用）。
+//
+// 这里是默认值。换了 Mac 或 Xcode 里登录的是另一个 Apple ID 时，
+// 不要改这个文件：复制 Signing.local.xcconfig.example 为 Signing.local.xcconfig
+// （已被 .gitignore 忽略），在里面覆盖团队与 App 标识后缀即可。
+
+DEVELOPMENT_TEAM = FZNVTA2X9J
+
+// 个人团队（Personal Team）无法复用别的团队已注册的 App 标识，需要加后缀，如 .ABCDE12345
+BUNDLE_ID_SUFFIX =
+PRODUCT_BUNDLE_IDENTIFIER = com.sakura.DecisionAdvisorMobile$(BUNDLE_ID_SUFFIX)
+
+#include? "Signing.local.xcconfig"

@@ -28,6 +28,8 @@ struct SettingsView: View {
         apiModel: "text-embedding-3-small"
     )
     @State private var loadedOnce = false
+    @State private var appLanguage = AppLanguage.preferred
+    @State private var languageNeedsRelaunch = false
 
     // Models sheets & inline fallback
     @State private var showChatGPTSheet = false
@@ -75,7 +77,7 @@ struct SettingsView: View {
     private func copyToPasteboard(_ text: String, label: String) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
-        state.showBanner("已复制\(label)")
+        state.showBanner(String(localized: "已复制\(label)"))
     }
 
     private var isEmbeddingDirty: Bool {
@@ -188,7 +190,7 @@ struct SettingsView: View {
                 case .create:
                     return ProviderPresetDTO(
                         id: "custom-\(Int(Date().timeIntervalSince1970))",
-                        name: "新中转站",
+                        name: String(localized: "新中转站"),
                         kind: "openai_compatible",
                         baseUrl: "https://api.openai.com/v1",
                         apiKey: "",
@@ -257,7 +259,7 @@ struct SettingsView: View {
     private var chatgptProviderBinding: ProviderPresetDTO {
         chatgptProvider ?? ProviderPresetDTO(
             id: "chatgpt-oauth",
-            name: "ChatGPT 订阅授权",
+            name: String(localized: "ChatGPT 订阅授权"),
             kind: "chatgpt_oauth",
             baseUrl: "https://api.openai.com/v1",
             apiKey: "",
@@ -279,13 +281,13 @@ struct SettingsView: View {
 
         return VStack(alignment: .leading, spacing: 24) {
             SettingsPageHeader(
-                title: "大模型",
-                subtitle: "选择默认对话模型，或配置订阅账号与 API 服务商"
+                title: String(localized: "大模型"),
+                subtitle: String(localized: "选择默认对话模型，或配置订阅账号与 API 服务商")
             )
 
             // Section 1: Subscription Account (Single ultra-minimal row, zero duplication)
             VStack(alignment: .leading, spacing: 8) {
-                SettingsSectionLabel("订阅账号")
+                SettingsSectionLabel(String(localized: "订阅账号"))
 
                 SettingsGroup {
                     ChatGPTSubscriptionRow(
@@ -312,7 +314,7 @@ struct SettingsView: View {
                                     await state.startChatGPTLogin(forceRegister: false, openBrowser: false)
                                 }
                                 if !state.chatgptAuthURL.isEmpty {
-                                    copyToPasteboard(state.chatgptAuthURL, label: "ChatGPT 授权链接")
+                                    copyToPasteboard(state.chatgptAuthURL, label: String(localized: "ChatGPT 授权链接"))
                                 }
                             }
                         },
@@ -332,7 +334,7 @@ struct SettingsView: View {
 
             // Section 2: API Providers (Deduplicated — strictly non-chatgpt_oauth)
             VStack(alignment: .leading, spacing: 8) {
-                SettingsSectionLabel("API 服务商") {
+                SettingsSectionLabel(String(localized: "API 服务商")) {
                     Button {
                         providerSheetTarget = .create
                     } label: {
@@ -403,7 +405,7 @@ struct SettingsView: View {
 
                     if !state.chatgptAuthURL.isEmpty {
                         Button("复制链接") {
-                            copyToPasteboard(state.chatgptAuthURL, label: "ChatGPT 授权链接")
+                            copyToPasteboard(state.chatgptAuthURL, label: String(localized: "ChatGPT 授权链接"))
                         }
                         .buttonStyle(SubtleOutlineButtonStyle(compact: true))
                     }
@@ -471,8 +473,8 @@ struct SettingsView: View {
     private var profileSection: some View {
         VStack(alignment: .leading, spacing: 24) {
             SettingsPageHeader(
-                title: "个人画像",
-                subtitle: "管理你的 5 项核心自我档案、开启引导访谈或从其他 Agent 迁移记忆"
+                title: String(localized: "个人画像"),
+                subtitle: String(localized: "管理你的 5 项核心自我档案、开启引导访谈或从其他 Agent 迁移记忆")
             )
 
             VStack(alignment: .leading, spacing: 12) {
@@ -518,24 +520,24 @@ struct SettingsView: View {
             }
 
             VStack(alignment: .leading, spacing: 8) {
-                SettingsSectionLabel("记忆库概览")
+                SettingsSectionLabel(String(localized: "记忆库概览"))
 
                 SettingsGroup {
                     HStack(spacing: 0) {
                         SettingsMetricColumn(
-                            label: "同步状态",
-                            value: state.isOnline ? "已同步" : "离线",
+                            label: String(localized: "同步状态"),
+                            value: state.isOnline ? String(localized: "已同步") : String(localized: "离线"),
                             statusDot: state.isOnline ? .ready : .warning
                         )
                         verticalDivider
                         SettingsMetricColumn(
-                            label: "记忆篇数",
+                            label: String(localized: "记忆篇数"),
                             value: state.health.map { "\($0.stats.total)" } ?? "—",
                             isNumeric: true
                         )
                         verticalDivider
                         SettingsMetricColumn(
-                            label: "向量已索引",
+                            label: String(localized: "向量已索引"),
                             value: state.health?.index.map { "\($0.embeddedDocs)" } ?? "—",
                             isNumeric: true
                         )
@@ -577,30 +579,30 @@ struct SettingsView: View {
     private var indexSection: some View {
         let modeLabel: String = {
             switch embedding.mode {
-            case "local_bge_zh": return "本地离线中文 BGE 向量（免费隐私）"
-            case "openai_compatible": return "OpenAI 兼容 Embedding API"
-            case "disabled": return "关闭向量（仅词法 + 图谱）"
+            case "local_bge_zh": return String(localized: "本地离线中文 BGE 向量（免费隐私）")
+            case "openai_compatible": return String(localized: "OpenAI 兼容 Embedding API")
+            case "disabled": return String(localized: "关闭向量（仅词法 + 图谱）")
             default: return embedding.mode
             }
         }()
 
         return VStack(alignment: .leading, spacing: 24) {
             SettingsPageHeader(
-                title: "语义索引",
-                subtitle: "管理离线中文向量与知识图谱召回引擎"
+                title: String(localized: "语义索引"),
+                subtitle: String(localized: "管理离线中文向量与知识图谱召回引擎")
             )
 
             if let idx = state.health?.index {
                 SettingsGroup {
                     HStack(spacing: 0) {
-                        SettingsMetricColumn(label: "记忆总数", value: "\(idx.totalDocs)", isNumeric: true)
+                        SettingsMetricColumn(label: String(localized: "记忆总数"), value: "\(idx.totalDocs)", isNumeric: true)
                         verticalDivider
-                        SettingsMetricColumn(label: "已向量化", value: "\(idx.embeddedDocs)", isNumeric: true)
+                        SettingsMetricColumn(label: String(localized: "已向量化"), value: "\(idx.embeddedDocs)", isNumeric: true)
                         verticalDivider
-                        SettingsMetricColumn(label: "图谱关联边", value: "\(idx.graphEdges)", isNumeric: true)
+                        SettingsMetricColumn(label: String(localized: "图谱关联边"), value: "\(idx.graphEdges)", isNumeric: true)
                         verticalDivider
                         SettingsMetricColumn(
-                            label: "当前模型",
+                            label: String(localized: "当前模型"),
                             value: idx.embeddingModel.components(separatedBy: "/").last ?? idx.embeddingModel
                         )
                     }
@@ -609,32 +611,32 @@ struct SettingsView: View {
             }
 
             VStack(alignment: .leading, spacing: 8) {
-                SettingsSectionLabel("向量引擎配置")
+                SettingsSectionLabel(String(localized: "向量引擎配置"))
 
                 SettingsGroup {
                     VStack(alignment: .leading, spacing: 14) {
-                        SettingsInlineRow(label: "向量引擎") {
+                        SettingsInlineRow(label: String(localized: "向量引擎")) {
                             NeutralMenuPicker(title: modeLabel) {
                                 Button {
                                     embedding.mode = "local_bge_zh"
                                 } label: {
-                                    pickerItemLabel("本地离线中文 BGE 向量（免费隐私）", selected: embedding.mode == "local_bge_zh")
+                                    pickerItemLabel(String(localized: "本地离线中文 BGE 向量（免费隐私）"), selected: embedding.mode == "local_bge_zh")
                                 }
                                 Button {
                                     embedding.mode = "openai_compatible"
                                 } label: {
-                                    pickerItemLabel("OpenAI 兼容 Embedding API", selected: embedding.mode == "openai_compatible")
+                                    pickerItemLabel(String(localized: "OpenAI 兼容 Embedding API"), selected: embedding.mode == "openai_compatible")
                                 }
                                 Button {
                                     embedding.mode = "disabled"
                                 } label: {
-                                    pickerItemLabel("关闭向量（仅词法 + 图谱）", selected: embedding.mode == "disabled")
+                                    pickerItemLabel(String(localized: "关闭向量（仅词法 + 图谱）"), selected: embedding.mode == "disabled")
                                 }
                             }
                         }
 
                         if embedding.mode == "local_bge_zh" {
-                            SettingsInlineRow(label: "本地中文模型") {
+                            SettingsInlineRow(label: String(localized: "本地中文模型")) {
                                 UnifiedFieldBox {
                                     TextField("BAAI/bge-small-zh-v1.5", text: $embedding.localModel)
                                 }
@@ -645,7 +647,7 @@ struct SettingsView: View {
                                     TextField("https://api.openai.com/v1", text: $embedding.apiBaseUrl)
                                 }
                             }
-                            SettingsInlineRow(label: "Embedding 模型") {
+                            SettingsInlineRow(label: String(localized: "Embedding 模型")) {
                                 UnifiedFieldBox {
                                     TextField("text-embedding-3-small", text: $embedding.apiModel)
                                 }
@@ -706,19 +708,19 @@ struct SettingsView: View {
     private var accountSection: some View {
         VStack(alignment: .leading, spacing: 24) {
             SettingsPageHeader(
-                title: "账号与同步",
-                subtitle: "登录同一账号，在桌面端与手机端之间自动同步对话与记忆"
+                title: String(localized: "账号与同步"),
+                subtitle: String(localized: "登录同一账号，在桌面端与手机端之间自动同步对话与记忆")
             )
 
             VStack(alignment: .leading, spacing: 8) {
-                SettingsSectionLabel("当前账号")
+                SettingsSectionLabel(String(localized: "当前账号"))
 
                 SettingsGroup {
                     HStack(spacing: 12) {
                         AccountAvatar(initial: state.accountInitial, size: 38, isSignedIn: state.isSignedIn)
 
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(state.isSignedIn ? (state.accountDisplayName.isEmpty ? state.accountUsername : state.accountDisplayName) : "尚未登录")
+                            Text(state.isSignedIn ? (state.accountDisplayName.isEmpty ? state.accountUsername : state.accountDisplayName) : String(localized: "尚未登录"))
                                 .font(.system(size: 14, weight: .semibold))
                                 .foregroundStyle(Theme.textPrimary)
                             HStack(spacing: 6) {
@@ -757,12 +759,12 @@ struct SettingsView: View {
                         SettingsRowDivider(leadingInset: 0)
 
                         VStack(alignment: .leading, spacing: 12) {
-                            SettingsInlineRow(label: "当前密码") {
+                            SettingsInlineRow(label: String(localized: "当前密码")) {
                                 UnifiedFieldBox {
                                     SecureField("输入当前密码", text: $oldPasswordDraft)
                                 }
                             }
-                            SettingsInlineRow(label: "新密码") {
+                            SettingsInlineRow(label: String(localized: "新密码")) {
                                 UnifiedFieldBox {
                                     SecureField("至少 6 位", text: $newPasswordDraft)
                                 }
@@ -804,18 +806,18 @@ struct SettingsView: View {
 
             if state.isSignedIn {
                 VStack(alignment: .leading, spacing: 8) {
-                    SettingsSectionLabel("邀请码")
+                    SettingsSectionLabel(String(localized: "邀请码"))
                     InviteCodesCard()
                 }
             }
 
             VStack(alignment: .leading, spacing: 8) {
-                SettingsSectionLabel("备份与外部接入")
+                SettingsSectionLabel(String(localized: "备份与外部接入"))
 
                 SettingsGroup {
                     SettingsActionRow(
-                        title: "备份记忆库到本机 iCloud",
-                        subtitle: "将云端 Markdown 记忆库另存到本地 iCloud 目录"
+                        title: String(localized: "备份记忆库到本机 iCloud"),
+                        subtitle: String(localized: "将云端 Markdown 记忆库另存到本地 iCloud 目录")
                     ) {
                         HStack(spacing: 8) {
                             Button {
@@ -845,8 +847,8 @@ struct SettingsView: View {
                     SettingsRowDivider(leadingInset: 16)
 
                     SettingsActionRow(
-                        title: "网页管理后台",
-                        subtitle: "在浏览器查看服务状态、管理设备与邀请码"
+                        title: String(localized: "网页管理后台"),
+                        subtitle: String(localized: "在浏览器查看服务状态、管理设备与邀请码")
                     ) {
                         Button("打开后台") {
                             state.openStatusPage()
@@ -871,7 +873,7 @@ struct SettingsView: View {
                         }
                         Spacer()
                         Button("复制") {
-                            copyToPasteboard(mcpURL, label: "连接器地址")
+                            copyToPasteboard(mcpURL, label: String(localized: "连接器地址"))
                         }
                         .buttonStyle(SubtleOutlineButtonStyle(compact: true))
                     }
@@ -887,16 +889,16 @@ struct SettingsView: View {
     private var snapshotsSection: some View {
         VStack(alignment: .leading, spacing: 24) {
             SettingsPageHeader(
-                title: "版本快照",
-                subtitle: "每次记忆变更自动生成外置 Git 快照，随时可追溯"
+                title: String(localized: "版本快照"),
+                subtitle: String(localized: "每次记忆变更自动生成外置 Git 快照，随时可追溯")
             )
 
             SettingsGroup {
                 if state.gitHistory.isEmpty {
                     CalmEmptyState(
                         icon: "clock.arrow.circlepath",
-                        title: "暂无快照记录",
-                        subtitle: "保存或写入新记忆后会自动生成外置 Git 版本快照"
+                        title: String(localized: "暂无快照记录"),
+                        subtitle: String(localized: "保存或写入新记忆后会自动生成外置 Git 版本快照")
                     )
                     .frame(height: 200)
                 } else {
@@ -940,19 +942,19 @@ struct SettingsView: View {
 
         return VStack(alignment: .leading, spacing: 24) {
             SettingsPageHeader(
-                title: "关于与更新",
-                subtitle: "从 GitHub Releases 检查新版本并自动替换重启"
+                title: String(localized: "关于与更新"),
+                subtitle: String(localized: "从 GitHub Releases 检查新版本并自动替换重启")
             )
 
             SettingsGroup {
                 HStack(spacing: 0) {
-                    SettingsMetricColumn(label: "当前版本", value: "v\(updater.currentVersion)", isNumeric: true)
+                    SettingsMetricColumn(label: String(localized: "当前版本"), value: "v\(updater.currentVersion)", isNumeric: true)
                     verticalDivider
-                    SettingsMetricColumn(label: "最新发布", value: updater.latest.map { "v\($0.version)" } ?? "—", isNumeric: true)
+                    SettingsMetricColumn(label: String(localized: "最新发布"), value: updater.latest.map { "v\($0.version)" } ?? "—", isNumeric: true)
                     verticalDivider
                     SettingsMetricColumn(
-                        label: "服务状态",
-                        value: state.isOnline ? "已同步" : "离线",
+                        label: String(localized: "服务状态"),
+                        value: state.isOnline ? String(localized: "已同步") : String(localized: "离线"),
                         statusDot: state.isOnline ? .ready : .warning
                     )
                 }
@@ -1019,11 +1021,43 @@ struct SettingsView: View {
 
                 SettingsRowDivider(leadingInset: 16)
 
-                SettingsActionRow(title: "GitHub 发布页", subtitle: "查看历史版本变更日志与手动安装包") {
+                SettingsActionRow(title: String(localized: "GitHub 发布页"), subtitle: String(localized: "查看历史版本变更日志与手动安装包")) {
                     Button("打开") {
                         NSWorkspace.shared.open(updater.latest?.pageURL ?? UpdateChecker.releasesPage)
                     }
                     .buttonStyle(SubtleOutlineButtonStyle(compact: true))
+                }
+            }
+
+            SettingsSectionLabel(String(localized: "界面语言"))
+
+            SettingsGroup {
+                SettingsActionRow(
+                    title: String(localized: "语言 / Language"),
+                    subtitle: languageNeedsRelaunch
+                        ? String(localized: "重启 App 后生效")
+                        : String(localized: "默认跟随系统语言，可单独为本 App 指定中文或英文")
+                ) {
+                    HStack(spacing: 8) {
+                        NeutralMenuPicker(title: appLanguage.title) {
+                            ForEach(AppLanguage.allCases) { option in
+                                Button {
+                                    guard option != appLanguage else { return }
+                                    appLanguage = option
+                                    AppLanguage.preferred = option
+                                    languageNeedsRelaunch = true
+                                } label: {
+                                    pickerItemLabel(option.title, selected: option == appLanguage)
+                                }
+                            }
+                        }
+                        .frame(width: 150)
+
+                        if languageNeedsRelaunch {
+                            Button("立即重启") { AppLanguage.relaunch() }
+                                .buttonStyle(SprucePrimaryButtonStyle(compact: true))
+                        }
+                    }
                 }
             }
         }
@@ -1045,15 +1079,15 @@ struct SettingsView: View {
     }
 
     private var updateStatusText: String {
-        let last = updater.lastChecked.map { "上次检查：\($0.formatted(date: .abbreviated, time: .shortened))" } ?? "尚未检查"
+        let last = updater.lastChecked.map { String(localized: "上次检查：\($0.formatted(date: .abbreviated, time: .shortened))") } ?? String(localized: "尚未检查")
         switch updater.phase {
         case .idle: return last
-        case .checking: return "正在连接 GitHub 检查更新…"
-        case .upToDate: return "已是最新版本 · \(last)"
-        case .available: return "发现新版本 v\(updater.latest?.version ?? "") · \(last)"
-        case .downloading: return "正在下载新版本安装包…"
-        case .installing: return "正在安装，App 将自动重启…"
-        case .failed(let msg): return "检查失败：\(msg)"
+        case .checking: return String(localized: "正在连接 GitHub 检查更新…")
+        case .upToDate: return String(localized: "已是最新版本 · \(last)")
+        case .available: return String(localized: "发现新版本 v\(updater.latest?.version ?? "") · \(last)")
+        case .downloading: return String(localized: "正在下载新版本安装包…")
+        case .installing: return String(localized: "正在安装，App 将自动重启…")
+        case .failed(let msg): return String(localized: "检查失败：\(msg)")
         }
     }
 }
@@ -1076,7 +1110,7 @@ private struct ChatGPTSubscriptionRow: View {
 
     private var identityText: String {
         let candidates = [oauth?.accountEmail, oauth?.accountName].compactMap { $0 }
-        return candidates.first(where: { !$0.isEmpty }) ?? "已连接"
+        return candidates.first(where: { !$0.isEmpty }) ?? String(localized: "已连接")
     }
 
     private var statusSemantic: SemanticStatus {
@@ -1089,7 +1123,7 @@ private struct ChatGPTSubscriptionRow: View {
             MonochromeRadioButton(
                 isSelected: isConnected && isDefault,
                 isDisabled: !isConnected || provider == nil,
-                helpText: isConnected ? "设为默认模型" : "请先完成授权登录",
+                helpText: isConnected ? String(localized: "设为默认模型") : String(localized: "请先完成授权登录"),
                 action: onSetDefault
             )
 
@@ -1192,13 +1226,13 @@ private struct ProviderMinimalRow: View {
         HStack(spacing: 10) {
             MonochromeRadioButton(
                 isSelected: isDefault,
-                helpText: "设为默认模型",
+                helpText: String(localized: "设为默认模型"),
                 action: onSetDefault
             )
 
             Button(action: onOpenEdit) {
                 HStack(spacing: 10) {
-                    Text(provider.name.isEmpty ? "未命名服务商" : provider.name)
+                    Text(provider.name.isEmpty ? String(localized: "未命名服务商") : provider.name)
                         .font(.system(size: 13.5, weight: .medium))
                         .foregroundStyle(Theme.textPrimary)
                         .lineLimit(1)
@@ -1285,12 +1319,12 @@ private struct ChatGPTSubscriptionSheet: View {
         if let match = discoveredModels.first(where: { $0.slug == slug }) {
             return match.displayName == match.slug ? match.displayName : "\(match.displayName)  (\(match.slug))"
         }
-        return slug.isEmpty ? "选择模型" : slug
+        return slug.isEmpty ? String(localized: "选择模型") : slug
     }
 
     private var reasoningLabel: String {
         let effort = draftProvider.defaultReasoningEffort
-        return effort == .auto ? "自动（由模型决定）" : "\(effort.label) · \(effort.subtitle)"
+        return effort == .auto ? String(localized: "自动（由模型决定）") : "\(effort.label) · \(effort.subtitle)"
     }
 
     var body: some View {
@@ -1331,7 +1365,7 @@ private struct ChatGPTSubscriptionSheet: View {
                                 HStack(spacing: 7) {
                                     let identity = [oauth?.accountEmail, oauth?.accountName]
                                         .compactMap { $0 }
-                                        .first(where: { !$0.isEmpty }) ?? (connected ? "已登录 ChatGPT" : "尚未登录")
+                                        .first(where: { !$0.isEmpty }) ?? (connected ? String(localized: "已登录 ChatGPT") : String(localized: "尚未登录"))
                                     Text(identity)
                                         .font(.system(size: 13.5, weight: .semibold))
                                         .foregroundStyle(Theme.textPrimary)
@@ -1347,8 +1381,8 @@ private struct ChatGPTSubscriptionSheet: View {
                                 }
 
                                 if connected {
-                                    let refreshText = oauth?.canRefresh == true ? "自动续期已开启" : "令牌有效期内"
-                                    let scopeText = oauth?.hasPlanUsageScope == true ? "订阅额度已授权" : "未勾选订阅额度"
+                                    let refreshText = oauth?.canRefresh == true ? String(localized: "自动续期已开启") : String(localized: "令牌有效期内")
+                                    let scopeText = oauth?.hasPlanUsageScope == true ? String(localized: "订阅额度已授权") : String(localized: "未勾选订阅额度")
                                     Text("\(scopeText) · \(refreshText) · \(discoveredModels.count) 个可用模型")
                                         .font(.system(size: 11.5))
                                         .foregroundStyle(Theme.textSecondary)
@@ -1407,7 +1441,7 @@ private struct ChatGPTSubscriptionSheet: View {
                                 .foregroundStyle(Theme.textSecondary)
 
                             NeutralMenuPicker(
-                                title: draftProvider.supportsReasoningEffort ? reasoningLabel : "当前模型不支持思考强度调节",
+                                title: draftProvider.supportsReasoningEffort ? reasoningLabel : String(localized: "当前模型不支持思考强度调节"),
                                 isDisabled: !draftProvider.supportsReasoningEffort
                             ) {
                                 ForEach(ReasoningEffort.allCases) { level in
@@ -1415,7 +1449,7 @@ private struct ChatGPTSubscriptionSheet: View {
                                         draftProvider.reasoningEffort = level.rawValue
                                         onPersist(draftProvider)
                                     } label: {
-                                        let label = level == .auto ? "自动（由模型决定）" : "\(level.label) · \(level.subtitle)"
+                                        let label = level == .auto ? String(localized: "自动（由模型决定）") : "\(level.label) · \(level.subtitle)"
                                         pickerItemLabel(label, selected: draftProvider.defaultReasoningEffort == level)
                                     }
                                 }
@@ -1486,7 +1520,7 @@ private struct ChatGPTSubscriptionSheet: View {
                                             await state.startChatGPTLogin(forceRegister: false, openBrowser: false)
                                         }
                                         if !state.chatgptAuthURL.isEmpty {
-                                            onCopy(state.chatgptAuthURL, "ChatGPT 授权链接")
+                                            onCopy(state.chatgptAuthURL, String(localized: "ChatGPT 授权链接"))
                                         }
                                     }
                                 }
@@ -1615,10 +1649,10 @@ private struct ProviderEditorSheet: View {
     let onDelete: (String) -> Void
 
     private static let protocolOptions: [(kind: String, label: String, defaultBaseUrl: String, models: [String])] = [
-        ("deepseek", "DeepSeek 官方", "https://api.deepseek.com/v1", ["deepseek-v4-pro", "deepseek-flash"]),
-        ("openai_compatible", "OpenAI 兼容中转站", "https://api.openai.com/v1", ["gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-terra", "gpt-6-luna"]),
-        ("claude", "Claude 原生 API", "https://api.anthropic.com", ["claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5-2", "claude-haiku-5-5"]),
-        ("gemini", "Gemini 原生 API", "https://generativelanguage.googleapis.com", ["gemini-4-neon", "gemini-4-carbon", "gemini-4-hydrogen", "gemini-4-argon", "gemini-3.5-flash-lite"]),
+        ("deepseek", String(localized: "DeepSeek 官方"), "https://api.deepseek.com/v1", ["deepseek-v4-pro", "deepseek-flash"]),
+        ("openai_compatible", String(localized: "OpenAI 兼容中转站"), "https://api.openai.com/v1", ["gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-terra", "gpt-6-luna"]),
+        ("claude", String(localized: "Claude 原生 API"), "https://api.anthropic.com", ["claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5-2", "claude-haiku-5-5"]),
+        ("gemini", String(localized: "Gemini 原生 API"), "https://generativelanguage.googleapis.com", ["gemini-4-neon", "gemini-4-carbon", "gemini-4-hydrogen", "gemini-4-argon", "gemini-3.5-flash-lite"]),
     ]
 
     init(
@@ -1648,7 +1682,7 @@ private struct ProviderEditorSheet: View {
 
     private var reasoningLabel: String {
         let effort = draft.defaultReasoningEffort
-        return effort == .auto ? "自动（由模型决定）" : "\(effort.label) · \(effort.subtitle)"
+        return effort == .auto ? String(localized: "自动（由模型决定）") : "\(effort.label) · \(effort.subtitle)"
     }
 
     private func switchProtocol(to newKind: String) {
@@ -1693,13 +1727,13 @@ private struct ProviderEditorSheet: View {
             // Form Body
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 12) {
-                    formField("名称") {
+                    formField(String(localized: "名称")) {
                         UnifiedFieldBox {
                             TextField("例如：DeepSeek 官方", text: $draft.name)
                         }
                     }
 
-                    formField("协议") {
+                    formField(String(localized: "协议")) {
                         NeutralMenuPicker(title: currentProtocol.label) {
                             ForEach(Self.protocolOptions, id: \.kind) { option in
                                 Button {
@@ -1723,10 +1757,10 @@ private struct ProviderEditorSheet: View {
                     }
                 }
 
-                formField("模型") {
+                formField(String(localized: "模型")) {
                     HStack(spacing: 8) {
                         UnifiedFieldBox {
-                            TextField(currentProtocol.models.first ?? "输入模型名", text: $draft.model)
+                            TextField(currentProtocol.models.first ?? String(localized: "输入模型名"), text: $draft.model)
                                 .font(.system(size: 12.5, design: .monospaced))
                         }
 
@@ -1772,16 +1806,16 @@ private struct ProviderEditorSheet: View {
                     }
                 }
 
-                formField("默认思考强度") {
+                formField(String(localized: "默认思考强度")) {
                     NeutralMenuPicker(
-                        title: draft.supportsReasoningEffort ? reasoningLabel : "当前模型不支持思考强度调节",
+                        title: draft.supportsReasoningEffort ? reasoningLabel : String(localized: "当前模型不支持思考强度调节"),
                         isDisabled: !draft.supportsReasoningEffort
                     ) {
                         ForEach(ReasoningEffort.allCases) { level in
                             Button {
                                 draft.reasoningEffort = level.rawValue
                             } label: {
-                                let label = level == .auto ? "自动（由模型决定）" : "\(level.label) · \(level.subtitle)"
+                                let label = level == .auto ? String(localized: "自动（由模型决定）") : "\(level.label) · \(level.subtitle)"
                                 pickerItemLabel(label, selected: draft.defaultReasoningEffort == level)
                             }
                         }

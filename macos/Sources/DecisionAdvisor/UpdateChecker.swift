@@ -93,13 +93,13 @@ final class UpdateChecker {
             } else {
                 phase = .upToDate
                 if userInitiated {
-                    presentInfoAlert(title: "已是最新版本", message: "当前版本 v\(currentVersion) 已是最新（最新发布 v\(info.version)）。")
+                    presentInfoAlert(title: String(localized: "已是最新版本"), message: String(localized: "当前版本 v\(currentVersion) 已是最新（最新发布 v\(info.version)）。"))
                 }
             }
         } catch {
             phase = .failed(error.localizedDescription)
             if userInitiated {
-                presentInfoAlert(title: "检查更新失败", message: error.localizedDescription)
+                presentInfoAlert(title: String(localized: "检查更新失败"), message: error.localizedDescription)
             }
         }
     }
@@ -109,11 +109,11 @@ final class UpdateChecker {
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         req.setValue("DecisionAdvisor-macOS/\(currentVersion)", forHTTPHeaderField: "User-Agent")
         let (data, resp) = try await URLSession.shared.data(for: req)
-        guard let http = resp as? HTTPURLResponse else { throw UpdateError.message("无效的服务器响应") }
+        guard let http = resp as? HTTPURLResponse else { throw UpdateError.message(String(localized: "无效的服务器响应")) }
         guard http.statusCode == 200 else {
-            if http.statusCode == 404 { throw UpdateError.message("公开仓库暂无正式发布版本") }
-            if http.statusCode == 403 { throw UpdateError.message("GitHub API 请求过于频繁，请稍后再试") }
-            throw UpdateError.message("GitHub 返回 HTTP \(http.statusCode)")
+            if http.statusCode == 404 { throw UpdateError.message(String(localized: "公开仓库暂无正式发布版本")) }
+            if http.statusCode == 403 { throw UpdateError.message(String(localized: "GitHub API 请求过于频繁，请稍后再试")) }
+            throw UpdateError.message(String(localized: "GitHub 返回 HTTP \(http.statusCode)"))
         }
 
         let release = try JSONDecoder().decode(GitHubRelease.self, from: data)
@@ -138,16 +138,16 @@ final class UpdateChecker {
     private func presentUpdateAlert(_ info: ReleaseInfo) {
         let alert = NSAlert()
         alert.alertStyle = .informational
-        alert.messageText = "发现新版本 v\(info.version)"
+        alert.messageText = String(localized: "发现新版本 v\(info.version)")
         let notes = Self.plainNotes(info.notes)
-        alert.informativeText = "当前版本 v\(currentVersion)。\n\n\(info.title)" + (notes.isEmpty ? "" : "\n\n\(notes)")
+        alert.informativeText = String(localized: "当前版本 v\(currentVersion)。\n\n\(info.title)") + (notes.isEmpty ? "" : "\n\n\(notes)")
         if info.assetURL != nil {
-            alert.addButton(withTitle: "下载并安装")
+            alert.addButton(withTitle: String(localized: "下载并安装"))
         } else {
-            alert.addButton(withTitle: "打开发布页")
+            alert.addButton(withTitle: String(localized: "打开发布页"))
         }
-        alert.addButton(withTitle: "稍后")
-        alert.addButton(withTitle: "跳过此版本")
+        alert.addButton(withTitle: String(localized: "稍后"))
+        alert.addButton(withTitle: String(localized: "跳过此版本"))
 
         switch alert.runModal() {
         case .alertFirstButtonReturn:
@@ -167,7 +167,7 @@ final class UpdateChecker {
         let alert = NSAlert()
         alert.messageText = title
         alert.informativeText = message
-        alert.addButton(withTitle: "好")
+        alert.addButton(withTitle: String(localized: "好"))
         alert.runModal()
     }
 
@@ -193,8 +193,8 @@ final class UpdateChecker {
         let currentApp = Bundle.main.bundleURL
         let parentDir = currentApp.deletingLastPathComponent()
         guard FileManager.default.isWritableFile(atPath: parentDir.path) else {
-            phase = .failed("无权写入 \(parentDir.path)")
-            presentInfoAlert(title: "无法自动安装", message: "当前 App 所在目录不可写：\(parentDir.path)\n已为你打开发布页，请手动下载安装。")
+            phase = .failed(String(localized: "无权写入 \(parentDir.path)"))
+            presentInfoAlert(title: String(localized: "无法自动安装"), message: String(localized: "当前 App 所在目录不可写：\(parentDir.path)\n已为你打开发布页，请手动下载安装。"))
             NSWorkspace.shared.open(info.pageURL)
             return
         }
@@ -203,13 +203,13 @@ final class UpdateChecker {
         do {
             let (tmpZip, resp) = try await URLSession.shared.download(from: assetURL)
             guard (resp as? HTTPURLResponse)?.statusCode == 200 else {
-                throw UpdateError.message("下载失败：HTTP \((resp as? HTTPURLResponse)?.statusCode ?? -1)")
+                throw UpdateError.message(String(localized: "下载失败：HTTP \((resp as? HTTPURLResponse)?.statusCode ?? -1)"))
             }
 
             if let expected = info.assetSHA256?.lowercased() {
                 let digest = SHA256.hash(data: try Data(contentsOf: tmpZip))
                 let actual = digest.map { String(format: "%02x", $0) }.joined()
-                guard actual == expected else { throw UpdateError.message("安装包 SHA-256 校验失败") }
+                guard actual == expected else { throw UpdateError.message(String(localized: "安装包 SHA-256 校验失败")) }
             }
 
             phase = .installing
@@ -221,15 +221,15 @@ final class UpdateChecker {
 
             guard let newApp = try FileManager.default.contentsOfDirectory(at: workDir, includingPropertiesForKeys: nil)
                 .first(where: { $0.pathExtension == "app" }) else {
-                throw UpdateError.message("安装包内未找到 .app")
+                throw UpdateError.message(String(localized: "安装包内未找到 .app"))
             }
             let newBundle = Bundle(url: newApp)
             guard newBundle?.bundleIdentifier == Bundle.main.bundleIdentifier else {
-                throw UpdateError.message("安装包的 Bundle ID 与当前 App 不一致，已中止")
+                throw UpdateError.message(String(localized: "安装包的 Bundle ID 与当前 App 不一致，已中止"))
             }
             let newVersion = newBundle?.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
             guard Self.compare(newVersion, currentVersion) == .orderedDescending else {
-                throw UpdateError.message("安装包版本 v\(newVersion) 不高于当前版本")
+                throw UpdateError.message(String(localized: "安装包版本 v\(newVersion) 不高于当前版本"))
             }
             try Self.run("/usr/bin/xattr", ["-cr", newApp.path])
 
@@ -237,7 +237,7 @@ final class UpdateChecker {
             NSApp.terminate(nil)
         } catch {
             phase = .failed(error.localizedDescription)
-            presentInfoAlert(title: "更新失败", message: error.localizedDescription)
+            presentInfoAlert(title: String(localized: "更新失败"), message: error.localizedDescription)
         }
     }
 
@@ -275,7 +275,7 @@ final class UpdateChecker {
         try proc.run()
         proc.waitUntilExit()
         guard proc.terminationStatus == 0 else {
-            throw UpdateError.message("\((tool as NSString).lastPathComponent) 执行失败（退出码 \(proc.terminationStatus)）")
+            throw UpdateError.message(String(localized: "\((tool as NSString).lastPathComponent) 执行失败（退出码 \(proc.terminationStatus)）"))
         }
     }
 

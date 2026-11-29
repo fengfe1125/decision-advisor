@@ -245,7 +245,7 @@ private struct SettingsSidebarRow: View {
                     .foregroundStyle(isSelected ? Theme.textPrimary : Theme.textSecondary)
                     .frame(width: 18)
 
-                Text(tab.rawValue)
+                Text(tab.title)
                     .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
                     .foregroundStyle(isSelected ? Theme.textPrimary : Theme.textSecondary)
 
@@ -438,7 +438,7 @@ private struct SidebarNavRow: View {
                     .foregroundStyle(isSelected ? Theme.textPrimary : Theme.textSecondary)
                     .frame(width: 18)
 
-                Text(section.rawValue)
+                Text(section.title)
                     .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
                     .foregroundStyle(isSelected ? Theme.textPrimary : Theme.textSecondary)
 
@@ -493,7 +493,7 @@ private struct SessionSidebarRow: View {
                         .frame(width: 16)
 
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(session.title.isEmpty ? "未命名对话" : session.title)
+                        Text(session.title.isEmpty ? String(localized: "未命名对话") : session.title)
                             .font(.system(size: 12.5, weight: isActive ? .semibold : .regular))
                             .foregroundStyle(isActive ? Theme.textPrimary : Theme.textSecondary)
                             .lineLimit(1)
@@ -543,21 +543,34 @@ private struct SessionSidebarRow: View {
 private struct ToastBannerView: View {
     let message: String
 
+    // 横幅文案已本地化，按 emoji + 中英文关键词判断语气。
+    private var isFailure: Bool {
+        if message.contains("❌") || message.contains("失败") || message.contains("无法连接") { return true }
+        let lower = message.lowercased()
+        return ["failed", "couldn't", "could not", "unable", "error"].contains { lower.contains($0) }
+    }
+
+    private var isSuccess: Bool {
+        if message.contains("✅") || message.contains("已") || message.contains("完成") { return true }
+        let lower = message.lowercased()
+        return ["saved", "copied", "deleted", "done", "complete", "success", "updated", "created", "revoked"].contains { lower.contains($0) }
+    }
+
     private var iconName: String {
-        if message.contains("❌") || message.contains("失败") || message.contains("无法连接") {
+        if isFailure {
             return "exclamationmark.circle.fill"
         }
-        if message.contains("✅") || message.contains("已") || message.contains("完成") {
+        if isSuccess {
             return "checkmark.circle.fill"
         }
         return "info.circle.fill"
     }
 
     private var iconColor: Color {
-        if message.contains("❌") || message.contains("失败") || message.contains("无法连接") {
+        if isFailure {
             return Theme.danger
         }
-        if message.contains("✅") || message.contains("已") || message.contains("完成") {
+        if isSuccess {
             return Theme.success
         }
         return Theme.textSecondary

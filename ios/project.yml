@@ -2,18 +2,23 @@ name: DecisionAdvisorMobile
 options:
   deploymentTarget:
     iOS: "17.0"
+  developmentLanguage: zh-Hans
 settings:
   base:
     SWIFT_VERSION: "6.0"
+    SWIFT_EMIT_LOC_STRINGS: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
 targets:
   DecisionAdvisorMobile:
     type: application
     platform: iOS
     sources: [Sources]
+    # 团队与 App 标识在 Config/Signing.xcconfig，本机覆盖写在 Config/Signing.local.xcconfig（不入库）
+    configFiles:
+      Debug: Config/Signing.xcconfig
+      Release: Config/Signing.xcconfig
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.sakura.DecisionAdvisorMobile
-        DEVELOPMENT_TEAM: FZNVTA2X9J
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: 成长顾问
         INFOPLIST_KEY_UILaunchScreen_Generation: YES

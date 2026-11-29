@@ -36,13 +36,13 @@ struct SidebarAccountFooter: View {
     @State private var isHovering = false
 
     private var title: String {
-        guard state.isSignedIn else { return "登录账号" }
+        guard state.isSignedIn else { return String(localized: "登录账号") }
         return state.accountDisplayName.isEmpty ? state.accountUsername : state.accountDisplayName
     }
 
     private var subtitle: String {
-        guard state.isSignedIn else { return "同步对话与记忆" }
-        return state.isOnline ? "已同步" : "离线"
+        guard state.isSignedIn else { return String(localized: "同步对话与记忆") }
+        return state.isOnline ? String(localized: "已同步") : String(localized: "离线")
     }
 
     var body: some View {
@@ -145,13 +145,13 @@ private struct AccountMenuPopover: View {
 
             divider
 
-            MenuRow(icon: "person.crop.circle", title: "账号与同步") {
+            MenuRow(icon: "person.crop.circle", title: String(localized: "账号与同步")) {
                 close(); state.openAccountSettings()
             }
-            MenuRow(icon: "gearshape", title: "设置", shortcut: "⌘,") {
+            MenuRow(icon: "gearshape", title: String(localized: "设置"), shortcut: "⌘,") {
                 close(); state.selectSection(.settings)
             }
-            MenuRow(icon: "waveform.path.ecg", title: "网页后台", trailingIcon: "arrow.up.right") {
+            MenuRow(icon: "waveform.path.ecg", title: String(localized: "网页后台"), trailingIcon: "arrow.up.right") {
                 close(); state.openStatusPage()
             }
 
@@ -159,22 +159,22 @@ private struct AccountMenuPopover: View {
 
             MenuRow(
                 icon: updater.hasUpdate ? "arrow.down.circle" : "info.circle",
-                title: updater.hasUpdate ? "有新版本 v\(updater.latest?.version ?? "")" : "关于与更新",
+                title: updater.hasUpdate ? String(localized: "有新版本 v\(updater.latest?.version ?? "")") : String(localized: "关于与更新"),
                 trailingText: "v\(updater.currentVersion)",
                 tint: updater.hasUpdate ? Theme.warning : nil
             ) {
                 close(); state.openAboutAndUpdates()
             }
-            MenuRow(icon: "arrow.clockwise", title: "刷新数据", shortcut: "⌘R") {
+            MenuRow(icon: "arrow.clockwise", title: String(localized: "刷新数据"), shortcut: "⌘R") {
                 close(); Task { await state.bootstrap() }
             }
-            MenuRow(icon: "folder", title: "打开本机备份目录") {
+            MenuRow(icon: "folder", title: String(localized: "打开本机备份目录")) {
                 close(); NSWorkspace.shared.open(URL(fileURLWithPath: state.localICloudVaultPath))
             }
 
             divider
 
-            MenuRow(icon: "rectangle.portrait.and.arrow.right", title: "退出登录", tint: Theme.danger) {
+            MenuRow(icon: "rectangle.portrait.and.arrow.right", title: String(localized: "退出登录"), tint: Theme.danger) {
                 close(); Task { await state.signOut() }
             }
             .padding(.bottom, 6)
@@ -249,6 +249,14 @@ private enum AccountSheetMode: String, CaseIterable, Identifiable {
     case login = "登录"
     case register = "创建账号"
     var id: String { rawValue }
+
+    /// 界面显示名（rawValue 是稳定标识，不随语言变化）。
+    var title: String {
+        switch self {
+        case .login: return String(localized: "登录")
+        case .register: return String(localized: "创建账号")
+        }
+    }
 }
 
 struct AccountSheetView: View {
@@ -301,31 +309,31 @@ struct AccountSheetView: View {
             UnifiedSegmentedControl(
                 options: AccountSheetMode.allCases,
                 selection: $mode,
-                label: { $0.rawValue },
+                label: { $0.title },
                 compact: true
             )
             .padding(.bottom, 16)
 
             VStack(alignment: .leading, spacing: 10) {
-                field("账号") {
+                field(String(localized: "账号")) {
                     TextField("用户名", text: $username)
                         .textContentType(.username)
                         .focused($focused, equals: .username)
                         .onSubmit { focused = .password }
                 }
-                field("密码") {
+                field(String(localized: "密码")) {
                     SecureField(mode == .register ? "至少 6 位" : "密码", text: $password)
                         .textContentType(mode == .register ? .newPassword : .password)
                         .focused($focused, equals: .password)
                         .onSubmit { mode == .register ? (focused = .displayName) : submit() }
                 }
                 if mode == .register {
-                    field("昵称（可选）") {
+                    field(String(localized: "昵称（可选）")) {
                         TextField("在 App 中显示的名字", text: $displayName)
                             .focused($focused, equals: .displayName)
                             .onSubmit { focused = .invite }
                     }
-                    field("邀请码") {
+                    field(String(localized: "邀请码")) {
                         TextField("DA-XXXX-XXXX，向已有账号的人索取", text: $inviteCode)
                             .focused($focused, equals: .invite)
                             .onSubmit(submit)
@@ -401,7 +409,7 @@ private enum InviteExpiryOption: Int, CaseIterable, Identifiable {
     case day30 = 30
 
     var id: Int { rawValue }
-    var label: String { rawValue == 1 ? "1 天" : "\(rawValue) 天" }
+    var label: String { rawValue == 1 ? String(localized: "1 天") : String(localized: "\(rawValue) 天") }
 }
 
 struct InviteCodesCard: View {
@@ -461,7 +469,7 @@ struct InviteCodesCard: View {
                         Button("复制") {
                             NSPasteboard.general.clearContents()
                             NSPasteboard.general.setString(code, forType: .string)
-                            state.showBanner("已复制邀请码")
+                            state.showBanner(String(localized: "已复制邀请码"))
                         }
                         .buttonStyle(SubtleOutlineButtonStyle(compact: true))
                         Button {
@@ -535,10 +543,10 @@ private struct InviteRow: View {
 
     private var statusText: String {
         switch invite.state {
-        case "active": return "\(Self.shortDate(invite.expiresAt)) 到期"
-        case "used": return "已被 @\(invite.usedBy ?? "?") 使用 · \(Self.shortDate(invite.usedAt))"
-        case "revoked": return "已撤销"
-        case "expired": return "已过期"
+        case "active": return String(localized: "\(Self.shortDate(invite.expiresAt)) 到期")
+        case "used": return String(localized: "已被 @\(invite.usedBy ?? "?") 使用 · \(Self.shortDate(invite.usedAt))")
+        case "revoked": return String(localized: "已撤销")
+        case "expired": return String(localized: "已过期")
         default: return invite.state
         }
     }

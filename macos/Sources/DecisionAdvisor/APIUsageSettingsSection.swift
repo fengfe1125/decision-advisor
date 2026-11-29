@@ -12,7 +12,7 @@ struct APIUsageSettingsSection: View {
     @State private var errorText: String?
     @State private var refreshNonce = 0
 
-    private static let unsupportedText = "当前服务器尚未提供 API 用量统计，部署 v0.25 及以上的后端后即可查看。"
+    private static let unsupportedText = String(localized: "当前服务器尚未提供 API 用量统计，部署 v0.25 及以上的后端后即可查看。")
 
     private var currentData: APIUsageDTO? {
         data?.range == range.rawValue ? data : nil
@@ -25,18 +25,18 @@ struct APIUsageSettingsSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             SettingsPageHeader(
-                title: "API 用量",
-                subtitle: "顾问每次回复消耗的 Token 与各模型调用情况，数据来自当前连接的服务器"
+                title: String(localized: "API 用量"),
+                subtitle: String(localized: "顾问每次回复消耗的 Token 与各模型调用情况，数据来自当前连接的服务器")
             )
 
             if !state.serverSupportsAPIUsage {
                 SettingsGroup {
-                    CalmEmptyState(icon: "server.rack", title: "暂不可用", subtitle: Self.unsupportedText)
+                    CalmEmptyState(icon: "server.rack", title: String(localized: "暂不可用"), subtitle: Self.unsupportedText)
                         .frame(height: 180)
                 }
             } else {
                 VStack(alignment: .leading, spacing: 8) {
-                    SettingsSectionLabel("总览") {
+                    SettingsSectionLabel(String(localized: "总览")) {
                         HStack(spacing: 8) {
                             if isLoading {
                                 ProgressView().controlSize(.mini)
@@ -62,12 +62,12 @@ struct APIUsageSettingsSection: View {
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
-                    SettingsSectionLabel("Token 热力图")
+                    SettingsSectionLabel(String(localized: "Token 热力图"))
                     heatmapGroup
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
-                    SettingsSectionLabel("按模型")
+                    SettingsSectionLabel(String(localized: "按模型"))
                     modelsGroup
                 }
 
@@ -90,22 +90,22 @@ struct APIUsageSettingsSection: View {
         SettingsGroup {
             if let o = currentData?.overview {
                 let t = o.tokens
-                UsageRow(title: "Token 总量", value: APIUsageFormat.compact(t.total), detail: APIUsageFormat.integer(t.total))
+                UsageRow(title: String(localized: "Token 总量"), value: APIUsageFormat.compact(t.total), detail: APIUsageFormat.integer(t.total))
                 SettingsRowDivider()
-                UsageRow(title: "输入", value: APIUsageFormat.compact(t.input), detail: APIUsageFormat.integer(t.input))
+                UsageRow(title: String(localized: "输入"), value: APIUsageFormat.compact(t.input), detail: APIUsageFormat.integer(t.input))
                 SettingsRowDivider()
-                UsageRow(title: "输出", value: APIUsageFormat.compact(t.output), detail: APIUsageFormat.integer(t.output))
+                UsageRow(title: String(localized: "输出"), value: APIUsageFormat.compact(t.output), detail: APIUsageFormat.integer(t.output))
                 SettingsRowDivider()
                 UsageRow(
-                    title: "缓存命中",
+                    title: String(localized: "缓存命中"),
                     value: t.cacheHitRate.map(APIUsageFormat.percent) ?? "—",
-                    detail: t.cached > 0 ? "命中 \(APIUsageFormat.compact(t.cached)) 输入 Token" : nil
+                    detail: t.cached > 0 ? String(localized: "命中 \(APIUsageFormat.compact(t.cached)) 输入 Token") : nil
                 )
                 SettingsRowDivider()
                 UsageRow(
-                    title: "调用次数",
+                    title: String(localized: "调用次数"),
                     value: APIUsageFormat.integer(o.assistantMessages),
-                    detail: "已记录 Token 的 \(APIUsageFormat.integer(t.trackedReplies)) 次"
+                    detail: String(localized: "已记录 Token 的 \(APIUsageFormat.integer(t.trackedReplies)) 次")
                 )
             } else if let errorText {
                 errorState(errorText)
@@ -127,8 +127,8 @@ struct APIUsageSettingsSection: View {
                 } else {
                     CalmEmptyState(
                         icon: "square.grid.3x3",
-                        title: "暂不可用",
-                        subtitle: "部署 v0.30 及以上的后端后即可查看每日 Token 热力图。"
+                        title: String(localized: "暂不可用"),
+                        subtitle: String(localized: "部署 v0.30 及以上的后端后即可查看每日 Token 热力图。")
                     )
                     .frame(height: 140)
                 }
@@ -147,7 +147,7 @@ struct APIUsageSettingsSection: View {
         SettingsGroup {
             if let models = currentData?.models {
                 if models.isEmpty {
-                    CalmEmptyState(icon: "cpu", title: "暂无调用", subtitle: "这个时间范围内还没有顾问回复")
+                    CalmEmptyState(icon: "cpu", title: String(localized: "暂无调用"), subtitle: String(localized: "这个时间范围内还没有顾问回复"))
                         .frame(height: 140)
                 } else {
                     let maxTokens = max(1, models.map(\.tokens).max() ?? 1)
@@ -189,9 +189,9 @@ struct APIUsageSettingsSection: View {
     }
 
     private func footnote(_ o: APIUsageOverviewDTO) -> String {
-        var text = "统计顾问对话里每条回复上报的 Token；记忆提炼、导入等后台调用暂不计入。"
+        var text = String(localized: "统计顾问对话里每条回复上报的 Token；记忆提炼、导入等后台调用暂不计入。")
         if o.tokens.trackedReplies < o.assistantMessages {
-            text += "v0.25 之前的回复没有记录 Token，所以已记录次数少于调用次数。"
+            text += String(localized: "v0.25 之前的回复没有记录 Token，所以已记录次数少于调用次数。")
         }
         return text
     }
@@ -210,7 +210,7 @@ struct APIUsageSettingsSection: View {
             return
         } catch {
             if (error as? URLError)?.code == .cancelled { return }
-            errorText = "加载失败：\(error.localizedDescription)"
+            errorText = String(localized: "加载失败：\(error.localizedDescription)")
         }
     }
 }
@@ -224,9 +224,9 @@ enum APIUsageRange: String, CaseIterable, Identifiable, Hashable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .days7: return "7 天"
-        case .days30: return "30 天"
-        case .all: return "全部"
+        case .days7: return String(localized: "7 天")
+        case .days30: return String(localized: "30 天")
+        case .all: return String(localized: "全部")
         }
     }
 }
@@ -240,6 +240,12 @@ enum APIUsageFormat {
     /// 1,234 → "1,234"；48,800 → "4.9万"；488,300,000 → "4.88亿"
     static func compact(_ n: Int) -> String {
         let v = Double(n)
+        guard AppLanguage.isChineseUI else {
+            // 英文界面：48,800 → "48.8K"；488,300,000 → "488M"
+            return v >= 10_000
+                ? v.formatted(.number.notation(.compactName).precision(.fractionLength(0...1)).locale(AppLanguage.locale))
+                : integer(n)
+        }
         if v >= 100_000_000 {
             return (v / 100_000_000).formatted(.number.precision(.fractionLength(0...2))) + "亿"
         }
@@ -296,7 +302,7 @@ private struct ModelUsageRow: View {
                         .foregroundStyle(Theme.textPrimary)
                         .lineLimit(1)
                         .truncationMode(.middle)
-                    Text([model.providerName, "\(model.sessions) 个对话"].filter { !$0.isEmpty }.joined(separator: " · "))
+                    Text([model.providerName, String(localized: "\(model.sessions) 个对话")].filter { !$0.isEmpty }.joined(separator: " · "))
                         .font(.system(size: 11.5))
                         .foregroundStyle(Theme.textTertiary)
                 }
@@ -342,11 +348,31 @@ struct TokenHeatmapLayout: Sendable {
         var weekday: Int { index % 7 }
 
         var title: String {
-            "\(month)月\(day)日 周\(TokenHeatmapLayout.weekdayNames[weekday])"
+            guard !AppLanguage.isChineseUI,
+                  let date = Calendar(identifier: .gregorian).date(from: DateComponents(year: year, month: month, day: day))
+            else { return "\(month)月\(day)日 周\(TokenHeatmapLayout.weekdayNames[weekday])" }
+            return date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().locale(AppLanguage.locale))
         }
     }
 
-    static let weekdayNames = ["一", "二", "三", "四", "五", "六", "日"]
+    static let weekdayNames = [
+        String(localized: "calendar.weekday.mon", defaultValue: "一"),
+        String(localized: "calendar.weekday.tue", defaultValue: "二"),
+        String(localized: "calendar.weekday.wed", defaultValue: "三"),
+        String(localized: "calendar.weekday.thu", defaultValue: "四"),
+        String(localized: "calendar.weekday.fri", defaultValue: "五"),
+        String(localized: "calendar.weekday.sat", defaultValue: "六"),
+        String(localized: "calendar.weekday.sun", defaultValue: "日"),
+    ]
+
+    /// 列顶部的月份标签：中文「11月」，英文「Nov」。
+    static func monthLabel(_ month: Int) -> String {
+        guard !AppLanguage.isChineseUI else { return "\(month)月" }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = AppLanguage.locale
+        let symbols = calendar.shortMonthSymbols
+        return (1...symbols.count).contains(month) ? symbols[month - 1] : "\(month)"
+    }
 
     let days: [Day]
     let weeks: Int
@@ -389,11 +415,11 @@ struct TokenHeatmapLayout: Sendable {
 
         var labels = [String?](repeating: nil, count: weeks)
         for d in items where d.day == 1 {
-            labels[d.index / 7] = "\(d.month)月"
+            labels[d.index / 7] = Self.monthLabel(d.month)
         }
         // 第一列没有 1 号时也标上月份，除非紧挨着下一个标签会重叠。
         if let firstDay = items.first, !labels.prefix(3).contains(where: { $0 != nil }) {
-            labels[0] = "\(firstDay.month)月"
+            labels[0] = Self.monthLabel(firstDay.month)
         }
         monthLabels = labels
     }
@@ -412,9 +438,9 @@ struct TokenHeatmapLayout: Sendable {
 
     func detail(for day: Day) -> String {
         guard day.tokens > 0 else {
-            return day.messages > 0 ? "\(day.title) · \(day.messages) 条消息，未记录 Token" : "\(day.title) · 没有用量"
+            return day.messages > 0 ? String(localized: "\(day.title) · \(day.messages) 条消息，未记录 Token") : String(localized: "\(day.title) · 没有用量")
         }
-        return "\(day.title) · \(APIUsageFormat.compact(day.tokens)) Token · \(day.messages) 条消息"
+        return String(localized: "\(day.title) · \(APIUsageFormat.compact(day.tokens)) Token · \(day.messages) 条消息")
     }
 }
 
@@ -433,9 +459,9 @@ private struct TokenHeatmapCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline, spacing: 22) {
-                stat("近 \(layout.weeks) 周", APIUsageFormat.compact(layout.totalTokens), unit: "Token")
-                stat("有用量", "\(layout.activeDays)", unit: "天")
-                stat("单日最高", APIUsageFormat.compact(layout.maxTokens), unit: "Token")
+                stat(String(localized: "近 \(layout.weeks) 周"), APIUsageFormat.compact(layout.totalTokens), unit: "Token")
+                stat(String(localized: "有用量"), "\(layout.activeDays)", unit: String(localized: "天"))
+                stat(String(localized: "单日最高"), APIUsageFormat.compact(layout.maxTokens), unit: "Token")
                 Spacer(minLength: 0)
             }
 

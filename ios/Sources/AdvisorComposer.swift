@@ -85,7 +85,7 @@ final class GrowingChatTextView: UITextView {
             modifierFlags: .command,
             action: #selector(handleCommandReturn)
         )
-        sendCommand.discoverabilityTitle = "发送消息"
+        sendCommand.discoverabilityTitle = String(localized: "发送消息")
         return [sendCommand]
     }
 
@@ -313,7 +313,7 @@ struct AdvisorComposer: View {
                     text: $model.draft,
                     isFocused: $isFocused,
                     placeholder: model.mode.placeholder,
-                    accessibilityLabel: "消息输入框",
+                    accessibilityLabel: String(localized: "消息输入框"),
                     accessibilityIdentifier: "advisor-message",
                     maxVisibleLines: 6,
                     onCommandReturn: handleSend
@@ -414,7 +414,7 @@ struct AdvisorComposer: View {
                 if model.useAsOfDate {
                     activeContextChip(
                         icon: "calendar.badge.clock",
-                        title: "回溯 \(model.formattedAsOf)",
+                        title: String(localized: "回溯 \(model.formattedAsOf)"),
                         tint: AdvisorTheme.accentInk,
                         background: AdvisorTheme.accentSoft,
                         onTap: { showContextSheet = true },
@@ -424,7 +424,7 @@ struct AdvisorComposer: View {
                 if model.allowSensitive {
                     activeContextChip(
                         icon: "lock.open",
-                        title: "本轮含敏感记忆",
+                        title: String(localized: "本轮含敏感记忆"),
                         tint: AdvisorTheme.warning,
                         background: AdvisorTheme.warningSoft,
                         onTap: { showContextSheet = true },

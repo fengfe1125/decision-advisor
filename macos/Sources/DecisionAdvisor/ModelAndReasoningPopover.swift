@@ -118,7 +118,7 @@ struct ModelAndReasoningPopover: View {
             return "Gemini"
         default:
             let trimmed = provider.name.trimmingCharacters(in: .whitespacesAndNewlines)
-            return trimmed.isEmpty ? "中转站" : trimmed
+            return trimmed.isEmpty ? String(localized: "中转站") : trimmed
         }
     }
 
@@ -261,7 +261,7 @@ struct ModelAndReasoningPopover: View {
                     }
                     .buttonStyle(.plain)
                     .onHover { isModelTriggerHovering = $0 }
-                    .help(canExpand ? (isModelListExpanded ? "收起模型列表" : "点击展开并切换模型（共 \(options.count) 个）") : current.providerName)
+                    .help(canExpand ? (isModelListExpanded ? String(localized: "收起模型列表") : String(localized: "点击展开并切换模型（共 \(options.count) 个）")) : current.providerName)
 
                     // Inline expandable flat compact list (~5 rows max, scrollable)
                     if isModelListExpanded && canExpand {
@@ -389,7 +389,7 @@ private struct CompactModelOptionRow: View {
     @State private var isHovering = false
 
     private var trailingTag: String? {
-        if !option.supportsReasoning { return "无思考" }
+        if !option.supportsReasoning { return String(localized: "无思考") }
         if showSourceTag { return option.shortSourceLabel }
         return nil
     }
@@ -731,12 +731,12 @@ struct StardustReasoningSliderCard: View {
 
     private func shortTickLabel(for level: ReasoningEffort) -> String {
         switch level {
-        case .auto: return "自动"
-        case .none: return "关闭"
-        case .low: return "低"
-        case .medium: return "中"
-        case .high: return "高"
-        case .xhigh: return "极高"
+        case .auto: return String(localized: "自动")
+        case .none: return String(localized: "reasoning.effort.off", defaultValue: "关闭")
+        case .low: return String(localized: "低")
+        case .medium: return String(localized: "中")
+        case .high: return String(localized: "高")
+        case .xhigh: return String(localized: "极高")
         }
     }
 
@@ -791,24 +791,24 @@ struct StardustReasoningSliderCard: View {
     }
 
     private var valueLabelText: String {
-        guard supported else { return "不支持" }
+        guard supported else { return String(localized: "不支持") }
         let current = activePreviewEffort
         if current == .auto && presetDefault != .auto {
-            return "自动·\(presetDefault.pillLabel)"
+            return String(localized: "自动·\(presetDefault.pillLabel)")
         }
         return current.label
     }
 
     private var descriptionText: String {
         guard supported else {
-            return "当前模型（\(activeProvider?.displayModelName ?? "")）不支持调节思考强度"
+            return String(localized: "当前模型（\(activeProvider?.displayModelName ?? "")）不支持调节思考强度")
         }
         let current = activePreviewEffort
         if current == .auto {
             if presetDefault != .auto {
-                return "遵循当前模型预设（\(presetDefault.label)），拖动滑块可手动接管"
+                return String(localized: "遵循当前模型预设（\(presetDefault.label)），拖动滑块可手动接管")
             }
-            return "由模型默认策略自动决定，拖动滑块可随时手动指定"
+            return String(localized: "由模型默认策略自动决定，拖动滑块可随时手动指定")
         }
         return current.subtitle
     }

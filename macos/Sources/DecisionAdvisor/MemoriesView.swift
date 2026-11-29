@@ -37,7 +37,7 @@ struct MemoriesView: View {
                             UnifiedSegmentedControl(
                                 options: MemoryViewMode.allCases,
                                 selection: $state.memoryViewMode,
-                                label: { $0.rawValue },
+                                label: { $0.title },
                                 compact: true
                             )
                             .frame(maxWidth: showReader ? .infinity : 260)
@@ -122,7 +122,7 @@ struct MemoriesView: View {
                                     HStack(spacing: 6) {
                                         ForEach(state.categories) { cat in
                                             FilterPillButton(
-                                                title: cat.label,
+                                                title: L(cat.label),
                                                 isSelected: state.selectedCategory == cat.id
                                             ) {
                                                 state.selectedCategory = cat.id
@@ -131,7 +131,7 @@ struct MemoriesView: View {
                                         }
 
                                         FilterPillButton(
-                                            title: "★ 高显著",
+                                            title: String(localized: "★ 高显著"),
                                             isSelected: state.highImportanceOnly
                                         ) {
                                             state.highImportanceOnly.toggle()
@@ -142,7 +142,7 @@ struct MemoriesView: View {
                             } else {
                                 HStack(spacing: 8) {
                                     FilterPillButton(
-                                        title: "回溯截止日期",
+                                        title: String(localized: "回溯截止日期"),
                                         isSelected: state.searchUseAsOf
                                     ) {
                                         state.searchUseAsOf.toggle()
@@ -252,10 +252,10 @@ private struct MemoryCardsListView: View {
         if state.memories.isEmpty {
             CalmEmptyState(
                 icon: state.memoryViewMode == .semantic ? "sparkle.magnifyingglass" : "doc.text",
-                title: state.memoryViewMode == .semantic ? "语义记忆检索" : "暂无匹配记忆",
+                title: state.memoryViewMode == .semantic ? String(localized: "语义记忆检索") : String(localized: "暂无匹配记忆"),
                 subtitle: state.memoryViewMode == .semantic
-                    ? "输入一个场景、情绪或问题，回车通过中文向量与图谱召回相关记忆"
-                    : "尝试调整分类筛选或搜索关键词"
+                    ? String(localized: "输入一个场景、情绪或问题，回车通过中文向量与图谱召回相关记忆")
+                    : String(localized: "尝试调整分类筛选或搜索关键词")
             )
         } else {
             ScrollView {
@@ -295,7 +295,7 @@ private struct MemoryListCard: View {
 
                     Spacer(minLength: 4)
 
-                    Text(item.categoryLabel)
+                    Text(L(item.categoryLabel))
                         .font(.system(size: 10.5, weight: .medium))
                         .foregroundStyle(isSelected ? Theme.accent : Theme.textSecondary)
                         .padding(.horizontal, 7)
@@ -367,8 +367,8 @@ private struct MemoryTimelineListView: View {
         if state.timelineItems.isEmpty {
             CalmEmptyState(
                 icon: "calendar.day.timeline.left",
-                title: "时间轴暂无记录",
-                subtitle: "记录经历并标注事件发生时间后，将在此按人生轨迹呈现"
+                title: String(localized: "时间轴暂无记录"),
+                subtitle: String(localized: "记录经历并标注事件发生时间后，将在此按人生轨迹呈现")
             )
         } else {
             ScrollView {
@@ -432,7 +432,7 @@ private struct TimelineRowCard: View {
                             .foregroundStyle(Theme.accent)
                         Text("·")
                             .foregroundStyle(Theme.textTertiary)
-                        Text(item.categoryLabel)
+                        Text(L(item.categoryLabel))
                             .font(.system(size: 11))
                             .foregroundStyle(Theme.textTertiary)
                         Spacer()
@@ -480,8 +480,8 @@ private struct MemoryGraphListView: View {
         if state.graphData.nodes.isEmpty {
             CalmEmptyState(
                 icon: "point.3.connected.trianglepath.dotted",
-                title: "暂无图谱关联",
-                subtitle: "记忆中出现双链、共同人物或同章节时将自动编织关系图谱"
+                title: String(localized: "暂无图谱关联"),
+                subtitle: String(localized: "记忆中出现双链、共同人物或同章节时将自动编织关系图谱")
             )
         } else {
             ScrollView {
@@ -570,9 +570,9 @@ private struct MemoryGraphListView: View {
 
     private func relationLabel(_ type: String) -> String {
         switch type {
-        case "wikilink": return "双链关联"
-        case "shared_person": return "共同人物"
-        default: return "同一章节"
+        case "wikilink": return String(localized: "双链关联")
+        case "shared_person": return String(localized: "共同人物")
+        default: return String(localized: "同一章节")
         }
     }
 
@@ -691,20 +691,20 @@ struct MemoryDocumentContentView: View {
 
                 FlowLayout(spacing: 8, lineSpacing: 6) {
                     if showSensitiveBadge && detail.privacy == "sensitive" {
-                        MetaTagPill(icon: "lock.fill", text: "敏感保护", tint: Theme.danger, bg: Theme.dangerSoft)
+                        MetaTagPill(icon: "lock.fill", text: String(localized: "敏感保护"), tint: Theme.danger, bg: Theme.dangerSoft)
                     }
-                    MetaTagPill(icon: "folder", text: detail.categoryLabel, tint: Theme.accent, bg: Theme.accentSoft)
+                    MetaTagPill(icon: "folder", text: L(detail.categoryLabel), tint: Theme.accent, bg: Theme.accentSoft)
                     MetaTagPill(
                         icon: "star.fill",
-                        text: "显著性 \(detail.importance)/10",
+                        text: String(localized: "显著性 \(detail.importance)/10"),
                         tint: detail.importance >= 7 ? Theme.warning : Theme.textSecondary,
                         bg: detail.importance >= 7 ? Theme.warningSoft : Theme.surfaceSubtle
                     )
                     if !detail.eventTime.isEmpty {
-                        MetaTagPill(icon: "calendar", text: "发生于 \(detail.eventTime)", tint: Theme.textSecondary, bg: Theme.surfaceSubtle)
+                        MetaTagPill(icon: "calendar", text: String(localized: "发生于 \(detail.eventTime)"), tint: Theme.textSecondary, bg: Theme.surfaceSubtle)
                     }
                     if !detail.recordedAt.isEmpty {
-                        MetaTagPill(icon: "clock", text: "记录于 \(String(detail.recordedAt.prefix(10)))", tint: Theme.textTertiary, bg: Theme.surfaceSubtle.opacity(0.7))
+                        MetaTagPill(icon: "clock", text: String(localized: "记录于 \(String(detail.recordedAt.prefix(10)))"), tint: Theme.textTertiary, bg: Theme.surfaceSubtle.opacity(0.7))
                     }
                 }
             }
@@ -902,8 +902,8 @@ private struct MemoryReaderPane: View {
             } else {
                 CalmEmptyState(
                     icon: "book.pages",
-                    title: "选择一篇记忆开始阅读",
-                    subtitle: "支持情绪结构卡片、中文语义召回、人生双时间轴与原生 Markdown 实时编辑"
+                    title: String(localized: "选择一篇记忆开始阅读"),
+                    subtitle: String(localized: "支持情绪结构卡片、中文语义召回、人生双时间轴与原生 Markdown 实时编辑")
                 )
             }
         }
@@ -973,13 +973,13 @@ private struct EmotionDetailCard: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 if let trig = emotion.trigger, !trig.isEmpty {
-                    EmotionKVRow(label: "触发", value: trig)
+                    EmotionKVRow(label: String(localized: "触发"), value: trig)
                 }
                 if let body = emotion.body, !body.isEmpty {
-                    EmotionKVRow(label: "身体", value: body)
+                    EmotionKVRow(label: String(localized: "身体"), value: body)
                 }
                 if let thought = emotion.thought, !thought.isEmpty {
-                    EmotionKVRow(label: "念头", value: thought)
+                    EmotionKVRow(label: String(localized: "念头"), value: thought)
                 }
             }
         }

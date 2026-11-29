@@ -94,15 +94,15 @@ struct AdvisorSettings: View {
     private var syncSummaryLine: String {
         var parts: [String] = []
         if let last = model.lastSync {
-            parts.append("上次同步 \(last.formatted(date: .abbreviated, time: .shortened))")
+            parts.append(String(localized: "上次同步 \(last.formatted(date: .abbreviated, time: .shortened))"))
         } else {
-            parts.append("尚未同步")
+            parts.append(String(localized: "尚未同步"))
         }
         if model.pendingCount > 0 {
-            parts.append("\(model.pendingCount) 条待传")
+            parts.append(String(localized: "\(model.pendingCount) 条待传"))
         }
         if !model.failedItems.isEmpty {
-            parts.append("\(model.failedItems.count) 条失败")
+            parts.append(String(localized: "\(model.failedItems.count) 条失败"))
         }
         return parts.joined(separator: " · ")
     }
@@ -110,19 +110,19 @@ struct AdvisorSettings: View {
     private func subtitle(for tab: SettingsTab) -> String {
         switch tab {
         case .profile:
-            return "核心自我档案、冷启动访谈与记忆迁移"
+            return String(localized: "核心自我档案、冷启动访谈与记忆迁移")
         case .models:
-            return "默认模型、订阅账号与 API 服务商"
+            return String(localized: "默认模型、订阅账号与 API 服务商")
         case .usage:
-            return "Token 消耗与按模型调用分布"
+            return String(localized: "Token 消耗与按模型调用分布")
         case .index:
-            return "中文向量与知识图谱召回引擎"
+            return String(localized: "中文向量与知识图谱召回引擎")
         case .account:
-            return "账号、邀请码、离线同步与备份"
+            return String(localized: "账号、邀请码、离线同步与备份")
         case .snapshots:
-            return "外置 Git 记忆变更快照"
+            return String(localized: "外置 Git 记忆变更快照")
         case .about:
-            return "版本信息与 GitHub 发布页"
+            return String(localized: "版本信息与 GitHub 发布页")
         }
     }
 
@@ -133,19 +133,19 @@ struct AdvisorSettings: View {
         case .models:
             return model.activeProvider?.displayModelName
         case .usage:
-            return model.serverSupportsAPIUsage ? nil : "暂不可用"
+            return model.serverSupportsAPIUsage ? nil : String(localized: "暂不可用")
         case .index:
             return model.health?.index.map { "\($0.embeddedDocs)/\($0.totalDocs)" }
         case .account:
             if !model.failedItems.isEmpty {
-                return "\(model.failedItems.count) 项失败"
+                return String(localized: "\(model.failedItems.count) 项失败")
             }
             if let username = model.accountMe?.account?.username, !username.isEmpty {
                 return "@\(username)"
             }
-            return model.online ? "在线" : "离线"
+            return model.online ? String(localized: "在线") : String(localized: "离线")
         case .snapshots:
-            return model.gitHistory.isEmpty ? nil : "\(model.gitHistory.count) 条"
+            return model.gitHistory.isEmpty ? nil : String(localized: "\(model.gitHistory.count) 条")
         case .about:
             return "v\(appVersion)"
         }
@@ -177,7 +177,7 @@ private struct SettingsRootRow: View {
                 .background(AdvisorTheme.accentSoft, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(tab.rawValue)
+                Text(tab.title)
                     .font(.body)
                     .foregroundStyle(AdvisorTheme.ink)
                 Text(subtitle)
@@ -257,7 +257,7 @@ private struct ProfileSettingsView: View {
 
                                 VStack(alignment: .leading, spacing: 3) {
                                     HStack {
-                                        Text(slot.title)
+                                        Text(L(slot.title))
                                             .font(.subheadline.weight(.medium))
                                             .foregroundStyle(AdvisorTheme.ink)
                                         Spacer()
@@ -265,7 +265,7 @@ private struct ProfileSettingsView: View {
                                             .font(.caption2.weight(.medium))
                                             .foregroundStyle(slotColor(slot.status))
                                     }
-                                    Text(slot.status == "ready" && !slot.excerpt.isEmpty ? slot.excerpt : slot.description)
+                                    Text(slot.status == "ready" && !slot.excerpt.isEmpty ? slot.excerpt : L(slot.description))
                                         .font(.caption)
                                         .foregroundStyle(AdvisorTheme.secondaryInk)
                                         .lineLimit(2)
@@ -401,9 +401,9 @@ private struct ProfileSettingsView: View {
 
     private func slotStatusLabel(_ status: String) -> String {
         switch status {
-        case "ready": return "已建立"
-        case "partial": return "部分建立"
-        default: return "待补充"
+        case "ready": return String(localized: "已建立")
+        case "partial": return String(localized: "部分建立")
+        default: return String(localized: "待补充")
         }
     }
 }
@@ -428,16 +428,16 @@ private struct QuickProfileSheet: View {
     @State private var advisorStyleNote = ""
 
     private let valuePresets = [
-        "自主权", "健康", "长期成长", "真实",
-        "财务安全", "自由", "深度关系", "创造力",
-        "家庭", "平静", "掌控感", "影响力",
+        String(localized: "自主权"), String(localized: "健康"), String(localized: "长期成长"), String(localized: "真实"),
+        String(localized: "财务安全"), String(localized: "自由"), String(localized: "深度关系"), String(localized: "创造力"),
+        String(localized: "家庭"), String(localized: "平静"), String(localized: "掌控感"), String(localized: "影响力"),
     ]
 
     private var styleOptions: [AdvisorStyleOptionDTO] {
         model.onboardingStatus?.advisorStyles ?? [
-            AdvisorStyleOptionDTO(id: "direct_critic", label: "直率泼冷水", description: "少客套，直接指出盲区、自欺与隐性代价，给我清醒的反方视角。"),
-            AdvisorStyleOptionDTO(id: "balanced", label: "理性均衡", description: "先接住真实感受，再冷静拆解事实、利弊与反方观点，保持克制清醒。"),
-            AdvisorStyleOptionDTO(id: "warm_gentle", label: "温和陪伴", description: "语气更温和细腻、循序渐进，在尊重情绪节奏的前提下温和提醒风险。"),
+            AdvisorStyleOptionDTO(id: "direct_critic", label: String(localized: "直率泼冷水"), description: String(localized: "少客套，直接指出盲区、自欺与隐性代价，给我清醒的反方视角。")),
+            AdvisorStyleOptionDTO(id: "balanced", label: String(localized: "理性均衡"), description: String(localized: "先接住真实感受，再冷静拆解事实、利弊与反方观点，保持克制清醒。")),
+            AdvisorStyleOptionDTO(id: "warm_gentle", label: String(localized: "温和陪伴"), description: String(localized: "语气更温和细腻、循序渐进，在尊重情绪节奏的前提下温和提醒风险。")),
         ]
     }
 
@@ -555,10 +555,10 @@ private struct QuickProfileSheet: View {
                                         .foregroundStyle(advisorStyle == opt.id ? AdvisorTheme.accent : AdvisorTheme.tertiaryInk)
                                         .padding(.top, 2)
                                     VStack(alignment: .leading, spacing: 3) {
-                                        Text(opt.label)
+                                        Text(L(opt.label))
                                             .font(.subheadline.weight(.semibold))
                                             .foregroundStyle(AdvisorTheme.ink)
-                                        Text(opt.description)
+                                        Text(L(opt.description))
                                             .font(.caption)
                                             .foregroundStyle(AdvisorTheme.secondaryInk)
                                     }
@@ -631,6 +631,15 @@ private enum ImportChannel: String, CaseIterable, Identifiable {
     case officialExport = "官方导出"
     case genericJson = "通用 JSON"
     var id: String { rawValue }
+
+    /// 界面显示名（rawValue 是稳定标识，不随语言变化）。
+    var title: String {
+        switch self {
+        case .paste: return String(localized: "粘贴 AI 记忆")
+        case .officialExport: return String(localized: "官方导出")
+        case .genericJson: return String(localized: "通用 JSON")
+        }
+    }
 }
 
 private struct StagedImportFile: Identifiable {
@@ -667,9 +676,9 @@ private struct MemoryImportSheet: View {
         return [
             ImportPromptTemplateDTO(
                 id: "universal_full",
-                title: "完整画像迁移提示词（全平台通用）",
-                subtitle: "适用于 ChatGPT、Claude、Gemini、DeepSeek、豆包等任意对话 AI",
-                prompt: "请把我过去与你对话里、以及你「记忆/自定义指令」中记住的关于我的一切重要信息，整理成一份简洁客观的 Markdown 个人档案，按以下 6 项输出（无记录写暂无，严禁编造）：1. 我是谁与当下阶段 2. 核心价值观与红线底线 3. 性格、情绪与决策模式 4. 重要人物与关系 5. 关键经历与过往决策 6. 当下课题与目标。请勿包含密码或绝密凭据。"
+                title: String(localized: "完整画像迁移提示词（全平台通用）"),
+                subtitle: String(localized: "适用于 ChatGPT、Claude、Gemini、DeepSeek、豆包等任意对话 AI"),
+                prompt: String(localized: "请把我过去与你对话里、以及你「记忆/自定义指令」中记住的关于我的一切重要信息，整理成一份简洁客观的 Markdown 个人档案，按以下 6 项输出（无记录写暂无，严禁编造）：1. 我是谁与当下阶段 2. 核心价值观与红线底线 3. 性格、情绪与决策模式 4. 重要人物与关系 5. 关键经历与过往决策 6. 当下课题与目标。请勿包含密码或绝密凭据。")
             ),
         ]
     }
@@ -752,7 +761,7 @@ private struct MemoryImportSheet: View {
             Section {
                 Picker("导入方式", selection: $channel) {
                     ForEach(ImportChannel.allCases) { item in
-                        Text(item.rawValue).tag(item)
+                        Text(item.title).tag(item)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -764,7 +773,7 @@ private struct MemoryImportSheet: View {
                     if promptTemplates.count > 1 {
                         Picker("提示词模板", selection: $selectedPromptIdx) {
                             ForEach(Array(promptTemplates.enumerated()), id: \.offset) { idx, tpl in
-                                Text(idx == 0 ? "完整版" : (idx == 1 ? "精简版" : tpl.title)).tag(idx)
+                                Text(idx == 0 ? String(localized: "完整版") : (idx == 1 ? String(localized: "精简版") : tpl.title)).tag(idx)
                             }
                         }
                         .pickerStyle(.segmented)
@@ -999,7 +1008,7 @@ private struct MemoryImportSheet: View {
         parseError = nil
         switch result {
         case .failure(let err):
-            parseError = "选择文件失败：\(err.localizedDescription)"
+            parseError = String(localized: "选择文件失败：\(err.localizedDescription)")
         case .success(let urls):
             for url in urls {
                 let accessed = url.startAccessingSecurityScopedResource()
@@ -1007,14 +1016,14 @@ private struct MemoryImportSheet: View {
                 do {
                     let data = try Data(contentsOf: url)
                     if data.count > 25 * 1024 * 1024 {
-                        parseError = "\(url.lastPathComponent) 超过 25MB，请先解压后选择核心 JSON 文件。"
+                        parseError = String(localized: "\(url.lastPathComponent) 超过 25MB，请先解压后选择核心 JSON 文件。")
                         continue
                     }
                     if !stagedFiles.contains(where: { $0.name == url.lastPathComponent && $0.data.count == data.count }) {
                         stagedFiles.append(StagedImportFile(name: url.lastPathComponent, data: data))
                     }
                 } catch {
-                    parseError = "无法读取 \(url.lastPathComponent)：\(error.localizedDescription)"
+                    parseError = String(localized: "无法读取 \(url.lastPathComponent)：\(error.localizedDescription)")
                 }
             }
         }
@@ -1050,7 +1059,7 @@ private struct MemoryImportSheet: View {
             previewResult = res
             editableItems = res.items
         } catch {
-            parseError = "解析失败：\(error.localizedDescription)"
+            parseError = String(localized: "解析失败：\(error.localizedDescription)")
         }
     }
 }
@@ -1096,7 +1105,7 @@ private struct ModelsSettingsView: View {
     private var chatgptProviderFallback: ProviderPresetDTO {
         chatgptProvider ?? ProviderPresetDTO(
             id: "chatgpt-oauth",
-            name: "ChatGPT 订阅授权",
+            name: String(localized: "ChatGPT 订阅授权"),
             kind: "chatgpt_oauth",
             baseUrl: "https://api.openai.com/v1",
             apiKey: "",
@@ -1169,7 +1178,7 @@ private struct ModelsSettingsView: View {
                                 if isGPTConnected {
                                     let identity = [oauth?.accountEmail, oauth?.accountName]
                                         .compactMap { $0 }
-                                        .first(where: { !$0.isEmpty }) ?? "已连接"
+                                        .first(where: { !$0.isEmpty }) ?? String(localized: "已连接")
                                     Text(identity)
                                         .font(.caption)
                                         .foregroundStyle(AdvisorTheme.secondaryInk)
@@ -1262,7 +1271,7 @@ private struct ModelsSettingsView: View {
                             if !model.chatgptAuthURL.isEmpty {
                                 Button("复制授权链接") {
                                     UIPasteboard.general.string = model.chatgptAuthURL
-                                    model.notice = "已复制 ChatGPT 授权链接。"
+                                    model.notice = String(localized: "已复制 ChatGPT 授权链接。")
                                 }
                                 .buttonStyle(.bordered)
                                 .font(.caption)
@@ -1328,7 +1337,7 @@ private struct ModelsSettingsView: View {
                             } label: {
                                 HStack {
                                     VStack(alignment: .leading, spacing: 3) {
-                                        Text(provider.name.isEmpty ? "未命名服务商" : provider.name)
+                                        Text(provider.name.isEmpty ? String(localized: "未命名服务商") : provider.name)
                                             .font(.body.weight(.medium))
                                             .foregroundStyle(AdvisorTheme.ink)
                                         if !provider.model.isEmpty {
@@ -1417,7 +1426,7 @@ private struct ModelsSettingsView: View {
                 case .create:
                     return ProviderPresetDTO(
                         id: "custom-\(Int(Date().timeIntervalSince1970))",
-                        name: "新中转站",
+                        name: String(localized: "新中转站"),
                         kind: "openai_compatible",
                         baseUrl: "https://api.openai.com/v1",
                         apiKey: "",
@@ -1542,7 +1551,7 @@ private struct ChatGPTSubscriptionSheet: View {
                             HStack(spacing: 6) {
                                 let identity = [oauth?.accountEmail, oauth?.accountName]
                                     .compactMap { $0 }
-                                    .first(where: { !$0.isEmpty }) ?? (connected ? "已登录 ChatGPT" : "尚未登录")
+                                    .first(where: { !$0.isEmpty }) ?? (connected ? String(localized: "已登录 ChatGPT") : String(localized: "尚未登录"))
                                 Text(identity)
                                     .font(.subheadline.weight(.semibold))
                                 if connected, let plan = oauth?.planType, !plan.isEmpty {
@@ -1554,8 +1563,8 @@ private struct ChatGPTSubscriptionSheet: View {
                                 }
                             }
                             if connected {
-                                let refreshText = oauth?.canRefresh == true ? "自动续期已开启" : "令牌有效期内"
-                                let scopeText = oauth?.hasPlanUsageScope == true ? "订阅额度已授权" : "未勾选订阅额度"
+                                let refreshText = oauth?.canRefresh == true ? String(localized: "自动续期已开启") : String(localized: "令牌有效期内")
+                                let scopeText = oauth?.hasPlanUsageScope == true ? String(localized: "订阅额度已授权") : String(localized: "未勾选订阅额度")
                                 Text("\(scopeText) · \(refreshText) · \(discoveredModels.count) 个可用模型")
                                     .font(.caption)
                                     .foregroundStyle(AdvisorTheme.secondaryInk)
@@ -1682,7 +1691,7 @@ private struct ChatGPTSubscriptionSheet: View {
                                 }
                                 if !model.chatgptAuthURL.isEmpty {
                                     UIPasteboard.general.string = model.chatgptAuthURL
-                                    model.notice = "已复制 ChatGPT 授权链接。"
+                                    model.notice = String(localized: "已复制 ChatGPT 授权链接。")
                                 }
                             }
                         }
@@ -1788,10 +1797,10 @@ private struct ProviderEditorSheet: View {
     let onDelete: (String) -> Void
 
     private static let protocolOptions: [(kind: String, label: String, defaultBaseUrl: String, models: [String])] = [
-        ("deepseek", "DeepSeek 官方", "https://api.deepseek.com/v1", ["deepseek-v4-pro", "deepseek-flash"]),
-        ("openai_compatible", "OpenAI 兼容中转站", "https://api.openai.com/v1", ["gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-terra", "gpt-6-luna"]),
-        ("claude", "Claude 原生 API", "https://api.anthropic.com", ["claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5-2", "claude-haiku-5-5"]),
-        ("gemini", "Gemini 原生 API", "https://generativelanguage.googleapis.com", ["gemini-4-neon", "gemini-4-carbon", "gemini-4-hydrogen", "gemini-4-argon", "gemini-3.5-flash-lite"]),
+        ("deepseek", String(localized: "DeepSeek 官方"), "https://api.deepseek.com/v1", ["deepseek-v4-pro", "deepseek-flash"]),
+        ("openai_compatible", String(localized: "OpenAI 兼容中转站"), "https://api.openai.com/v1", ["gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-terra", "gpt-6-luna"]),
+        ("claude", String(localized: "Claude 原生 API"), "https://api.anthropic.com", ["claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5-2", "claude-haiku-5-5"]),
+        ("gemini", String(localized: "Gemini 原生 API"), "https://generativelanguage.googleapis.com", ["gemini-4-neon", "gemini-4-carbon", "gemini-4-hydrogen", "gemini-4-argon", "gemini-3.5-flash-lite"]),
     ]
 
     init(
@@ -1875,7 +1884,7 @@ private struct ProviderEditorSheet: View {
 
                 Section("模型与接口") {
                     HStack {
-                        TextField(currentProtocol.models.first ?? "输入模型名", text: $draft.model)
+                        TextField(currentProtocol.models.first ?? String(localized: "输入模型名"), text: $draft.model)
                             .font(.body.monospaced())
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
@@ -1967,7 +1976,7 @@ private struct APIUsageSettingsView: View {
     @State private var isUnsupported = false
     @State private var refreshNonce = 0
 
-    private static let unsupportedText = "当前服务器尚未提供 API 用量统计，部署 v0.25 及以上的后端后即可查看。"
+    private static let unsupportedText = String(localized: "当前服务器尚未提供 API 用量统计，部署 v0.25 及以上的后端后即可查看。")
 
     private var currentData: APIUsageDTO? {
         data?.range == range.rawValue ? data : nil
@@ -2003,18 +2012,18 @@ private struct APIUsageSettingsView: View {
                     Section("总览") {
                         if let o = currentData?.overview {
                             let t = o.tokens
-                            usageRow(title: "Token 总量", value: APIUsageFormat.compact(t.total), detail: APIUsageFormat.integer(t.total))
-                            usageRow(title: "输入", value: APIUsageFormat.compact(t.input), detail: APIUsageFormat.integer(t.input))
-                            usageRow(title: "输出", value: APIUsageFormat.compact(t.output), detail: APIUsageFormat.integer(t.output))
+                            usageRow(title: String(localized: "Token 总量"), value: APIUsageFormat.compact(t.total), detail: APIUsageFormat.integer(t.total))
+                            usageRow(title: String(localized: "输入"), value: APIUsageFormat.compact(t.input), detail: APIUsageFormat.integer(t.input))
+                            usageRow(title: String(localized: "输出"), value: APIUsageFormat.compact(t.output), detail: APIUsageFormat.integer(t.output))
                             usageRow(
-                                title: "缓存命中",
+                                title: String(localized: "缓存命中"),
                                 value: t.cacheHitRate.map(APIUsageFormat.percent) ?? "—",
-                                detail: t.cached > 0 ? "命中 \(APIUsageFormat.compact(t.cached)) 输入 Token" : nil
+                                detail: t.cached > 0 ? String(localized: "命中 \(APIUsageFormat.compact(t.cached)) 输入 Token") : nil
                             )
                             usageRow(
-                                title: "调用次数",
+                                title: String(localized: "调用次数"),
                                 value: APIUsageFormat.integer(o.assistantMessages),
-                                detail: "已记录 Token 的 \(APIUsageFormat.integer(t.trackedReplies)) 次"
+                                detail: String(localized: "已记录 Token 的 \(APIUsageFormat.integer(t.trackedReplies)) 次")
                             )
                         } else if let errorText {
                             VStack(spacing: 8) {
@@ -2133,7 +2142,7 @@ private struct APIUsageSettingsView: View {
                         .font(.subheadline.weight(.medium))
                         .lineLimit(1)
                         .truncationMode(.middle)
-                    Text([item.providerName, "\(item.sessions) 个对话"].filter { !$0.isEmpty }.joined(separator: " · "))
+                    Text([item.providerName, String(localized: "\(item.sessions) 个对话")].filter { !$0.isEmpty }.joined(separator: " · "))
                         .font(.caption)
                         .foregroundStyle(AdvisorTheme.secondaryInk)
                 }
@@ -2162,9 +2171,9 @@ private struct APIUsageSettingsView: View {
     }
 
     private func footnote(_ o: APIUsageOverviewDTO) -> String {
-        var text = "统计顾问对话里每条回复上报的 Token；记忆提炼、导入等后台调用暂不计入。"
+        var text = String(localized: "统计顾问对话里每条回复上报的 Token；记忆提炼、导入等后台调用暂不计入。")
         if o.tokens.trackedReplies < o.assistantMessages {
-            text += "v0.25 之前的回复没有记录 Token，所以已记录次数少于调用次数。"
+            text += String(localized: "v0.25 之前的回复没有记录 Token，所以已记录次数少于调用次数。")
         }
         return text
     }
@@ -2172,7 +2181,7 @@ private struct APIUsageSettingsView: View {
     private func load() async {
         guard model.serverSupportsAPIUsage else { return }
         guard model.online else {
-            if currentData == nil { errorText = "当前离线，无法获取 API 用量。" }
+            if currentData == nil { errorText = String(localized: "当前离线，无法获取 API 用量。") }
             return
         }
         isLoading = true
@@ -2189,7 +2198,7 @@ private struct APIUsageSettingsView: View {
             return
         } catch {
             if (error as? URLError)?.code == .cancelled { return }
-            errorText = "加载失败：\(error.localizedDescription)"
+            errorText = String(localized: "加载失败：\(error.localizedDescription)")
         }
     }
 }
@@ -2208,11 +2217,11 @@ private struct TokenHeatmapCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 0) {
-                stat("近 \(layout.weeks) 周", APIUsageFormat.compact(layout.totalTokens), unit: "Token")
+                stat(String(localized: "近 \(layout.weeks) 周"), APIUsageFormat.compact(layout.totalTokens), unit: "Token")
                 Spacer(minLength: 8)
-                stat("有用量", "\(layout.activeDays)", unit: "天")
+                stat(String(localized: "有用量"), "\(layout.activeDays)", unit: String(localized: "天"))
                 Spacer(minLength: 8)
-                stat("单日最高", APIUsageFormat.compact(layout.maxTokens), unit: "Token")
+                stat(String(localized: "单日最高"), APIUsageFormat.compact(layout.maxTokens), unit: "Token")
             }
 
             grid
@@ -2482,7 +2491,7 @@ private enum InviteExpiryOption: Int, CaseIterable, Identifiable {
     case day7 = 7
     case day30 = 30
     var id: Int { rawValue }
-    var label: String { rawValue == 1 ? "1 天" : "\(rawValue) 天" }
+    var label: String { rawValue == 1 ? String(localized: "1 天") : String(localized: "\(rawValue) 天") }
 }
 
 private struct AccountSyncSettingsView: View {
@@ -2653,7 +2662,7 @@ private struct AccountSyncSettingsView: View {
                             Spacer()
                             Button("复制") {
                                 UIPasteboard.general.string = code
-                                model.notice = "已复制邀请码。"
+                                model.notice = String(localized: "已复制邀请码。")
                             }
                             .buttonStyle(.bordered)
                             .font(.caption)
@@ -2759,7 +2768,7 @@ private struct AccountSyncSettingsView: View {
                         Spacer()
                         Button("复制") {
                             UIPasteboard.general.string = model.mcpEndpointURLString
-                            model.notice = "已复制连接器地址。"
+                            model.notice = String(localized: "已复制连接器地址。")
                         }
                         .buttonStyle(.bordered)
                         .font(.caption)
@@ -2856,10 +2865,10 @@ private struct AccountSyncSettingsView: View {
 
     private func inviteStatusText(_ invite: InviteDTO) -> String {
         switch invite.state {
-        case "active": return "\(shortISO(invite.expiresAt)) 到期"
-        case "used": return "已被 @\(invite.usedBy ?? "?") 使用 · \(shortISO(invite.usedAt))"
-        case "revoked": return "已撤销"
-        case "expired": return "已过期"
+        case "active": return String(localized: "\(shortISO(invite.expiresAt)) 到期")
+        case "used": return String(localized: "已被 @\(invite.usedBy ?? "?") 使用 · \(shortISO(invite.usedAt))")
+        case "revoked": return String(localized: "已撤销")
+        case "expired": return String(localized: "已过期")
         default: return invite.state
         }
     }
@@ -3031,6 +3040,8 @@ private struct AboutSettingsView: View {
     @ObservedObject var model: AdvisorModel
 
     private static let releasesURL = URL(string: "https://github.com/fengfe1125/decision-advisor/releases")!
+    @State private var appLanguage = AppLanguage.preferred
+    @State private var languageNeedsRestart = false
 
     private var appVersion: String {
         let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
@@ -3078,6 +3089,29 @@ private struct AboutSettingsView: View {
                 Text("发布与更新")
             } footer: {
                 Text("iOS 端不支持应用内自动下载替换安装，新版本请通过 TestFlight、Xcode 或 GitHub 发布页获取。")
+            }
+
+            Section {
+                Picker("语言 / Language", selection: $appLanguage) {
+                    ForEach(AppLanguage.allCases) { option in
+                        Text(option.title).tag(option)
+                    }
+                }
+                .onChange(of: appLanguage) { _, newValue in
+                    AppLanguage.preferred = newValue
+                    languageNeedsRestart = true
+                }
+                Button("在系统设置中更改") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        UIApplication.shared.open(url)
+                    }
+                }
+            } header: {
+                Text("界面语言")
+            } footer: {
+                Text(languageNeedsRestart
+                     ? "已保存。请从多任务界面上滑关闭 App 后重新打开，新语言即可生效。"
+                     : "默认跟随系统语言，可单独为本 App 指定中文或英文。")
             }
         }
         .navigationTitle("关于与更新")

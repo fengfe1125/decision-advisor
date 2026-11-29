@@ -161,6 +161,14 @@ private struct AdvisorLogin: View {
         case login = "登录"
         case register = "创建账号"
         var id: String { rawValue }
+
+        /// 界面显示名（rawValue 是稳定标识，不随语言变化）。
+        var title: String {
+            switch self {
+            case .login: return String(localized: "登录")
+            case .register: return String(localized: "创建账号")
+            }
+        }
     }
 
     private enum Field { case username, password, displayName, invite }
@@ -208,7 +216,7 @@ private struct AdvisorLogin: View {
                             .foregroundStyle(AdvisorTheme.secondaryInk)
                             .multilineTextAlignment(.center)
                         Picker("方式", selection: $mode) {
-                            ForEach(Mode.allCases) { Text($0.rawValue).tag($0) }
+                            ForEach(Mode.allCases) { Text($0.title).tag($0) }
                         }
                         .pickerStyle(.segmented)
                         .padding(.top, 6)
@@ -365,7 +373,7 @@ private struct MessageRow: View {
                 .foregroundStyle(.secondary)
             } else {
                 VStack(alignment: .trailing, spacing: 5) {
-                    Label(model.lastSyncFailure ?? "暂未送达，点击重试", systemImage: "exclamationmark.triangle")
+                    Label(model.lastSyncFailure ?? String(localized: "暂未送达，点击重试"), systemImage: "exclamationmark.triangle")
                         .font(.caption)
                         .foregroundStyle(AdvisorTheme.warning)
                         .multilineTextAlignment(.trailing)
@@ -381,7 +389,7 @@ private struct MessageRow: View {
             }
         case .failed:
             VStack(alignment: .trailing, spacing: 5) {
-                Label(message.failure ?? "发送失败", systemImage: "exclamationmark.circle.fill")
+                Label(message.failure ?? String(localized: "发送失败"), systemImage: "exclamationmark.circle.fill")
                     .font(.caption)
                     .foregroundStyle(AdvisorTheme.coral)
                     .multilineTextAlignment(.trailing)
@@ -914,7 +922,7 @@ private struct AdvisorChat: View {
             }
         }
         .background(AdvisorTheme.paper.ignoresSafeArea())
-        .navigationTitle(model.active?.title ?? "顾问对话")
+        .navigationTitle(model.active?.title ?? String(localized: "顾问对话"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -1068,7 +1076,7 @@ private struct AdvisorProposals: View {
                             .textSelection(.enabled)
                     }
                 } header: {
-                    Text(proposal.level == 3 ? "核心记忆变更" : proposal.path)
+                    Text(proposal.level == 3 ? String(localized: "核心记忆变更") : proposal.path)
                 }
             }
             .navigationTitle("确认记忆提案")
@@ -1106,7 +1114,7 @@ private struct AdvisorMemories: View {
                 Task { await model.openMemory(memory.path) }
             } label: {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(memory.categoryLabel).font(.caption).foregroundStyle(.secondary)
+                    Text(L(memory.categoryLabel)).font(.caption).foregroundStyle(.secondary)
                     Text(memory.title).font(.headline).foregroundStyle(.primary)
                     Text(memory.snippet).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
                 }
@@ -1177,7 +1185,7 @@ private struct MemoryEditor: View {
             Form {
                 Section {
                     Picker("类别", selection: $kind) {
-                        ForEach(MemoryKind.allCases) { Text($0.rawValue).tag($0) }
+                        ForEach(MemoryKind.allCases) { Text($0.title).tag($0) }
                     }
                     TextField(kind == .relation ? "人物称呼" : "标题", text: $title)
                 }

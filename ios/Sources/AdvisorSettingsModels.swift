@@ -13,6 +13,19 @@ enum SettingsTab: String, CaseIterable, Identifiable, Hashable, Sendable {
 
     var id: String { rawValue }
 
+    /// 界面显示名（rawValue 是稳定标识，不随语言变化）。
+    var title: String {
+        switch self {
+        case .profile: return String(localized: "个人画像")
+        case .models: return String(localized: "大模型")
+        case .usage: return String(localized: "API 用量")
+        case .index: return String(localized: "语义索引")
+        case .account: return String(localized: "账号与同步")
+        case .snapshots: return String(localized: "版本快照")
+        case .about: return String(localized: "关于与更新")
+        }
+    }
+
     var icon: String {
         switch self {
         case .profile: return "person.crop.circle"
@@ -40,23 +53,23 @@ enum ReasoningEffort: String, CaseIterable, Identifiable, Codable, Sendable {
 
     var label: String {
         switch self {
-        case .auto: return "自动"
-        case .none: return "关闭思考"
-        case .low: return "低"
-        case .medium: return "中"
-        case .high: return "高"
-        case .xhigh: return "极高"
+        case .auto: return String(localized: "自动")
+        case .none: return String(localized: "关闭思考")
+        case .low: return String(localized: "低")
+        case .medium: return String(localized: "中")
+        case .high: return String(localized: "高")
+        case .xhigh: return String(localized: "极高")
         }
     }
 
     var subtitle: String {
         switch self {
-        case .auto: return "由模型默认策略自动决定"
-        case .none: return "尽量关闭思考链，追求最快响应"
-        case .low: return "轻度思考，适合日常倾诉与快速问答"
-        case .medium: return "均衡思考深度与响应速度"
-        case .high: return "深入推理，适合复杂权衡与 9 步决策"
-        case .xhigh: return "极限深度推理，适合重大人生决策"
+        case .auto: return String(localized: "由模型默认策略自动决定")
+        case .none: return String(localized: "尽量关闭思考链，追求最快响应")
+        case .low: return String(localized: "轻度思考，适合日常倾诉与快速问答")
+        case .medium: return String(localized: "均衡思考深度与响应速度")
+        case .high: return String(localized: "深入推理，适合复杂权衡与 9 步决策")
+        case .xhigh: return String(localized: "极限深度推理，适合重大人生决策")
         }
     }
 }
@@ -72,9 +85,9 @@ enum APIUsageRange: String, CaseIterable, Identifiable, Hashable, Sendable {
 
     var label: String {
         switch self {
-        case .days7: return "7 天"
-        case .days30: return "30 天"
-        case .all: return "全部"
+        case .days7: return String(localized: "7 天")
+        case .days30: return String(localized: "30 天")
+        case .all: return String(localized: "全部")
         }
     }
 }
@@ -87,6 +100,12 @@ enum APIUsageFormat {
 
     static func compact(_ n: Int) -> String {
         let v = Double(n)
+        guard AppLanguage.isChineseUI else {
+            // 英文界面：48,800 → "48.8K"；488,300,000 → "488M"
+            return v >= 10_000
+                ? v.formatted(.number.notation(.compactName).precision(.fractionLength(0...1)).locale(AppLanguage.locale))
+                : integer(n)
+        }
         if v >= 100_000_000 {
             return (v / 100_000_000).formatted(.number.precision(.fractionLength(0...2))) + "亿"
         }
@@ -196,11 +215,31 @@ struct TokenHeatmapLayout: Sendable {
         var weekday: Int { index % 7 }
 
         var title: String {
-            "\(month)月\(day)日 周\(TokenHeatmapLayout.weekdayNames[weekday])"
+            guard !AppLanguage.isChineseUI,
+                  let date = Calendar(identifier: .gregorian).date(from: DateComponents(year: year, month: month, day: day))
+            else { return "\(month)月\(day)日 周\(TokenHeatmapLayout.weekdayNames[weekday])" }
+            return date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().locale(AppLanguage.locale))
         }
     }
 
-    static let weekdayNames = ["一", "二", "三", "四", "五", "六", "日"]
+    static let weekdayNames = [
+        String(localized: "calendar.weekday.mon", defaultValue: "一"),
+        String(localized: "calendar.weekday.tue", defaultValue: "二"),
+        String(localized: "calendar.weekday.wed", defaultValue: "三"),
+        String(localized: "calendar.weekday.thu", defaultValue: "四"),
+        String(localized: "calendar.weekday.fri", defaultValue: "五"),
+        String(localized: "calendar.weekday.sat", defaultValue: "六"),
+        String(localized: "calendar.weekday.sun", defaultValue: "日"),
+    ]
+
+    /// 列顶部的月份标签：中文「11月」，英文「Nov」。
+    static func monthLabel(_ month: Int) -> String {
+        guard !AppLanguage.isChineseUI else { return "\(month)月" }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = AppLanguage.locale
+        let symbols = calendar.shortMonthSymbols
+        return (1...symbols.count).contains(month) ? symbols[month - 1] : "\(month)"
+    }
 
     let days: [Day]
     let weeks: Int
@@ -243,11 +282,11 @@ struct TokenHeatmapLayout: Sendable {
 
         var labels = [String?](repeating: nil, count: weeks)
         for d in items where d.day == 1 {
-            labels[d.index / 7] = "\(d.month)月"
+            labels[d.index / 7] = Self.monthLabel(d.month)
         }
         // 第一列没有 1 号时也标上月份，除非紧挨着下一个标签会重叠。
         if let firstDay = items.first, !labels.prefix(3).contains(where: { $0 != nil }) {
-            labels[0] = "\(firstDay.month)月"
+            labels[0] = Self.monthLabel(firstDay.month)
         }
         monthLabels = labels
     }
@@ -266,9 +305,9 @@ struct TokenHeatmapLayout: Sendable {
 
     func detail(for day: Day) -> String {
         guard day.tokens > 0 else {
-            return day.messages > 0 ? "\(day.title) · \(day.messages) 条消息，未记录 Token" : "\(day.title) · 没有用量"
+            return day.messages > 0 ? String(localized: "\(day.title) · \(day.messages) 条消息，未记录 Token") : String(localized: "\(day.title) · 没有用量")
         }
-        return "\(day.title) · \(APIUsageFormat.compact(day.tokens)) Token · \(day.messages) 条消息"
+        return String(localized: "\(day.title) · \(APIUsageFormat.compact(day.tokens)) Token · \(day.messages) 条消息")
     }
 }
 

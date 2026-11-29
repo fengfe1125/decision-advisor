@@ -704,7 +704,7 @@ struct UnifiedFieldBox<Content: View>: View {
 /// 纯中性单色下拉选择器，与 UnifiedFieldBox 保持像素一致，彻底避免原生 Picker 彩色渲染。
 struct NeutralMenuPicker<Content: View>: View {
     let title: String
-    var placeholder: String = "请选择"
+    var placeholder: String = String(localized: "请选择")
     var isMonospaced: Bool = false
     var isDisabled: Bool = false
     @ViewBuilder let menuContent: () -> Content

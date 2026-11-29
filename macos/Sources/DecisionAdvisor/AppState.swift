@@ -105,12 +105,12 @@ final class AppState {
     func addPendingImages(_ images: [ChatImageAttachment]) {
         let room = Self.maxPendingImages - pendingImages.count
         guard room > 0 else {
-            showBanner("每条消息最多附带 \(Self.maxPendingImages) 张图片")
+            showBanner(String(localized: "每条消息最多附带 \(Self.maxPendingImages) 张图片"))
             return
         }
         pendingImages.append(contentsOf: images.prefix(room))
         if images.count > room {
-            showBanner("每条消息最多附带 \(Self.maxPendingImages) 张图片")
+            showBanner(String(localized: "每条消息最多附带 \(Self.maxPendingImages) 张图片"))
         }
     }
 
@@ -203,9 +203,9 @@ final class AppState {
 
     var memoryReturnLabel: String {
         switch memoryReturnSection {
-        case .chat: return "返回对话"
-        case .inbox: return "返回收件箱"
-        default: return "返回"
+        case .chat: return String(localized: "返回对话")
+        case .inbox: return String(localized: "返回收件箱")
+        default: return String(localized: "返回")
         }
     }
 
@@ -310,7 +310,7 @@ final class AppState {
             applyAccountSession(res)
             showAccountSheet = false
             await bootstrap()
-            showBanner("✅ 欢迎回来，\(res.account.displayName)")
+            showBanner(String(localized: "✅ 欢迎回来，\(res.account.displayName)"))
         } catch {
             accountError = Self.accountErrorText(error)
         }
@@ -333,7 +333,7 @@ final class AppState {
             applyAccountSession(res)
             showAccountSheet = false
             await bootstrap()
-            showBanner("✅ 账号已创建，欢迎 \(res.account.displayName)")
+            showBanner(String(localized: "✅ 账号已创建，欢迎 \(res.account.displayName)"))
         } catch {
             accountError = Self.accountErrorText(error)
         }
@@ -350,7 +350,7 @@ final class AppState {
     func changeAccountPassword(old: String, new: String) async -> Bool {
         do {
             try await api.changePassword(old: old, new: new)
-            showBanner("✅ 密码已更新，其他设备已退出登录")
+            showBanner(String(localized: "✅ 密码已更新，其他设备已退出登录"))
             return true
         } catch {
             showBanner("❌ \(Self.accountErrorText(error))")
@@ -372,7 +372,7 @@ final class AppState {
         do {
             invites = try await api.listInvites()
         } catch {
-            showBanner("❌ 读取邀请码失败：\(Self.accountErrorText(error))")
+            showBanner(String(localized: "❌ 读取邀请码失败：\(Self.accountErrorText(error))"))
         }
     }
 
@@ -385,7 +385,7 @@ final class AppState {
             freshInviteCode = res.code
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(res.code, forType: .string)
-            showBanner("✅ 邀请码已生成并复制")
+            showBanner(String(localized: "✅ 邀请码已生成并复制"))
             await refreshInvites()
         } catch {
             showBanner("❌ \(Self.accountErrorText(error))")
@@ -395,7 +395,7 @@ final class AppState {
     func revokeInvite(_ id: String) async {
         do {
             try await api.revokeInvite(id: id)
-            showBanner("已撤销邀请码")
+            showBanner(String(localized: "已撤销邀请码"))
             await refreshInvites()
         } catch {
             showBanner("❌ \(Self.accountErrorText(error))")
@@ -418,7 +418,7 @@ final class AppState {
             }
         } catch let error as APIError where error.isUnauthorized {
             clearAccountSession()
-            accountError = "登录已失效，请重新登录"
+            accountError = String(localized: "登录已失效，请重新登录")
             showAccountSheet = true
         } catch {
             // Offline: keep the cached account and try again later.
@@ -429,7 +429,7 @@ final class AppState {
         if let api = error as? APIError {
             switch api {
             case .httpError(401, let detail):
-                return detail.isEmpty ? "账号或密码不正确" : detail
+                return detail.isEmpty ? String(localized: "账号或密码不正确") : detail
             default:
                 return api.localizedDescription
             }
@@ -478,12 +478,12 @@ final class AppState {
             proc.waitUntilExit()
 
             if proc.terminationStatus == 0 {
-                showBanner("✅ 已将记忆库备份到本机 iCloud 目录")
+                showBanner(String(localized: "✅ 已将记忆库备份到本机 iCloud 目录"))
             } else {
-                showBanner("❌ 解压同步失败 (exit \(proc.terminationStatus))")
+                showBanner(String(localized: "❌ 解压同步失败 (exit \(proc.terminationStatus))"))
             }
         } catch {
-            showBanner("❌ 云端备份失败：\(error.localizedDescription)")
+            showBanner(String(localized: "❌ 云端备份失败：\(error.localizedDescription)"))
         }
     }
 
@@ -539,7 +539,7 @@ final class AppState {
         } catch let error as APIError where error.isUnauthorized {
             self.isOnline = false
             clearAccountSession()
-            accountError = "登录已失效，请重新登录"
+            accountError = String(localized: "登录已失效，请重新登录")
             showAccountSheet = true
         } catch {
             self.isOnline = false
@@ -605,7 +605,7 @@ final class AppState {
                 )
             }
         } catch {
-            self.showBanner("加载历史对话失败：\(error.localizedDescription)")
+            self.showBanner(String(localized: "加载历史对话失败：\(error.localizedDescription)"))
         }
     }
 
@@ -623,7 +623,7 @@ final class AppState {
                 startNewChat()
             }
             await refreshSessions()
-            showBanner("已删除历史对话")
+            showBanner(String(localized: "已删除历史对话"))
         } catch {
             showBanner(error.localizedDescription)
         }
@@ -678,14 +678,14 @@ final class AppState {
                 case .text(let delta):
                     messages[assistantIdx].content += delta
                 case .error(let detail):
-                    messages[assistantIdx].content = "⚠️ 调用失败：\(detail)\n\n请在「设置 → 大模型」中检查对应模型的 API Key 与 Base URL。"
+                    messages[assistantIdx].content = String(localized: "⚠️ 调用失败：\(detail)\n\n请在「设置 → 大模型」中检查对应模型的 API Key 与 Base URL。")
                 case .done(let sid):
                     if !sid.isEmpty { currentSessionId = sid }
                 }
             }
         } catch {
             if assistantIdx < messages.count {
-                messages[assistantIdx].content = "⚠️ 连接失败：\(error.localizedDescription)"
+                messages[assistantIdx].content = String(localized: "⚠️ 连接失败：\(error.localizedDescription)")
             }
         }
 
@@ -710,20 +710,20 @@ final class AppState {
                 allowSensitive: allowSensitive
             )
             if res.proposals.isEmpty {
-                showBanner("本轮对话暂无需要新沉淀的正式记忆")
+                showBanner(String(localized: "本轮对话暂无需要新沉淀的正式记忆"))
                 return
             }
             self.proposals = res.proposals
             self.showProposalSheet = true
         } catch {
-            showBanner("提炼失败：\(error.localizedDescription)")
+            showBanner(String(localized: "提炼失败：\(error.localizedDescription)"))
         }
     }
 
     func commitSelectedProposals() async {
         let chosen = proposals.filter { $0.selected }
         guard !chosen.isEmpty else {
-            showBanner("请至少勾选 1 条记忆")
+            showBanner(String(localized: "请至少勾选 1 条记忆"))
             return
         }
         isCommittingProposals = true
@@ -731,12 +731,12 @@ final class AppState {
         do {
             let res = try await api.commitProposals(sessionId: currentSessionId, proposals: chosen)
             showProposalSheet = false
-            showBanner("已写入 \(res.written.count) 篇记忆并生成 Git 快照")
+            showBanner(String(localized: "已写入 \(res.written.count) 篇记忆并生成 Git 快照"))
             await refreshHealthAndConfig()
             await refreshMemories()
             await refreshOnboardingStatus(autoPresent: false)
         } catch {
-            showBanner("写入失败：\(error.localizedDescription)")
+            showBanner(String(localized: "写入失败：\(error.localizedDescription)"))
         }
     }
 
@@ -777,7 +777,7 @@ final class AppState {
         do {
             let res = try await api.updateOnboardingState("dismissed")
             self.onboardingStatus = res.status
-            showBanner("已暂跳过引导，随时可在「设置 → 个人画像」或菜单栏重新打开")
+            showBanner(String(localized: "已暂跳过引导，随时可在「设置 → 个人画像」或菜单栏重新打开"))
         } catch {
             // Still dismiss locally even if request fails
         }
@@ -795,7 +795,7 @@ final class AppState {
             self.onboardingStatus = res.status
             if commit {
                 showOnboardingSheet = false
-                showBanner("✅ 已建立 \(res.written.count) 份核心自我档案并生成 Git 快照")
+                showBanner(String(localized: "✅ 已建立 \(res.written.count) 份核心自我档案并生成 Git 快照"))
                 await refreshHealthAndConfig()
                 await refreshMemories()
             } else {
@@ -805,7 +805,7 @@ final class AppState {
             }
             return true
         } catch {
-            showBanner("❌ 建档失败：\(error.localizedDescription)")
+            showBanner(String(localized: "❌ 建档失败：\(error.localizedDescription)"))
             return false
         }
     }
@@ -828,12 +828,12 @@ final class AppState {
             await refreshSessions()
             await openSession(res.sessionId)
             if res.usedFallback {
-                showBanner("已开启冷启动访谈（配置大模型后即可继续对话）")
+                showBanner(String(localized: "已开启冷启动访谈（配置大模型后即可继续对话）"))
             } else {
-                showBanner("已开启冷启动访谈，直接回复顾问的问题即可")
+                showBanner(String(localized: "已开启冷启动访谈，直接回复顾问的问题即可"))
             }
         } catch {
-            showBanner("❌ 开启访谈失败：\(error.localizedDescription)")
+            showBanner(String(localized: "❌ 开启访谈失败：\(error.localizedDescription)"))
         }
     }
 
@@ -871,17 +871,17 @@ final class AppState {
                 allowSensitive: allowSensitive
             )
             if res.proposals.isEmpty {
-                showBanner("未从所选内容中提炼出需要新增或更新的个人记忆")
+                showBanner(String(localized: "未从所选内容中提炼出需要新增或更新的个人记忆"))
                 return false
             }
             self.proposals = res.proposals
             showOnboardingSheet = false
             showImportSheet = false
             showProposalSheet = true
-            showBanner("✅ 已提炼 \(res.proposals.count) 条记忆提案，请审阅 Diff 后确认写入")
+            showBanner(String(localized: "✅ 已提炼 \(res.proposals.count) 条记忆提案，请审阅 Diff 后确认写入"))
             return true
         } catch {
-            showBanner("❌ 记忆提炼失败：\(error.localizedDescription)")
+            showBanner(String(localized: "❌ 记忆提炼失败：\(error.localizedDescription)"))
             return false
         }
     }
@@ -899,7 +899,7 @@ final class AppState {
                     minImportance: highImportanceOnly ? 7 : 1
                 )
                 if let cats = res.categories {
-                    self.categories = [CategoryInfo(id: "all", label: "全部")] + cats
+                    self.categories = [CategoryInfo(id: "all", label: String(localized: "全部"))] + cats
                 }
                 if let emos = res.emotions {
                     self.allEmotions = emos
@@ -929,7 +929,7 @@ final class AppState {
                 self.graphData = try await api.fetchGraph()
             }
         } catch {
-            showBanner("加载记忆失败：\(error.localizedDescription)")
+            showBanner(String(localized: "加载记忆失败：\(error.localizedDescription)"))
         }
     }
 
@@ -981,7 +981,7 @@ final class AppState {
         } catch {
             guard self.selectedMemoryPath == path else { return }
             self.isLoadingMemoryDetail = false
-            showBanner("读取记忆失败：\(error.localizedDescription)")
+            showBanner(String(localized: "读取记忆失败：\(error.localizedDescription)"))
         }
     }
 
@@ -1029,12 +1029,12 @@ final class AppState {
         guard let detail = currentMemoryDetail else { return }
         do {
             try await api.saveMemoryFile(path: detail.path, content: editorText)
-            showBanner("已保存并刷新索引与快照")
+            showBanner(String(localized: "已保存并刷新索引与快照"))
             await openMemory(path: detail.path)
             await refreshMemories()
             await refreshHealthAndConfig()
         } catch {
-            showBanner("保存失败：\(error.localizedDescription)")
+            showBanner(String(localized: "保存失败：\(error.localizedDescription)"))
         }
     }
 
@@ -1046,11 +1046,11 @@ final class AppState {
             currentMemoryDetail = nil
             isEditingMemory = false
             isMemoryListVisible = true
-            showBanner("已删除记忆并记录 Git 快照")
+            showBanner(String(localized: "已删除记忆并记录 Git 快照"))
             await refreshMemories()
             await refreshHealthAndConfig()
         } catch {
-            showBanner("删除失败：\(error.localizedDescription)")
+            showBanner(String(localized: "删除失败：\(error.localizedDescription)"))
         }
     }
 
@@ -1068,14 +1068,14 @@ final class AppState {
     func submitInbox() async {
         let text = inboxText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else {
-            showBanner("先写下此刻的感受或想法吧")
+            showBanner(String(localized: "先写下此刻的感受或想法吧"))
             return
         }
         do {
             try await api.addInbox(text: text, mood: inboxMood)
             inboxText = ""
             inboxMood = ""
-            showBanner("已存入收件箱并同步 iCloud")
+            showBanner(String(localized: "已存入收件箱并同步 iCloud"))
             await refreshInbox()
             await refreshHealthAndConfig()
         } catch {
@@ -1129,11 +1129,11 @@ final class AppState {
             self.selectedProviderId = updated.activeProviderId
             syncSelectedProviderIfNeeded(using: updated)
             if !silentSuccess {
-                showBanner("✅ 设置已保存")
+                showBanner(String(localized: "✅ 设置已保存"))
             }
             return true
         } catch {
-            showBanner("保存设置失败：\(error.localizedDescription)")
+            showBanner(String(localized: "保存设置失败：\(error.localizedDescription)"))
             return false
         }
     }
@@ -1143,9 +1143,9 @@ final class AppState {
         defer { testingProviderId = nil }
         do {
             let res = try await api.testProvider(providerId: id)
-            showBanner("✅ \(res.provider) 连通成功：\(res.reply)")
+            showBanner(String(localized: "✅ \(res.provider) 连通成功：\(res.reply)"))
         } catch {
-            showBanner("❌ 连通失败：\(error.localizedDescription)")
+            showBanner(String(localized: "❌ 连通失败：\(error.localizedDescription)"))
         }
     }
 
@@ -1154,10 +1154,10 @@ final class AppState {
         defer { isRebuildingIndex = false }
         do {
             let res = try await api.rebuildIndex()
-            showBanner("索引完成：\(res.embeddedDocs)/\(res.totalDocs) 篇已向量化，\(res.graphEdges) 条图谱边")
+            showBanner(String(localized: "索引完成：\(res.embeddedDocs)/\(res.totalDocs) 篇已向量化，\(res.graphEdges) 条图谱边"))
             await refreshHealthAndConfig()
         } catch {
-            showBanner("重建失败：\(error.localizedDescription)")
+            showBanner(String(localized: "重建失败：\(error.localizedDescription)"))
         }
     }
 
@@ -1191,31 +1191,31 @@ final class AppState {
                         self.isAwaitingChatGPTCallback = false
                         self.chatgptPendingState = nil
                         let count = res.oauth.availableModels.count
-                        let email = res.oauth.accountEmail.isEmpty ? "ChatGPT 账号" : res.oauth.accountEmail
+                        let email = res.oauth.accountEmail.isEmpty ? String(localized: "ChatGPT 账号") : res.oauth.accountEmail
                         self.showBanner(
                             count > 0
-                                ? "✅ \(email) 授权成功，已同步 \(count) 个可用模型"
-                                : "✅ \(email) 授权成功，可直接调用 GPT 模型"
+                                ? String(localized: "✅ \(email) 授权成功，已同步 \(count) 个可用模型")
+                                : String(localized: "✅ \(email) 授权成功，可直接调用 GPT 模型")
                         )
                     }
-                    let emailText = res.oauth.accountEmail.isEmpty ? "你的 ChatGPT 账号" : res.oauth.accountEmail
+                    let emailText = res.oauth.accountEmail.isEmpty ? String(localized: "你的 ChatGPT 账号") : res.oauth.accountEmail
                     return (
                         true,
-                        "ChatGPT 授权登录成功",
-                        "\(emailText) 已授权完成，现在可以直接调用订阅额度和模型。"
+                        String(localized: "ChatGPT 授权登录成功"),
+                        String(localized: "\(emailText) 已授权完成，现在可以直接调用订阅额度和模型。")
                     )
                 } catch {
                     await MainActor.run {
                         guard let self else { return }
                         self.isAwaitingChatGPTCallback = false
-                        self.showBanner("❌ 授权回调处理失败：\(error.localizedDescription)")
+                        self.showBanner(String(localized: "❌ 授权回调处理失败：\(error.localizedDescription)"))
                     }
-                    return (false, "ChatGPT 授权未完成", error.localizedDescription)
+                    return (false, String(localized: "ChatGPT 授权未完成"), error.localizedDescription)
                 }
             }
             redirectPort = port
         } catch {
-            showBanner("⚠️ 启动本机回调端口失败，将改用手动粘贴回调链接模式：\(error.localizedDescription)")
+            showBanner(String(localized: "⚠️ 启动本机回调端口失败，将改用手动粘贴回调链接模式：\(error.localizedDescription)"))
         }
 
         do {
@@ -1229,9 +1229,9 @@ final class AppState {
 
             if openBrowser, let url = URL(string: res.authUrl) {
                 NSWorkspace.shared.open(url)
-                showBanner("已在浏览器打开 ChatGPT 官方授权页，完成登录并同意额度权限后将自动回传")
+                showBanner(String(localized: "已在浏览器打开 ChatGPT 官方授权页，完成登录并同意额度权限后将自动回传"))
             } else {
-                showBanner("已生成 ChatGPT 官方授权登录链接，可点击复制并在浏览器打开")
+                showBanner(String(localized: "已生成 ChatGPT 官方授权登录链接，可点击复制并在浏览器打开"))
             }
 
             // Poll backend status so embedded-local callbacks (or manual callback pastes) refresh UI automatically
@@ -1256,14 +1256,14 @@ final class AppState {
                                    let gpt = cfg.providers.first(where: { $0.kind == "chatgpt_oauth" }) {
                                     self.selectedProviderId = cfg.activeProviderId.isEmpty ? gpt.id : cfg.activeProviderId
                                 }
-                                let email = st.accountEmail.isEmpty ? "ChatGPT 账号" : st.accountEmail
-                                self.showBanner("✅ \(email) 授权登录成功，已同步 \(st.availableModels.count) 个模型")
+                                let email = st.accountEmail.isEmpty ? String(localized: "ChatGPT 账号") : st.accountEmail
+                                self.showBanner(String(localized: "✅ \(email) 授权登录成功，已同步 \(st.availableModels.count) 个模型"))
                                 return
                             } else if flow.status == "error" {
                                 self.isAwaitingChatGPTCallback = false
                                 self.chatgptPendingState = nil
                                 self.oauthCallbackCatcher.stop()
-                                self.showBanner("❌ ChatGPT 授权失败：\(flow.error)")
+                                self.showBanner(String(localized: "❌ ChatGPT 授权失败：\(flow.error)"))
                                 return
                             }
                         }
@@ -1274,14 +1274,14 @@ final class AppState {
             }
         } catch {
             cancelChatGPTLoginWait()
-            showBanner("❌ 生成 ChatGPT 授权链接失败：\(error.localizedDescription)")
+            showBanner(String(localized: "❌ 生成 ChatGPT 授权链接失败：\(error.localizedDescription)"))
         }
     }
 
     func completeChatGPTManualCallback(_ callbackURL: String) async {
         let trimmed = callbackURL.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
-            showBanner("请先粘贴浏览器地址栏里的完整回调链接")
+            showBanner(String(localized: "请先粘贴浏览器地址栏里的完整回调链接"))
             return
         }
         isCompletingChatGPTCallback = true
@@ -1291,10 +1291,10 @@ final class AppState {
             cancelChatGPTLoginWait()
             self.config = res.config
             self.selectedProviderId = res.config.activeProviderId
-            let email = res.oauth.accountEmail.isEmpty ? "ChatGPT 账号" : res.oauth.accountEmail
-            showBanner("✅ \(email) 授权成功，已同步 \(res.oauth.availableModels.count) 个可用模型")
+            let email = res.oauth.accountEmail.isEmpty ? String(localized: "ChatGPT 账号") : res.oauth.accountEmail
+            showBanner(String(localized: "✅ \(email) 授权成功，已同步 \(res.oauth.availableModels.count) 个可用模型"))
         } catch {
-            showBanner("❌ 回调授权失败：\(error.localizedDescription)")
+            showBanner(String(localized: "❌ 回调授权失败：\(error.localizedDescription)"))
         }
     }
 
@@ -1305,9 +1305,9 @@ final class AppState {
         do {
             let res = try await api.refreshChatGPTModels()
             self.config = res.config
-            showBanner("✅ 已刷新 ChatGPT 可用模型，共 \(res.models.count) 个")
+            showBanner(String(localized: "✅ 已刷新 ChatGPT 可用模型，共 \(res.models.count) 个"))
         } catch {
-            showBanner("❌ 刷新模型失败：\(error.localizedDescription)")
+            showBanner(String(localized: "❌ 刷新模型失败：\(error.localizedDescription)"))
         }
     }
 
@@ -1318,9 +1318,9 @@ final class AppState {
             self.config = res.config
             syncSelectedProviderIfNeeded(using: res.config)
             self.chatgptAuthURL = ""
-            showBanner(resetClient ? "已退出 ChatGPT 并重置客户端注册" : "已退出 ChatGPT 授权登录")
+            showBanner(resetClient ? String(localized: "已退出 ChatGPT 并重置客户端注册") : String(localized: "已退出 ChatGPT 授权登录"))
         } catch {
-            showBanner("❌ 退出失败：\(error.localizedDescription)")
+            showBanner(String(localized: "❌ 退出失败：\(error.localizedDescription)"))
         }
     }
 }
