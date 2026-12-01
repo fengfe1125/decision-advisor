@@ -537,6 +537,7 @@
     person: sv('<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-3.7 3.8-6.2 7.5-6.2s6.7 2.5 7.5 6.2"/>'),
     quote: sv('<path d="M5 7h14M5 12h14M5 17h9"/>'),
     warn: sv('<path d="M12 3.5l9 16H3z"/><path d="M12 10v4.5M12 17.2v.1"/>', 2),
+    share: sv('<path d="M12 3.5v11M8.2 7.2L12 3.5l3.8 3.7"/><path d="M8.5 10.5H6.4a1.9 1.9 0 0 0-1.9 1.9v6.2a1.9 1.9 0 0 0 1.9 1.9h11.2a1.9 1.9 0 0 0 1.9-1.9v-6.2a1.9 1.9 0 0 0-1.9-1.9h-2.1"/>'),
   };
   // Brand mark (ios Assets AdvisorMark) and the Xiaosi mascot (design/mascot), inline so the console needs no assets.
   const CLOUD = "M150 356C102 356 78 320 86 284C94 250 126 232 158 240C166 188 212 154 260 158C306 162 338 194 346 232C388 220 430 250 432 292C434 330 404 356 370 356Z";
@@ -1497,6 +1498,7 @@
     });
     async function load() { try { files = (await api(`/api/personas/${P.id}/files`)).files; draw(); } catch (err) { fail(err); } }
     scr.el.querySelector("#mmore").addEventListener("click", (e) => menu(e.currentTarget, [
+      { label: "导出全部记忆（ZIP）", icon: ICON.share, act: () => exportVault(P.id) },
       { label: "刷新", icon: ICON.reset, act: load },
       { label: "重置沙盒记忆库", icon: ICON.trash, danger: true, act: () => resetSandbox(P.id, load) },
     ]));
@@ -1518,6 +1520,27 @@
       draw();
     } catch (err) { sh.close(); fail(err); }
     void after;
+  }
+  // 导出全部记忆：same Markdown ZIP as the app's 「导出记忆库归档」, for the persona's current (sandbox) vault.
+  async function exportVault(pid) {
+    const P = persona(pid);
+    if (!P) return;
+    const st = addStep(pctx(pid), { kind: "note", title: "导出全部记忆", status: "run", sum: "打包 Markdown 记忆库（含沙盒里的改动）…" });
+    toast("正在打包记忆库…");
+    try {
+      const r = await fetch(`/api/personas/${pid}/export`, { headers: { "X-Access-Token": localStorage.getItem(TOKEN_KEY) || "" }, cache: "no-store" });
+      if (r.status === 401) throw new AuthError("登录已失效，请重新登录");
+      if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.detail || `导出失败（${r.status}）`); }
+      const blob = await r.blob();
+      const m = (r.headers.get("content-disposition") || "").match(/filename\*=UTF-8''([^;]+)/);
+      const name = m ? decodeURIComponent(m[1]) : `${P.name}-记忆库.zip`;
+      const url = URL.createObjectURL(blob), a = document.createElement("a");
+      a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      st.status = "ok"; st.meta = `${Math.max(1, Math.round(blob.size / 1024))} KB`; st.sum = name;
+      toast(`已导出 ${name}`);
+    } catch (err) { st.status = "bad"; st.sum = err.message; fail(err); }
+    finally { Proc.changed(); }
   }
   async function resetSandbox(pid, after) {
     if (!confirm("重置后，沙盒里的聊天记录和写入的记忆都会丢失，回到刚生成时的样子。继续？")) return;
@@ -1622,12 +1645,14 @@
             <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><span class="badge ${TYPE[s.type]?.[1] || ""}">${esc(TYPE[s.type]?.[0] || s.type)}</span><b style="flex:1;font-size:15px">${esc(s.title)}</b><button class="btn sm tint" data-only="${esc(s.id)}">只跑这个</button></div>
             <div class="msgs" style="gap:6px;margin-bottom:8px">${s.turns.map((t) => `<div class="u" style="padding-left:24px"><div class="bub" style="font-size:14px;padding:7px 12px">${esc(t)}</div></div>`).join("")}</div>${expectHtml(s)}</div></div>`).join("")
           : '<div class="cells"><div class="cell"><span class="hint">生成时剧本这一步失败了，可以直接对话测试。</span></div></div>'}</div>
-        <div class="group"><div class="cells"><button class="cell" id="llms"><span class="grow">全部模型调用记录</span>${ICON.chev.replace("<svg", '<svg class="chev"')}</button>
+        <div class="group"><div class="cells"><button class="cell" id="export"><span class="grow">导出全部记忆（ZIP）</span><span class="val">${P.files} 个文件</span></button>
+          <button class="cell" id="llms"><span class="grow">全部模型调用记录</span>${ICON.chev.replace("<svg", '<svg class="chev"')}</button>
           <button class="cell danger" id="reset">重置沙盒记忆库</button><button class="cell danger" id="del">删除这个人物</button></div></div>`;
       body.querySelector("#chat").addEventListener("click", () => { setPersona(P.id, true); switchTab("chat"); });
       body.querySelector("#runall").addEventListener("click", () => startScripts(P, []));
       body.querySelectorAll("[data-only]").forEach((b) => b.addEventListener("click", () => startScripts(P, [b.dataset.only])));
       body.querySelector("#llms").addEventListener("click", () => llmHistorySheet(P));
+      body.querySelector("#export").addEventListener("click", () => exportVault(P.id));
       body.querySelector("#reset").addEventListener("click", () => resetSandbox(pid, load));
       body.querySelector("#del").addEventListener("click", delPersona);
     }
@@ -1637,6 +1662,7 @@
     }
     scr.el.querySelector("#pm").addEventListener("click", (e) => P && menu(e.currentTarget, [
       { label: "以 TA 的身份对话", icon: ICON.bubble, act: () => { setPersona(P.id, true); switchTab("chat"); } },
+      { label: "导出全部记忆（ZIP）", icon: ICON.share, act: () => exportVault(P.id) },
       { label: "重置沙盒记忆库", icon: ICON.reset, danger: true, act: () => resetSandbox(pid, load) },
       { label: "删除这个人物", icon: ICON.trash, danger: true, act: delPersona },
     ]));
@@ -1819,7 +1845,7 @@
     function draw() {
       const m = modelParams(), c = S.cfg;
       const kinds = c.kinds.filter((k) => k === "chatgpt_oauth" ? c.credentials.chatgpt_oauth : c.credentials.api_key);
-      const sb = S.sandbox?.running ? persona(S.sandbox.persona) : null;
+      const sb = S.sandbox?.running ? persona(S.sandbox.persona) : null, cur = persona(S.pid);
       body.innerHTML = `<div class="group"><div class="group-h">大模型</div><div class="cells">
           <label class="cell"><span>提供商</span><select id="kind">${(kinds.length ? kinds : c.kinds).map((k) => `<option value="${k}" ${k === m.kind ? "selected" : ""}>${esc(KIND_LABEL[k] || k)}</option>`).join("")}</select></label>
           <label class="cell"><span>模型</span><input id="model" value="${esc(m.model)}" list="models" autocapitalize="off" autocorrect="off" spellcheck="false"><datalist id="models">${c.models.map((x) => `<option value="${esc(x)}">`).join("")}</datalist></label>
@@ -1828,6 +1854,8 @@
           <div class="group-f">${!c.credentials.chatgpt_oauth && !c.credentials.api_key ? '<span class="err">服务器上既没有 ChatGPT 登录，也没有配置 EVAL_API_KEY，暂时不能调用模型。</span>' : "生成人物、沙盒对话、跑评测都用这个模型。换模型后，下次发消息时沙盒会按新设置重启。"}</div></div>
         <div class="group"><div class="group-h">沙盒后端</div><div class="cells"><div class="cell"><span class="grow">${sb ? `运行中 · ${esc(sb.name)}` : "未运行"}</span><span class="val">${sb ? esc(S.sandbox.params?.model || "") : ""}</span></div>
           ${sb ? '<button class="cell danger" id="sbstop">停止沙盒</button>' : ""}</div></div>
+        <div class="group"><div class="group-h">记忆库</div><div class="cells"><button class="cell" id="export" ${cur ? "" : "disabled"}>${ICON.share.replace("<svg", '<svg style="width:20px;height:20px;color:var(--accent-ink)"')}<span class="grow" style="${cur ? "" : "color:var(--label3)"}">导出全部记忆（ZIP）</span></button></div>
+          <div class="group-f">${cur ? `下载「${esc(cur.name)}」的全部 Markdown 记忆（含沙盒里的改动），格式与 App「账号与同步」里的记忆库归档相同。` : "先在「评测」里选择一个测试人物。"}</div></div>
         <div class="group"><div class="group-h">账号</div><div class="cells"><div class="cell"><span class="grow">${esc(S.user || (S.auth === "none" ? "本机（免登录）" : "管理员"))}</span><span class="val">${esc(c.host || location.host)}</span></div>
           ${S.auth !== "none" ? '<button class="cell danger" id="logout">退出登录</button>' : ""}</div></div>
         <div class="group"><div class="group-h">其他</div><div class="cells"><a class="cell" href="/?desktop=1" id="desk" style="color:inherit;text-decoration:none"><div class="grow"><div class="t1">打开桌面版控制台</div><div class="t2">更宽的逐步时间线和对比视图</div></div>${ICON.chev.replace("<svg", '<svg class="chev"')}</a></div>
@@ -1842,6 +1870,7 @@
       body.querySelector("#sbstop")?.addEventListener("click", async () => { try { await api("/api/sandbox", { method: "DELETE" }); S.sandbox = await api("/api/sandbox"); draw(); } catch (err) { fail(err); } });
       body.querySelector("#logout")?.addEventListener("click", async () => { try { await post("/api/logout"); } catch {} localStorage.removeItem(TOKEN_KEY); showLogin(); });
       body.querySelector("#desk").addEventListener("click", () => localStorage.setItem("advisor_eval_desktop", "1"));
+      body.querySelector("#export").addEventListener("click", () => exportVault(S.pid));
     }
     scr.onShow = draw;
     return scr;

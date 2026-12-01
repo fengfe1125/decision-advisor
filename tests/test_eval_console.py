@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import asyncio
+import io
 import json
 import os
 import stat
 import sys
 import time
+import zipfile
 from pathlib import Path
 from types import SimpleNamespace
+from urllib.parse import quote
 
 import pytest
 from fastapi.testclient import TestClient
@@ -397,6 +400,24 @@ def test_generate_persona_and_browse_it(console: TestClient) -> None:
     ok = console.post("/api/runs", json={"eval": "persona-script", "persona": pid, "only": ["s1"]})
     assert ok.status_code == 200 and ok.json()["run"]["persona"] == pid
     _wait_status(console, ok.json()["run"]["id"], "finished")
+
+    # Export: the seed vault before any sandbox exists, then the sandbox copy with its changes.
+    res = console.get(f"/api/personas/{pid}/export")
+    assert res.status_code == 200 and res.headers["content-type"] == "application/zip"
+    assert "filename*=UTF-8''" in res.headers["content-disposition"] and quote("小周-记忆库-") in res.headers["content-disposition"]
+    with zipfile.ZipFile(io.BytesIO(res.content)) as zf:
+        assert zf.namelist() == ["00-核心自我/identity.md"]
+        assert "小周" in zf.read("00-核心自我/identity.md").decode("utf-8")
+
+    assert console.post(f"/api/personas/{pid}/reset").json() == {"ok": True}
+    vault = Path(os.environ["EVAL_CONSOLE_DATA"]) / "personas" / pid / "sandbox" / "vault"
+    (vault / "99-收件箱").mkdir()
+    (vault / "99-收件箱" / "inbox.md").write_text("速记", encoding="utf-8")
+    (vault / ".memory-git").mkdir()
+    (vault / ".memory-git" / "x.md").write_text("internal", encoding="utf-8")
+    with zipfile.ZipFile(io.BytesIO(console.get(f"/api/personas/{pid}/export").content)) as zf:
+        assert sorted(zf.namelist()) == ["00-核心自我/identity.md", "99-收件箱/inbox.md"]
+    assert console.get("/api/personas/p20260101-000000-zzzz/export").status_code == 404
 
     assert console.post(f"/api/personas/{pid}/reset").json() == {"ok": True}
     assert console.delete(f"/api/personas/{pid}").json() == {"ok": True}

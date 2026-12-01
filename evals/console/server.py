@@ -30,6 +30,7 @@ Local use (from apps/decision-advisor):
 from __future__ import annotations
 
 import contextlib
+import io
 import json
 import os
 import re
@@ -41,9 +42,11 @@ import subprocess
 import sys
 import threading
 import time
+import zipfile
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
@@ -827,6 +830,33 @@ def persona_file(pid: str, path: str) -> dict[str, Any]:
     if seed is None and cur is None:
         raise HTTPException(status_code=404, detail="没有这个文件")
     return {"path": rel, "seed": seed, "current": cur}
+
+
+@app.get("/api/personas/{pid}/export", dependencies=[Depends(require_admin)])
+def export_persona(pid: str) -> Response:
+    """All of a persona's memory files as a Markdown ZIP (sandbox changes included), like the app's /api/vault/export."""
+    d = _persona_dir(pid)
+    root = d / "sandbox" / "vault"
+    if not root.exists():
+        root = d / "seed"
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        if root.exists():
+            for path in sorted(root.rglob("*.md")):
+                rel = path.relative_to(root)
+                if any(part.startswith(".") for part in rel.parts) or path.is_symlink() or not path.is_file():
+                    continue
+                zf.write(path, arcname=rel.as_posix())
+    name = re.sub(r"[\\/:*?\"<>|\s]+", "", str(_load_json(d / "persona.json", {}).get("name") or ""))[:40] or pid
+    filename = f"{name}-记忆库-{datetime.now():%Y%m%d}.zip"
+    return Response(
+        content=buf.getvalue(),
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f"attachment; filename=\"{pid}.zip\"; filename*=UTF-8''{quote(filename)}",
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 @app.post("/api/personas/{pid}/reset", dependencies=[Depends(require_admin)])

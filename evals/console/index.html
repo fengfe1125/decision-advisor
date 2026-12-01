@@ -81,6 +81,13 @@
   .sub { color: var(--text-muted); font-size: 12.5px; }
   .spacer { flex: 1; }
   .hidden { display: none !important; }
+  .exportwrap { position: relative; }
+  .exportpanel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; width: 340px; padding: 10px; }
+  .exportpanel .ex-row { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-radius: 8px; }
+  .exportpanel .ex-row + .ex-row { border-top: 1px solid var(--border); }
+  .exportpanel .ex-main { flex: 1; min-width: 0; }
+  .exportpanel .ex-main b { display: block; font-size: 13px; }
+  .exportpanel .ex-main span { font-size: 12px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
   .pill { display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: var(--surface-1); border: 1px solid var(--border); }
   .dotlive { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
   .dotlive.on { animation: pulse 1.4s ease-in-out infinite; }
@@ -254,6 +261,8 @@
     </div>
     <div class="spacer"></div>
     <a class="btn" href="/m" id="tomobile" title="手机版：生成测试人物、用它的身份对话，检查记忆读写">手机版 · 测试人物</a>
+    <span class="exportwrap"><button type="button" id="exportBtn" class="hidden" aria-haspopup="true" aria-expanded="false" title="下载测试人物的全部 Markdown 记忆（含沙盒里的改动）">导出记忆</button>
+      <div class="card exportpanel hidden" id="exportPanel" role="menu"></div></span>
     <span class="pill hidden" id="livepill"><span class="dotlive on"></span><span id="livetext">评测运行中</span></span>
     <span class="pill hidden" id="who"></span>
     <button id="logout" class="hidden" type="button">退出登录</button>
@@ -409,10 +418,46 @@
     toast(err.message || String(err));
   }
 
+  /* ---------- 导出全部记忆 (GET /api/personas/{id}/export, same ZIP as the app's vault archive) ---------- */
+  async function exportPersona(pid, label) {
+    toast(`正在打包「${label || pid}」的记忆库…`);
+    try {
+      const r = await fetch(`/api/personas/${encodeURIComponent(pid)}/export`, { headers: { "X-Access-Token": localStorage.getItem(TOKEN_KEY) || "" }, cache: "no-store" });
+      if (r.status === 401) throw new AuthError("登录已失效，请重新登录");
+      if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.detail || `导出失败（${r.status}）`); }
+      const blob = await r.blob();
+      const m = (r.headers.get("content-disposition") || "").match(/filename\*=UTF-8''([^;]+)/);
+      const name = m ? decodeURIComponent(m[1]) : `${label || pid}-记忆库.zip`;
+      const url = URL.createObjectURL(blob), a = document.createElement("a");
+      a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      toast(`已导出 ${name}（${Math.max(1, Math.round(blob.size / 1024))} KB）`);
+    } catch (err) { handleError(err); }
+  }
+  async function toggleExportPanel(open) {
+    const panel = $("exportPanel"), btn = $("exportBtn");
+    const show = open ?? panel.classList.contains("hidden");
+    panel.classList.toggle("hidden", !show); btn.setAttribute("aria-expanded", show);
+    if (!show) return;
+    panel.innerHTML = '<div class="hint"><span class="spin"></span> 正在读取测试人物…</div>';
+    try {
+      const items = (await api("/api/personas")).items;
+      panel.innerHTML = items.length
+        ? `<div class="hint" style="margin:0 6px 6px">下载测试人物的全部 Markdown 记忆（含沙盒里的改动），格式与 App 的记忆库归档相同。</div>${items.map((p) => `<div class="ex-row"><div class="ex-main"><b>${esc(p.name)}</b><span>${p.files} 个记忆 · ${esc(p.summary || "")}</span></div><button type="button" class="small" data-export="${esc(p.id)}" data-name="${esc(p.name)}">导出 ZIP</button></div>`).join("")}`
+        : '<div class="hint">还没有测试人物。到「手机版 · 测试人物」里生成一个。</div>';
+    } catch (err) { panel.innerHTML = `<div class="err">${esc(err.message)}</div>`; if (err instanceof AuthError) handleError(err); }
+  }
+  document.addEventListener("click", (e) => {
+    const ex = e.target.closest("[data-export]");
+    if (ex) { exportPersona(ex.dataset.export, ex.dataset.name); return; }
+    if (e.target.closest("#exportBtn")) { toggleExportPanel(); return; }
+    if (!e.target.closest("#exportPanel")) toggleExportPanel(false);
+  });
+
   /* ---------- login ---------- */
   function showLogin(msg) {
     stopTimers();
-    ["view-runs", "view-run", "who", "logout", "livepill"].forEach((id) => $(id).classList.add("hidden"));
+    ["view-runs", "view-run", "who", "logout", "livepill", "exportBtn", "exportPanel"].forEach((id) => $(id).classList.add("hidden"));
     $("login").classList.remove("hidden");
     $("login-err").textContent = msg || "";
   }
@@ -444,6 +489,7 @@
       $("who").classList.remove("hidden"); $("logout").classList.remove("hidden");
     }
     $("subline").textContent = S.cfg.host ? `运行在 ${S.cfg.host}` : "";
+    $("exportBtn").classList.remove("hidden");
     buildForm();
     route();
   }
@@ -659,7 +705,7 @@
       `<div class="stat"><div class="label">${esc(a)} · ${esc((run.start?.arms || {})[a] || "")}</div><div class="value">${pct(ok / n)} <small>${ok}/${n}</small></div></div>`).join("");
     $("runHead").innerHTML = `
       <div class="line"><a class="btn" href="#runs">← 运行记录</a><span class="title">${esc(m.title || run.start?.title || "")}</span>${statusBadge(run.status)}
-        <span class="spacer" style="flex:1"></span>${running ? `<button class="danger" type="button" id="stopBtn">停止评测</button>` : ""}</div>
+        <span class="spacer" style="flex:1"></span>${m.persona && !(m.eval === "persona-generate" && running) ? `<button type="button" data-export="${esc(m.persona)}" data-name="${esc(run.end?.persona?.name || "测试人物")}" title="下载这个测试人物的全部 Markdown 记忆">导出人物记忆</button>` : ""}${running ? `<button class="danger" type="button" id="stopBtn">停止评测</button>` : ""}</div>
       <div class="kv"><span>模型 <b class="mono">${esc(p.model)}</b></span><span>来源 <b>${esc(KIND_LABEL[p.kind] || p.kind)}</b></span><span>每场景 <b>${p.trials}</b> 次</span>
         <span>Embedding <b>${esc(p.embedding)}</b></span>${p.only?.length ? `<span>场景 <b>${esc(p.only.join("、"))}</b></span>` : ""}${p.parts?.length ? `<span>部分 <b>${esc(p.parts.join(" "))}</b></span>` : ""}
         <span>开始 <b>${fmtTime(m.started_at)}</b></span><span>用时 <b>${m.started_at ? dur(m.started_at, m.ended_at) : "—"}</b></span></div>
