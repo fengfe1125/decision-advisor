@@ -148,3 +148,83 @@ def test_extract_endpoint_attaches_jev(temp_env, monkeypatch: pytest.MonkeyPatch
     res = client.post("/api/proposals/extract", json={**body, "jev_gate": False}).json()
     assert res["jev"] is None and res["proposals"][0]["jev"] is None
     assert len(llm.calls) == 3
+
+
+# ---------- A folded core update must not swallow a new event ----------
+
+GOALS = "00-核心自我/goals.md"
+GOALS_NOW = "---\ntitle: 目标\nprivacy: private\n---\n\n# 目标\n- 把行动卡做到普通人一看就会用\n"
+EVENT_LINE = "2026-12-02 周岑帮我试读了行动卡，一下就找到了求助电话，我挺惊喜的。"
+GOALS_WITH_EVENT = GOALS_NOW + "\n## 2026-12-02 周岑试读行动卡\n" + EVENT_LINE + "\n"
+
+
+def _default_selected(p: dict[str, Any]) -> bool:
+    """Mirror of the apps' default tick (Models.swift): not a dedup skip, not JEV-folded."""
+    return (p.get("dedup") or {}).get("action") != "skip" and not (p.get("jev") or {}).get("folded")
+
+
+def test_extract_splits_event_out_of_folded_core_update(temp_env, monkeypatch: pytest.MonkeyPatch):  # noqa: F811
+    (temp_env["vault"] / GOALS).write_text(GOALS_NOW, encoding="utf-8")
+    extraction = {"proposals": [{
+        "action": "update", "path": GOALS, "title": "目标", "summary": "行动卡试读的正反馈",
+        "evidence": "用户说周岑试读了行动卡", "source_message_ids": [1], "content": GOALS_WITH_EVENT,
+    }]}
+    # JEV only says "reinforcement" (no new_event): the code itself must still save the event.
+    llm = FakeLlm(extraction, {"classifications": [
+        {"proposal_id": "prop_1", "change_type": "reinforcement", "reason": "只是再次印证目标"},
+    ]})
+    monkeypatch.setattr(main_mod, "call_llm", llm)
+    client = TestClient(app)
+    body = {"messages": [{"role": "user", "content": EVENT_LINE + "帮我记下来"}]}
+
+    res = client.post("/api/proposals/extract", json={**body, "dedup": False}).json()
+    core, event = res["proposals"]
+    assert core["path"] == GOALS and core["jev"]["folded"] is True
+    assert not _default_selected(core)  # the core file is still not rewritten
+    assert event["action"] == "create" and event["path"].startswith("02-经历与感受/2026/2026-12-02-")
+    assert event["split_from"] == "prop_1" and core["jev"]["event_split_to"] == event["path"]
+    assert _default_selected(event)
+    assert EVENT_LINE in event["content"] and "event_time: 2026-12-02" in event["content"]
+    assert "[[00-核心自我/goals]]" in event["content"]
+    assert res["jev"]["events_split"] == 1
+
+    # Committing exactly the default-ticked proposals writes the event to a non-core file.
+    items = [{"action": p["action"], "path": p["path"], "content": p["content"]} for p in res["proposals"] if _default_selected(p)]
+    written = client.post("/api/proposals/commit", json={"items": items}).json()["written"]
+    assert written == [event["path"]]
+    assert EVENT_LINE in (temp_env["vault"] / event["path"]).read_text(encoding="utf-8")
+    assert (temp_env["vault"] / GOALS).read_text(encoding="utf-8") == GOALS_NOW
+
+
+def test_model_reported_event_is_split_out(temp_env):  # noqa: F811
+    store = _store(temp_env)
+    llm = FakeLlm({"classifications": [{
+        "proposal_id": "p1", "change_type": "none", "reason": "与价值观无关",
+        "new_event": {"date": "2026-11-30", "title": "和张伟聊辞职", "text": "今天和张伟聊了辞职的事，心里踏实了。"},
+    }]})
+    content = "---\ntitle: 核心价值观\nprivacy: private\n---\n\n# 核心价值观\n1. 自主权\n今天和张伟聊了辞职的事。\n"
+    proposals, summary = _run(store, [_core("p1", content=content)], llm)
+    assert [p["path"] for p in proposals] == [VALUES, "02-经历与感受/2026/2026-11-30-和张伟聊辞职.md"]
+    assert "心里踏实了" in proposals[1]["content"] and summary["events_split"] == 1
+
+
+def test_plain_reinforcement_is_not_split(temp_env):  # noqa: F811
+    llm = FakeLlm({"classifications": [{"proposal_id": "p1", "change_type": "reinforcement", "reason": "重复"}]})
+    content = "---\ntitle: 核心价值观\nprivacy: private\n---\n\n# 核心价值观\n1. 自主权（依然最看重）\n"
+    proposals, summary = _run(_store(temp_env), [_core("p1", content=content)], llm)
+    assert len(proposals) == 1 and summary["events_split"] == 0
+
+
+def test_no_split_when_event_file_already_proposed(temp_env):  # noqa: F811
+    llm = FakeLlm({"classifications": [{"proposal_id": "p1", "change_type": "reinforcement", "reason": "重复"}]})
+    content = "---\ntitle: 核心价值观\nprivacy: private\n---\n\n# 核心价值观\n1. 自主权\n2026-12-02 周岑试读了行动卡\n"
+    event = {**_core("p2", "02-经历与感受/2026/2026-12-02-周岑试读.md", exists=False), "action": "create", "level": 2}
+    proposals, summary = _run(_store(temp_env), [_core("p1", content=content), event], llm)
+    assert [p["id"] for p in proposals] == ["p1", "p2"] and summary["events_split"] == 0
+
+
+def test_rewrite_types_are_not_split(temp_env):  # noqa: F811
+    llm = FakeLlm({"classifications": [{"proposal_id": "p1", "change_type": "new_rule", "reason": "新目标"}]})
+    content = "---\ntitle: 核心价值观\nprivacy: private\n---\n\n# 核心价值观\n1. 自主权\n2026-12-02 定下新目标\n"
+    proposals, _ = _run(_store(temp_env), [_core("p1", content=content)], llm)
+    assert len(proposals) == 1 and proposals[0]["jev"]["folded"] is False

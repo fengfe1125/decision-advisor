@@ -131,6 +131,7 @@ def build_extraction_prompts(
    - 进行中决策：`04-决策实验室/进行中/{today}-决策简称.md`
    - 核心自我更新：`00-核心自我/identity.md` / `values.md` / `patterns.md` / `boundaries.md` / `goals.md`（action 用 `"update"`，保留原有用内容并在相应小节融合更新，不抹除历史）
    - 观点演变：`05-认知演进与反思/观点演变日志.md`（action 用 `"append"`）
+   - **具体事件一律新建经历文件**：用户讲述的一件具体发生过的事（有日期、人物、经过或当时的感受，如“今天某某帮我做了某事，我很惊喜，帮我记下来”），必须生成 `create` 到 `02-经历与感受/` 的提案；**严禁**把事件经过作为新小节写进 `00-核心自我/` 文件。只有当这件事让价值观/底线/模式/身份/目标出现了**新的、抽象的**变化时，才另外给核心自我文件一条 update，且只写抽象结论，用 `[[经历文件路径]]` 引用这件事。
 3. 情绪必须是一等公民：凡是 `02-经历与感受/` 文档，YAML Frontmatter 必须包含 `id`、`title`、`event_time`、`recorded_at`、`type`、`importance`（1-10）、`people`、`emotions`（数组，含 `name`、`intensity`、`valence`、`trigger`、`body`、`thought`）、`privacy`（默认 `"private"`）、`source: chat`，正文必须包含 `## 发生了什么`、`## 我当时怎么想 & 什么感受`、`## 现在回看`、`## 关键观察 (Observations)`（带 `- [感受]` 等标签）和 `## 关联记忆 (Relations)`（带 `[[双链]]`）。
 4. 仅输出**纯 JSON**，不要包裹多余解释文字，格式如下：
 {{

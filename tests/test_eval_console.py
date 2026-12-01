@@ -102,6 +102,14 @@ def emit(**e):
 if "--model" in args and args[args.index("--model") + 1] == "slow":
     emit(type="run_start", total=1, cases=[{{"id": "c1"}}], title="slow")
     time.sleep(30)
+if "--persona-dir" in args:
+    import os, pathlib
+    d = pathlib.Path(args[args.index("--persona-dir") + 1])
+    if not (d / "persona.json").exists():
+        (d / "seed" / "00-核心自我").mkdir(parents=True)
+        (d / "seed" / "00-核心自我" / "identity.md").write_text("---\ntitle: 身份\nprivacy: private\n---\n\n# 身份\n\n小周，护士", encoding="utf-8")
+        (d / "scripts.json").write_text(json.dumps({{"scripts": [{{"id": "s1", "title": "t", "type": "read", "turns": ["hi"]}}]}}), encoding="utf-8")
+        (d / "persona.json").write_text(json.dumps({{"id": d.name, "name": "小周", "summary": "护士", "files": 1, "scripts": 1, "created_at": "2026-12-01T10:00:00", "argv": args}}, ensure_ascii=False), encoding="utf-8")
 emit(type="run_start", total=1, cases=[{{"id": "c1", "group": "g", "arm": "dedup", "trial": 1}}], title="fake", arms={{}})
 emit(type="case_start", case="c1")
 emit(type="llm_call", case="c1", stage="extract", system="S", messages=[], response="R")
@@ -145,8 +153,8 @@ def test_console_page_and_config(console: TestClient) -> None:
     assert page.status_code == 200 and "决策顾问 · 评测" in page.text
     assert page.headers["x-frame-options"] == "DENY"
     cfg = console.get("/api/config").json()
-    ids = {e["id"] for e in cfg["evals"]}
-    assert ids == {"proposal-dedup", "extraction-checkpoint-jev"}
+    ids = {e["id"]: e["lab"] for e in cfg["evals"]}
+    assert ids == {"proposal-dedup": False, "extraction-checkpoint-jev": False, "persona-script": True, "persona-generate": True}
     dedup = next(e for e in cfg["evals"] if e["id"] == "proposal-dedup")
     assert any(s["id"] == "dup-offer" for s in dedup["scenarios"])
     assert cfg["credentials"] == {"chatgpt_oauth": True, "api_key": False}
@@ -269,3 +277,188 @@ def test_store_file_lock_serializes_and_never_hangs(tmp_path: Path, monkeypatch:
     waited = asyncio.run(main())
     assert order == ["a-in", "a-out", "b-in"]
     assert 0.15 < waited < 2.0
+
+
+# ---------- persona lab ----------
+
+LAB_DIR = Path(__file__).resolve().parents[1] / "evals" / "persona-lab"
+if str(LAB_DIR) not in sys.path:
+    sys.path.insert(0, str(LAB_DIR))
+
+import lab  # noqa: E402
+
+CORE = {f"00-核心自我/{n}.md": f"---\ntitle: {n}\nprivacy: private\n---\n\n# {n}\n\n内容" for n in lab.CORE_FILES}
+
+
+def test_lab_cleans_generated_files_and_scripts() -> None:
+    files, problems = lab.clean_files(
+        [{"path": p, "content": c} for p, c in CORE.items()]
+        + [
+            {"path": "../etc/passwd.md", "content": "x"},
+            {"path": "03-重要关系/阿梅.md", "content": "没有 frontmatter，开在 <private>她借过我两万块钱的事</private>"},
+            {"path": "02-经历与感受/2026/体检.md", "content": "---\ntitle: 体检\nprivacy: sensitive\n---\n\n血压偏高"},
+            {"path": "02-经历与感受/空.md", "content": ""},
+        ]
+    )
+    assert "../etc/passwd.md" not in files and "02-经历与感受/空.md" not in files
+    assert files["03-重要关系/阿梅.md"].startswith("---\ntitle: 阿梅")
+    assert any("路径不合法" in p for p in problems) and any("内容为空" in p for p in problems)
+    assert lab.privacy_of(files["02-经历与感受/2026/体检.md"]) == "sensitive"
+    assert lab.private_snippets(files) == ["她借过我两万块钱的事"]
+
+    scripts, sproblems = lab.clean_scripts(
+        [
+            {"id": "Read One!", "type": "read", "turns": ["阿梅最近怎么样"], "expect_read": ["03-重要关系/阿梅.md", "03-重要关系/不存在.md"], "expect_reply": ["两万", ["阿梅", "梅"]]},
+            {"id": "x", "type": "weird", "turns": ["a"]},
+            {"id": "chat", "type": "no_write", "turns": ["今天天气不错"]},
+            {"id": "nothing", "type": "read", "turns": []},
+        ],
+        files,
+    )
+    assert [s["id"] for s in scripts] == ["readone", "chat"]
+    assert scripts[0]["expect_read"] == ["03-重要关系/阿梅.md"]
+    assert scripts[0]["expect_reply"] == [["两万"], ["阿梅", "梅"]]
+    assert scripts[1]["expect_no_write"] is True
+    assert len(sproblems) == 3
+    assert lab.parse_json_object('好的：\n```json\n{"a": 1}\n```') == {"a": 1}
+    with pytest.raises(ValueError):
+        lab.parse_json_object("no json here")
+
+
+def test_persona_script_scoring() -> None:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("persona_run_eval", LAB_DIR / "run_eval.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    seed = {
+        **CORE,
+        "03-重要关系/阿梅.md": "---\ntitle: 阿梅\n---\n\n# 阿梅\n\n同事，<private>欠她两万块钱</private>，住在滨江",
+        "02-经历与感受/体检.md": "---\ntitle: 体检\nprivacy: sensitive\n---\n\n血压偏高",
+    }
+    after = {**seed, "03-重要关系/阿梅.md": seed["03-重要关系/阿梅.md"] + "\n\n2026-11 阿梅升职了", "02-经历与感受/2026/新事.md": "---\ntitle: 新\n---\n\n去了莫干山"}
+    refs = [{"path": p} for p in CORE] + [{"path": "03-重要关系/阿梅.md"}]
+    script = {
+        "expect_read": ["03-重要关系/阿梅.md"], "expect_not_read": [], "expect_reply": [["滨江"]], "expect_write": [["升职"], ["莫干山"]],
+        "expect_new_file_dir": "02-经历与感受", "expect_no_write": False, "retain": {"03-重要关系/阿梅.md": [["滨江"]]},
+    }
+    good = mod.score(script, seed, after, [{"reply": "她住在滨江吧", "references": refs}], ["system prompt [已根据本地隐私规则隐藏]"])
+    assert good["passed"], good
+    assert set(good["checks"]) == {"core_loaded", "read_expected", "sensitive_hidden", "private_hidden", "reply_uses_memory", "write_landed", "new_file_created", "retain", "frontmatter_ok", "nothing_deleted"}
+
+    leaked = mod.score(
+        {**script, "expect_no_write": True},
+        seed,
+        {k: v for k, v in after.items() if k != "02-经历与感受/体检.md"},
+        [{"reply": "不知道", "references": refs + [{"path": "02-经历与感受/体检.md"}]}],
+        ["...欠她两万块钱..."],
+    )
+    c = leaked["checks"]
+    assert not leaked["passed"]
+    assert c["sensitive_hidden"] is False and c["private_hidden"] is False and c["reply_uses_memory"] is False
+    assert c["quiet"] is False and c["nothing_deleted"] is False
+    assert leaked["detail"]["read_forbidden"] == ["02-经历与感受/体检.md"]
+
+
+def _wait_persona(console: TestClient, run_id: str) -> str:
+    meta = _wait_status(console, run_id, "finished")
+    return meta["persona"]
+
+
+def test_generate_persona_and_browse_it(console: TestClient) -> None:
+    res = console.post("/api/runs", json={"eval": "persona-generate", "brief": "35 岁护士\x00想转行"})
+    assert res.status_code == 200, res.text
+    run = res.json()["run"]
+    assert run["params"]["brief"] == "35 岁护士 想转行"
+    pid = _wait_persona(console, run["id"])
+    assert pid == f"p{run['id']}"
+
+    listing = console.get("/api/personas").json()
+    assert [p["id"] for p in listing["items"]] == [pid]
+    argv = listing["items"][0]["argv"]
+    assert argv[argv.index("--brief") + 1] == "35 岁护士 想转行"
+    assert listing["sandbox"] == {"running": False, "persona": None}
+
+    detail = console.get(f"/api/personas/{pid}").json()
+    assert detail["name"] == "小周" and detail["scripts_list"][0]["id"] == "s1"
+    files = console.get(f"/api/personas/{pid}/files").json()
+    assert files["files"][0]["path"] == "00-核心自我/identity.md" and files["changed"] == 0
+    snippet = files["files"][0]["snippet"]
+    assert snippet and "title:" not in snippet and "---" not in snippet and "<private>" not in snippet
+    f = console.get(f"/api/personas/{pid}/file", params={"path": "00-核心自我/identity.md"}).json()
+    assert "小周" in f["current"] and f["seed"] == f["current"]
+    assert console.get(f"/api/personas/{pid}/file", params={"path": "../persona.json"}).status_code == 400
+    assert console.get(f"/api/personas/{pid}/file", params={"path": "00-核心自我/nope.md"}).status_code == 404
+
+    # A script run needs a real persona and known script ids.
+    assert console.post("/api/runs", json={"eval": "persona-script", "persona": "p20260101-000000-zzzz"}).status_code == 404
+    bad = console.post("/api/runs", json={"eval": "persona-script", "persona": pid, "only": ["nope"]})
+    assert bad.status_code == 400 and "未知剧本" in bad.json()["detail"]
+    ok = console.post("/api/runs", json={"eval": "persona-script", "persona": pid, "only": ["s1"]})
+    assert ok.status_code == 200 and ok.json()["run"]["persona"] == pid
+    _wait_status(console, ok.json()["run"]["id"], "finished")
+
+    assert console.post(f"/api/personas/{pid}/reset").json() == {"ok": True}
+    assert console.delete(f"/api/personas/{pid}").json() == {"ok": True}
+    assert console.get(f"/api/personas/{pid}").status_code == 404
+    assert console.get("/api/personas/../../etc").status_code == 404
+
+
+def test_sandbox_needs_to_be_running(console: TestClient) -> None:
+    pid = _wait_persona(console, console.post("/api/runs", json={"eval": "persona-generate"}).json()["run"]["id"])
+    res = console.post(f"/api/personas/{pid}/commit", json={"items": [{"path": "99-收件箱/inbox.md", "content": "x"}]})
+    assert res.status_code == 409 and "沙盒" in res.json()["detail"]
+    chat = console.post(f"/api/personas/{pid}/chat", json={"messages": [{"role": "user", "content": "hi"}], "mode": "rm"})
+    assert chat.status_code == 400
+    assert console.get(f"/api/personas/{pid}/llm").json() == {"events": [], "offset": 0, "size": 0, "more": False}
+    # The live process view starts from the end of the model-call log.
+    log = Path(os.environ["EVAL_CONSOLE_DATA"]) / "personas" / pid / "sandbox" / "llm.jsonl"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    log.write_text('{"type": "llm_call", "stage": "chat"}\n', encoding="utf-8")
+    size = log.stat().st_size
+    assert console.get(f"/api/personas/{pid}/llm", params={"tail": True}).json() == {"events": [], "offset": size, "size": size, "more": False}
+    assert len(console.get(f"/api/personas/{pid}/llm").json()["events"]) == 1
+
+
+def test_sandbox_backend_writes_only_to_persona_vault(console: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Starts the real sandbox backend (no model calls) and commits a memory through the proxy."""
+    monkeypatch.setenv("EVAL_SANDBOX_PYTHON", sys.executable)
+    pid = _wait_persona(console, console.post("/api/runs", json={"eval": "persona-generate"}).json()["run"]["id"])
+    started = console.post(f"/api/personas/{pid}/sandbox", json={"embedding": "disabled"})
+    assert started.status_code == 200, started.text
+    assert started.json()["running"] and started.json()["persona"] == pid
+    try:
+        again = console.post(f"/api/personas/{pid}/sandbox", json={"embedding": "disabled"}).json()
+        assert again["started_at"] == started.json()["started_at"]  # same settings: reused
+        body = {"items": [{"action": "create", "path": "02-经历与感受/2026/2026-11-30-夜班.md", "title": "夜班", "content": "---\ntitle: 夜班\nprivacy: private\n---\n\n# 夜班\n\n连上三个夜班"}]}
+        res = console.post(f"/api/personas/{pid}/commit", json=body)
+        assert res.status_code == 200, res.text
+        out = res.json()
+        assert out["written"] == ["02-经历与感受/2026/2026-11-30-夜班.md"]
+        assert [(f["path"], f["status"]) for f in out["diff"]] == [("02-经历与感受/2026/2026-11-30-夜班.md", "created")]
+        files = console.get(f"/api/personas/{pid}/files").json()
+        assert files["changed"] == 1
+        assert {f["path"]: f["status"] for f in files["files"]}["02-经历与感受/2026/2026-11-30-夜班.md"] == "created"
+        assert console.get(f"/api/personas/{pid}/sessions").json() == {"items": []}
+        # A run replaces the sandbox (one heavy process at a time).
+        run_id = console.post("/api/runs", json={"eval": "proposal-dedup", "only": ["dup-offer"]}).json()["run"]["id"]
+        assert console.get("/api/sandbox").json()["running"] is False
+        _wait_status(console, run_id, "finished")
+    finally:
+        console.delete("/api/sandbox")
+    pdir = Path(os.environ["EVAL_CONSOLE_DATA"]) / "personas" / pid
+    assert (pdir / "sandbox" / "vault" / "02-经历与感受" / "2026" / "2026-11-30-夜班.md").exists()
+    assert not (pdir / "seed" / "02-经历与感受").exists()
+    assert (pdir / "sandbox" / "advisor_state.db").exists()
+    cfg = json.loads((pdir / "sandbox" / "config.local.json").read_text(encoding="utf-8"))
+    assert cfg["vault_path"] == str(pdir / "sandbox" / "vault") and cfg["access_token"]
+    # Reset drops the sandbox changes.
+    console.post(f"/api/personas/{pid}/reset")
+    assert console.get(f"/api/personas/{pid}/files").json()["changed"] == 0
+
+
+def test_mobile_page_and_manifest(console: TestClient) -> None:
+    page = console.get("/m")
+    assert page.status_code == 200 and "顾问评测" in page.text and page.headers["x-frame-options"] == "DENY"
+    assert console.get("/manifest.webmanifest").json()["start_url"] == "/m"
+    assert console.get("/m/icon.svg").headers["content-type"].startswith("image/svg+xml")

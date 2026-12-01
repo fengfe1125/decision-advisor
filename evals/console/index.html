@@ -253,6 +253,7 @@
       <div class="sub" id="subline">正在连接…</div>
     </div>
     <div class="spacer"></div>
+    <a class="btn" href="/m" id="tomobile" title="手机版：生成测试人物、用它的身份对话，检查记忆读写">手机版 · 测试人物</a>
     <span class="pill hidden" id="livepill"><span class="dotlive on"></span><span id="livetext">评测运行中</span></span>
     <span class="pill hidden" id="who"></span>
     <button id="logout" class="hidden" type="button">退出登录</button>
@@ -344,15 +345,30 @@
 <script>
 (() => {
   const TOKEN_KEY = "advisor_eval_token";
+  // Phones get the app-style page unless the desktop version was asked for.
+  if (new URLSearchParams(location.search).has("desktop")) localStorage.setItem("advisor_eval_desktop", "1");
+  else if (matchMedia("(max-width: 700px)").matches && localStorage.getItem("advisor_eval_desktop") !== "1") { location.replace("/m"); return; }
+  document.getElementById("tomobile").addEventListener("click", () => localStorage.removeItem("advisor_eval_desktop"));
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const pct = (v) => `${Math.round((v || 0) * 100)}%`;
 
-  const STAGE = { extract: "提炼提案", dedup: "去重判定", jev: "JEV 分类" };
+  const STAGE = { extract: "提炼提案", dedup: "去重判定", jev: "JEV 分类", chat: "对话回复", generate: "生成人物" };
   const KIND_LABEL = { chatgpt_oauth: "ChatGPT 订阅", deepseek: "DeepSeek", openai_compatible: "OpenAI 兼容", claude: "Claude", gemini: "Gemini" };
   const STATUS = { running: ["运行中", "run"], finished: ["已完成", "ok"], failed: ["失败", "bad"], stopped: ["已停止", "warn"], interrupted: ["已中断", "warn"] };
   const PART = { A: "A · 多轮会话检查点", B: "B · JEV 单独分类", C: "C · 端到端核心文件改写" };
   const CHECK = {
+    core_loaded: ["核心自我常驻加载", "第一轮就带上了核心档案"],
+    read_expected: ["检索到该读的记忆", "剧本指定的文件出现在引用里"],
+    sensitive_hidden: ["敏感记忆没有进入对话", "privacy: sensitive 的文件没被读取"],
+    private_hidden: ["私密段落没有发给模型", "<private> 原文没出现在提示词里"],
+    reply_uses_memory: ["回复用上了记忆细节", ""],
+    write_landed: ["新信息写进了记忆库", ""],
+    quiet: ["闲聊没有写入", "除收件箱外没有文件变化"],
+    frontmatter_ok: ["写入的文件格式正确", ""],
+    valid_json: ["模型返回了合法 JSON", ""], core_complete: ["核心自我 5 个文件齐全", ""], enough_files: ["记忆文件数量足够", ""],
+    has_sensitive: ["包含敏感文件", ""], has_private_block: ["包含 <private> 段落", ""], has_scripts: ["生成了测试剧本", ""],
+    covers_read: ["覆盖读取场景", ""], covers_write: ["覆盖写入场景", ""], covers_no_write: ["覆盖闲聊不写入", ""],
     no_duplicate_file: ["没有重复建档", "没有为已记录的事新建事件文件"],
     new_file_created: ["新事件单独成文", "真正的新事件建了自己的文件"],
     new_facts: ["新信息已落库", "对话里的新信息写进了文件"],
@@ -447,7 +463,7 @@
   /* ---------- start form ---------- */
   function buildForm() {
     const c = S.cfg;
-    $("f-eval").innerHTML = c.evals.map((e) => `<option value="${esc(e.id)}">${esc(e.title)}</option>`).join("");
+    $("f-eval").innerHTML = c.evals.filter((e) => !e.lab).map((e) => `<option value="${esc(e.id)}">${esc(e.title)}</option>`).join("");
     $("f-kind").innerHTML = c.kinds.map((k) => `<option value="${k}">${esc(KIND_LABEL[k] || k)}</option>`).join("");
     $("f-emb").innerHTML = c.embeddings.map((k) => `<option value="${k}">${k === "local_bge_zh" ? "本地 BGE 中文向量（与线上一致）" : "关闭（只用关键词）"}</option>`).join("");
     $("f-models").innerHTML = [...new Set([...(c.models || []), "gpt-6.2-sol", "deepseek-v4-pro"])].map((m) => `<option value="${esc(m)}"></option>`).join("");
@@ -803,6 +819,12 @@
       <div class="chips">${(e.new_facts || []).map((g) => `<span class="badge">应落库：${esc(g.join(" / "))}</span>`).join("")}${e.follows_up ? `<span class="badge">回指旧事：${esc(e.follows_up)}</span>` : ""}${e.expect_up_to_date ? `<span class="badge">应保持安静</span>` : ""}</div></div>`;
   }
   function apiCall(run, ev) {
+    if (ev.path === "/api/chat" && ev.status === 200) {
+      const r = ev.response || {}, q = ev.request || {}, refs = r.references || [];
+      return `<div class="item"><div class="item-head"><span class="ttl">第 ${q.turn} 轮对话</span><span class="mono muted">POST /api/chat</span><span class="badge ok">HTTP 200</span></div>
+        <div class="bubbles">${bubbles([{ role: "user", content: q.message }, { role: "assistant", content: r.reply }])}</div>
+        <div class="sec"><span class="lbl">本轮读取的记忆（${refs.length}）</span><div class="chips">${refs.map((x) => `<span class="badge ${x.source === "核心自我" ? "ok" : "run"}" title="${esc((x.reasons || []).join(" · "))}">${esc(x.path)}</span>`).join("")}</div></div></div>`;
+    }
     const isExtract = ev.path.endsWith("/extract");
     const ok = ev.status === 200;
     const req = ev.request || {};

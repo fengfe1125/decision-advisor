@@ -22,15 +22,21 @@ Safety rules enforced in code (never trusted to the LLM):
 - A file the model may not see (``privacy: sensitive`` without consent) is not sent; the
   proposal is left ``unclassified`` and stays selected, exactly as before this gate.
 - Any LLM / parse failure leaves the proposals ``unclassified`` and selected.
+- Folding must never lose a new event: when a folded (reinforcement / none) proposal
+  carries a concrete new event — reported by the model in ``new_event``, or detected in
+  code as newly added lines that contain a date — the event is split out into its own
+  ``create 02-经历与感受/<year>/<date>-<title>.md`` proposal, which stays selected. The core
+  file itself is still not rewritten.
 """
 
 from __future__ import annotations
 
 import json
 import re
+from datetime import date, datetime
 from typing import Any, Awaitable, Callable
 
-from .memory_store import MemoryStore
+from .memory_store import MemoryStore, strip_private_blocks
 
 LlmCall = Callable[..., Awaitable[Any]]
 
@@ -38,6 +44,9 @@ CORE_PREFIX = "00-核心自我/"
 CHANGE_TYPES = ("conflict", "boundary_change", "new_rule", "reinforcement", "none")
 REWRITE_TYPES = {"conflict", "boundary_change", "new_rule"}
 QUOTE_TYPES = {"conflict", "boundary_change"}
+FOLDED_TYPES = {"reinforcement", "none"}
+EVENT_DIR = "02-经历与感受"
+EVENT_TEXT_MAX_CHARS = 2000
 CURRENT_MAX_CHARS = 6000
 PROPOSAL_MAX_CHARS = 4000
 
@@ -55,9 +64,10 @@ JEV_SYSTEM_PROMPT = """你是个人记忆库的「核心自我变更分类器」
 2. conflict 与 boundary_change 必须在 `conflict_quote` 中**逐字摘抄**当前原文里被矛盾或被改变的那一句（原样复制，不要改写、不要加省略号），否则留空字符串。
 3. `new_statement` 用一句话概括新信息（用户这次表达的立场），不超过 60 字。
 4. `reason` 用一句话说明判断依据，不超过 80 字。
+5. 具体事件不属于核心自我：如果新版本里出现了当前原文没有的、**具体发生过的一件事**（有日期、人物或经过，例如“12 月 2 日某人帮我做了某事，我很惊喜”），无论 change_type 是什么，都把它摘到 `new_event`：`{"date": "YYYY-MM-DD（不知道就留空）", "title": "不超过 20 字的标题", "text": "按用户原意完整复述这件事和当时的感受"}`；没有新事件时 `new_event` 为 null。
 
 仅输出纯 JSON，不要任何解释或代码块修饰：
-{"classifications": [{"proposal_id": "prop_1", "change_type": "conflict", "conflict_quote": "原文中的那一句", "new_statement": "……", "reason": "……"}]}
+{"classifications": [{"proposal_id": "prop_1", "change_type": "conflict", "conflict_quote": "原文中的那一句", "new_statement": "……", "reason": "……", "new_event": null}]}
 """
 
 
@@ -118,7 +128,158 @@ def _summary(proposals: list[dict[str, Any]], error: str | None) -> dict[str, An
             counts[p["jev"]["change_type"]] += 1
     checked = sum(counts.values())
     folded = counts["reinforcement"] + counts["none"]
-    return {"checked": checked, "folded": folded, **counts, "error": error}
+    events_split = sum(1 for p in proposals if p.get("split_from"))
+    return {"checked": checked, "folded": folded, **counts, "events_split": events_split, "error": error}
+
+
+# ---------- Event salvage for folded proposals ----------
+
+_FRONTMATTER = re.compile(r"^---\s*\n.*?\n---\s*\n?", re.DOTALL)
+_DATE = re.compile(r"(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})\s*日?")
+_UNSAFE_NAME = re.compile(r"[\\/:*?\"<>|#\[\]\s]+")
+
+
+def _body(text: str) -> str:
+    return _FRONTMATTER.sub("", text, count=1)
+
+
+def _find_date(text: str) -> str:
+    for m in _DATE.finditer(text):
+        try:
+            return date(int(m.group(1)), int(m.group(2)), int(m.group(3))).isoformat()
+        except ValueError:
+            continue
+    return ""
+
+
+def _added_lines(new_version: str, current: str) -> list[str]:
+    """Lines of the proposal body that do not occur anywhere in the current file."""
+    seen = _squash(_body(current))
+    out = []
+    for line in _body(strip_private_blocks(new_version)).splitlines():
+        sq = _squash(line)
+        if sq and sq.strip("#-*>|") and sq not in seen:
+            out.append(line.rstrip())
+    return out
+
+
+def _detect_event(proposal: dict[str, Any], current: str, reported: Any) -> dict[str, str] | None:
+    """The new event a folded proposal carries, from the model's ``new_event`` or, failing
+    that, from newly added lines that contain a date (a concrete, dated happening)."""
+    if isinstance(reported, dict) and str(reported.get("text") or "").strip():
+        text = str(reported["text"]).strip()
+        return {
+            "date": _find_date(str(reported.get("date") or "")) or _find_date(text),
+            "title": str(reported.get("title") or "").strip(),
+            "text": text,
+        }
+    added = _added_lines(str(proposal.get("content", "")), current)
+    when = _find_date("\n".join(added))
+    if not when:
+        return None
+    heading = next((ln.lstrip("#").strip() for ln in added if ln.lstrip().startswith("#")), "")
+    body = [ln for ln in added if not ln.lstrip().startswith("#")] or added
+    return {"date": when, "title": heading, "text": "\n".join(body).strip()}
+
+
+def _event_title(event: dict[str, str]) -> str:
+    title = _DATE.sub("", event.get("title") or "").strip(" ：:-—·，,。")
+    if not title:
+        first = _DATE.sub("", event["text"].splitlines()[0]).lstrip("-*>#0123456789.、) ").strip(" ：:-—，,。")
+        title = first[:20]
+    return title or "新经历"
+
+
+def _event_proposal(store: MemoryStore, source: dict[str, Any], event: dict[str, str], taken: set[str]) -> dict[str, Any]:
+    today = datetime.now().strftime("%Y-%m-%d")
+    when = event.get("date") or today
+    title = _event_title(event)
+    slug = _UNSAFE_NAME.sub("-", title).strip("-")[:30] or "新经历"
+    rel = f"{EVENT_DIR}/{when[:4]}/{when}-{slug}.md"
+    n = 2
+    while rel in taken or store.resolve_safe_path(rel).exists():
+        rel = f"{EVENT_DIR}/{when[:4]}/{when}-{slug}-{n}.md"
+        n += 1
+    privacy = str(source.get("privacy") or "private")
+    core_link = str(source["path"]).removesuffix(".md")
+    text = event["text"][:EVENT_TEXT_MAX_CHARS]
+    content = (
+        "---\n"
+        f"id: evt_{when.replace('-', '')}_{slug}\n"
+        f"title: {json.dumps(title, ensure_ascii=False)}\n"
+        f"event_time: {when}\n"
+        f"recorded_at: {today}\n"
+        "type: 经历\n"
+        f"importance: {int(source.get('importance') or 6)}\n"
+        "people: []\n"
+        "emotions: []\n"
+        f"privacy: {privacy}\n"
+        "source: chat\n"
+        "---\n\n"
+        f"# {title}\n\n"
+        f"## 发生了什么\n{text}\n\n"
+        "## 我当时怎么想 & 什么感受\n（待补充）\n\n"
+        "## 现在回看\n（待补充）\n\n"
+        f"## 关键观察 (Observations)\n- [事件] {title}\n\n"
+        f"## 关联记忆 (Relations)\n- [[{core_link}]]\n"
+    )
+    return {
+        "id": f"{source['id']}_event",
+        "action": "create",
+        "path": rel,
+        "exists": False,
+        "level": store.infer_write_level(rel, "create"),
+        "title": title,
+        "summary": f"从「{source['path']}」的折叠更新中拆出的新经历：{title}",
+        "importance": int(source.get("importance") or 6),
+        "emotions": [],
+        "relations": [core_link],
+        "privacy": privacy,
+        "evidence": str(source.get("evidence") or ""),
+        "content": content,
+        "diff": "",
+        "dedup": None,
+        "jev": None,
+        "source_message_ids": list(source.get("source_message_ids") or []),
+        "split_from": source["id"],
+    }
+
+
+def _salvage_events(
+    store: MemoryStore,
+    proposals: list[dict[str, Any]],
+    found: dict[str, tuple[dict[str, Any], str, Any]],
+) -> list[dict[str, Any]]:
+    """Insert an experience-file proposal right after every folded core proposal that
+    carries a new event, unless the extraction already proposed a file for that day."""
+    if not found:
+        return proposals
+    taken = {str(p.get("path", "")) for p in proposals}
+    out: list[dict[str, Any]] = []
+    for p in proposals:
+        out.append(p)
+        if p["id"] not in found or not (p.get("jev") or {}).get("folded"):
+            continue
+        _, current, reported = found[p["id"]]
+        event = _detect_event(p, current, reported)
+        if not event:
+            continue
+        when = event.get("date") or ""
+        already = any(
+            str(o.get("path", "")).startswith(f"{EVENT_DIR}/") and when and _file_name(o).startswith(when)
+            for o in proposals
+        )
+        if already:
+            continue
+        extra = _event_proposal(store, p, event, taken)
+        taken.add(extra["path"])
+        p["jev"]["event_split_to"] = extra["path"]
+        out.append(extra)
+    return out
+
+
+def _file_name(proposal: dict[str, Any]) -> str:
+    return str(proposal.get("path", "")).rsplit("/", 1)[-1]
 
 
 async def classify_core_changes(
@@ -173,6 +334,7 @@ async def classify_core_changes(
             {"proposals": items}, ensure_ascii=False, indent=1
         )
         by_id: dict[str, dict[str, Any]] = {}
+        found: dict[str, tuple[dict[str, Any], str, Any]] = {}
         try:
             result = await llm(
                 provider,
@@ -201,5 +363,9 @@ async def classify_core_changes(
                 quote = verify_quote(raw_quote, current)
                 verified = bool(quote)
             p["jev"] = _jev(change_type, reason=reason, quote=quote, new_statement=new_statement, quote_verified=verified)
+            if change_type in FOLDED_TYPES:
+                found[p["id"]] = (p, current, d.get("new_event"))
+
+        proposals[:] = _salvage_events(store, proposals, found)
 
     return proposals, _summary(proposals, error)

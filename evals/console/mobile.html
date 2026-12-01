@@ -1,0 +1,1872 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="顾问评测">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/m/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/m/icon.svg">
+<title>顾问评测</title>
+<style>
+  /* Mirrors the iOS app (ios/Sources/MurmurControls.swift · AdvisorTheme): iOS system surfaces,
+     pine-green tint, mint user bubbles, floating glass composer and tab bar. */
+  :root {
+    color-scheme: light;
+    --bg: #f2f2f7; --paper: #ffffff; --cell: #ffffff;
+    --label: #000000; --label2: rgba(60, 60, 67, 0.6); --label3: rgba(60, 60, 67, 0.32);
+    --sep: rgba(60, 60, 67, 0.2);
+    --fill: #f1f5f3; --fill-sel: rgba(120, 120, 128, 0.12); --fill-sw: rgba(120, 120, 128, 0.16);
+    --card: #fbfcfc; --code: #f3f6f4; --drawer: #f7f9f8; --drawer-sel: rgba(37, 116, 85, 0.10);
+    --subtle: rgba(26, 51, 38, 0.10);
+    --accent: #257455; --accent-ink: #206a4c; --accent-soft: rgba(37, 116, 85, 0.11); --accent-border: rgba(37, 116, 85, 0.34);
+    --on-accent: #ffffff; --out: #e6f6ee; --out-ink: #1b3e2f;
+    --warn: #c37c16; --warn-soft: rgba(224, 150, 36, 0.14);
+    --red: #ff3b30; --red-soft: rgba(255, 59, 48, 0.10);
+    --blue: #007aff; --blue-soft: rgba(0, 122, 255, 0.10);
+    --violet: #af52de; --violet-soft: rgba(175, 82, 222, 0.11);
+    --diff-add: rgba(52, 199, 89, 0.14); --diff-del: rgba(255, 59, 48, 0.12);
+    --glass: rgba(255, 255, 255, 0.72); --glass-strong: rgba(250, 250, 252, 0.9); --composer: rgba(255, 255, 255, 0.88);
+    --desk: #e3e7e5; --desk-2: #d6dcd9;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+    --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+    --tab-gap: max(8px, calc(var(--safe-b) - 12px));
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #000000; --paper: #000000; --cell: #1c1c1e;
+      --label: #ffffff; --label2: rgba(235, 235, 245, 0.6); --label3: rgba(235, 235, 245, 0.3);
+      --sep: rgba(84, 84, 88, 0.6);
+      --fill: #323a37; --fill-sel: rgba(120, 120, 128, 0.26); --fill-sw: rgba(120, 120, 128, 0.32);
+      --card: #202523; --code: #1b201e; --drawer: #131615; --drawer-sel: rgba(90, 200, 157, 0.16);
+      --subtle: rgba(217, 242, 230, 0.14);
+      --accent: #5ac89d; --accent-ink: #73d6ad; --accent-soft: rgba(90, 200, 157, 0.18); --accent-border: rgba(90, 200, 157, 0.42);
+      --on-accent: #0b1d16; --out: #254b3d; --out-ink: #edf8f2;
+      --warn: #f0b352; --warn-soft: rgba(240, 179, 82, 0.18);
+      --red: #ff453a; --red-soft: rgba(255, 69, 58, 0.16);
+      --blue: #0a84ff; --blue-soft: rgba(10, 132, 255, 0.18);
+      --violet: #bf5af2; --violet-soft: rgba(191, 90, 242, 0.18);
+      --diff-add: rgba(48, 209, 88, 0.16); --diff-del: rgba(255, 69, 58, 0.16);
+      --glass: rgba(30, 30, 32, 0.72); --glass-strong: rgba(44, 44, 46, 0.92); --composer: rgba(37, 43, 40, 0.86);
+      --desk: #101312; --desk-2: #191d1b;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg); color: var(--label); overscroll-behavior: none;
+    font: 17px/1.36 -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased; letter-spacing: -0.01em;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; letter-spacing: inherit; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  a { color: var(--accent-ink); }
+  svg { display: block; }
+  .hidden { display: none !important; }
+  .mono { font-family: var(--mono); font-size: 12px; letter-spacing: 0; }
+  .muted { color: var(--label2); }
+  .num { font-variant-numeric: tabular-nums; }
+  .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: rot .8s linear infinite; vertical-align: -2px; flex: none; }
+  @keyframes rot { to { transform: rotate(360deg); } }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c, var(--accent)) 55%, transparent); } 100% { box-shadow: 0 0 0 8px transparent; } }
+  @keyframes float { 50% { transform: translateY(-5px); } }
+  @keyframes pop { from { opacity: 0; transform: scale(.92); } }
+
+  /* ---------- stage: phone + process window ---------- */
+  /* Phones (<560px): the app fills the screen. Anything wider: an iPhone 17 Pro sized screen (402×874 pt + 12 pt bezel)
+     scaled uniformly by --s (set in fitDevice) so it keeps real phone proportions at any window size. */
+  .stage { height: 100dvh; display: flex; justify-content: center; }
+  .devwrap { position: relative; flex: none; width: 100%; max-width: 560px; height: 100dvh; }
+  .device { position: absolute; inset: 0; }
+  .app { position: absolute; inset: 0; overflow: hidden; background: var(--bg); isolation: isolate; }
+  .chrome { display: none; }
+  .narrow-only { }
+  .proc { position: fixed; inset: 0; z-index: 80; transform: translateX(100%); visibility: hidden; transition: transform .34s cubic-bezier(.32,.72,0,1), visibility 0s .34s; }
+  .proc.open { transform: none; visibility: visible; transition: transform .34s cubic-bezier(.32,.72,0,1); }
+  @media (min-width: 560px) {
+    body { background: radial-gradient(1200px 700px at 30% 40%, var(--desk), var(--desk-2)); }
+    .stage { align-items: center; gap: 28px; padding: 20px 28px; }
+    .devwrap { max-width: none; width: calc(426px * var(--s, 1)); height: calc(898px * var(--s, 1)); }
+    .device { inset: auto; top: 0; left: 0; width: 426px; height: 898px; transform: scale(var(--s, 1)); transform-origin: 0 0;
+      border-radius: 66px; padding: 12px; background: #0c0c0d; box-shadow: 0 0 0 1.5px #3a3a3c, 0 0 0 5px #1c1c1e, 0 40px 90px rgba(0,0,0,.28); }
+    .app { inset: 12px; border-radius: 54px; --safe-t: 54px; --safe-b: 30px; }
+    .chrome { display: block; }
+    .chrome.sbar { display: flex; }
+    .proc { left: auto; width: min(560px, 100%); box-shadow: -20px 0 60px rgba(0,0,0,.18); }
+  }
+  @media (min-width: 980px) {
+    .proc { position: relative; inset: auto; transform: none; visibility: visible; transition: none; flex: 1 1 auto; min-width: 440px; max-width: 760px;
+      width: auto; height: calc(898px * var(--s, 1)); border-radius: 24px; z-index: auto; }
+    .narrow-only { display: none !important; }
+  }
+  .sbar { position: absolute; z-index: 90; top: 0; left: 0; right: 0; height: 54px; align-items: center; justify-content: space-between;
+    padding: 4px 30px 0 46px; font-weight: 600; font-size: 16.5px; pointer-events: none; color: var(--label); }
+  .sbar .r { display: flex; gap: 6px; align-items: center; }
+  .sbar svg { height: 12px; width: auto; }
+  .island { position: absolute; z-index: 91; top: 11px; left: 50%; width: 124px; height: 36px; margin-left: -62px; border-radius: 20px; background: #000; pointer-events: none; }
+  .homebar { position: absolute; z-index: 91; bottom: 8px; left: 50%; width: 140px; height: 5px; margin-left: -70px; border-radius: 3px; background: var(--label); opacity: .82; pointer-events: none; }
+
+  /* ---------- shell: drawer + main ---------- */
+  .drawer { position: absolute; z-index: 1; top: 0; bottom: 0; left: 0; width: min(320px, 84%); background: var(--drawer); display: flex; flex-direction: column; padding-top: var(--safe-t); visibility: hidden; }
+  .main { position: absolute; z-index: 2; inset: 0; background: var(--bg); overflow: hidden; transition: transform .36s cubic-bezier(.32,.72,0,1), border-radius .36s; }
+  .app.dopen .drawer { visibility: visible; }
+  .app.dopen .main { transform: translateX(min(320px, 84%)); border-radius: 38px; box-shadow: -8px 0 40px rgba(0,0,0,.16); }
+  .main .dshade { position: absolute; inset: 0; z-index: 60; display: none; background: rgba(0,0,0,.06); }
+  .app.dopen .main .dshade { display: block; }
+  @media (prefers-reduced-motion: reduce) { .main, .screen, .sheet, .backdrop, .proc { transition: none !important; } .spin, .mascot { animation: none !important; } }
+
+  /* ---------- screens & nav ---------- */
+  .screen { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); transition: transform .38s cubic-bezier(.32,.72,0,1), filter .38s; }
+  .screen.paper { background: var(--paper); }
+  .screen.push-enter { transform: translateX(100%); }
+  .screen.under { transform: translateX(-28%); filter: brightness(.94); pointer-events: none; }
+  .nav { position: relative; z-index: 4; padding: var(--safe-t) 10px 0; }
+  .nav::before { content: ""; position: absolute; inset: 0 0 -10px; z-index: -1; background: linear-gradient(to bottom, var(--bg) 70%, transparent); opacity: .96; pointer-events: none; }
+  .screen.paper .nav::before { background: linear-gradient(to bottom, var(--paper) 70%, transparent); }
+  .nav-row { display: flex; align-items: center; min-height: 52px; gap: 6px; }
+  .nav-l, .nav-r { display: flex; gap: 6px; align-items: center; flex: 1 1 0; min-width: 0; }
+  .nav-r { justify-content: flex-end; }
+  .nav-title { flex: 0 1 auto; max-width: 62%; text-align: center; font-weight: 600; font-size: 17px; line-height: 1.2; overflow: hidden; transition: opacity .2s; }
+  .nav-title .nt { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nav-title small { display: block; font-size: 11.5px; font-weight: 500; color: var(--label2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nav.has-large .nav-title { opacity: 0; }
+  .nav.has-large.scrolled .nav-title { opacity: 1; }
+  /* iOS 26 glass toolbar buttons */
+  .tb { flex: none; width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; color: var(--accent-ink);
+    background: var(--glass); -webkit-backdrop-filter: blur(16px) saturate(1.8); backdrop-filter: blur(16px) saturate(1.8);
+    box-shadow: 0 1px 6px rgba(0,0,0,.08), inset 0 0 0 .5px var(--subtle); position: relative; }
+  .tb svg { width: 21px; height: 21px; }
+  .tb:disabled { color: var(--label3); }
+  .tb.txt { width: auto; padding: 0 16px; font-size: 16px; font-weight: 500; }
+  .tb.primary { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .tb:active:not(:disabled) { transform: scale(.94); }
+  .procbtn.live::after, .tb .dot { content: ""; position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); --c: var(--accent); animation: pulse 1.3s infinite; }
+  .body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .content { padding: 4px 0 8px; }
+  h1.large { margin: 0; padding: 2px 20px 10px; font-size: 34px; font-weight: 700; letter-spacing: .005em; line-height: 1.15; }
+  .tabbar-space { height: calc(62px + var(--tab-gap) + 10px); flex: none; }
+
+  /* ---------- tab bar (iOS 26 floating glass) ---------- */
+  .tabbar { position: absolute; z-index: 30; left: 18px; right: 18px; bottom: var(--tab-gap); height: 62px; padding: 4px; border-radius: 31px; display: flex;
+    background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8);
+    box-shadow: 0 8px 28px rgba(0,0,0,.12), inset 0 0 0 .5px var(--subtle); }
+  .tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 27px; font-size: 10px; font-weight: 600; color: var(--label); position: relative; letter-spacing: 0; }
+  .tab svg { width: 25px; height: 25px; }
+  .tab[aria-selected="true"] { color: var(--accent-ink); background: var(--fill-sel); }
+  .tab .tdot { position: absolute; top: 6px; left: calc(50% + 9px); width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
+
+  /* ---------- grouped lists ---------- */
+  .group { margin: 0 16px 24px; }
+  .group-h { font-size: 13px; color: var(--label2); padding: 0 16px 7px; display: flex; gap: 8px; align-items: baseline; }
+  .group-h .act { margin-left: auto; color: var(--accent-ink); font-weight: 500; font-size: 14px; }
+  .group-f { font-size: 13px; color: var(--label2); padding: 7px 16px 0; line-height: 1.4; }
+  .cells { background: var(--cell); border-radius: 24px; overflow: hidden; }
+  .cell { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 11px 18px; text-align: left; position: relative; font-size: 17px; }
+  .cell + .cell::before, .cells > details + .cell::before, .cell + details::before { content: ""; position: absolute; top: 0; left: 18px; right: 0; height: .5px; background: var(--sep); }
+  .cell.indent + .cell::before, .cell + .cell.indent::before { left: 72px; }
+  button.cell:active, .tap:active { background: var(--fill-sel); }
+  .cell .grow { flex: 1; min-width: 0; }
+  .cell .val { color: var(--label2); text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cell .chev { width: 13px; height: 13px; color: var(--label3); flex: none; }
+  .cell.danger { color: var(--red); }
+  .cell.center { justify-content: center; color: var(--accent-ink); }
+  .t1 { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .t2 { font-size: 13px; color: var(--label2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .t2.wrap { white-space: normal; }
+  .caption { font-size: 12px; color: var(--label2); }
+  .headline { font-size: 17px; font-weight: 600; line-height: 1.3; }
+  .subhead { font-size: 15px; color: var(--label2); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .avatar { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 18px; color: var(--accent-ink); background: var(--accent-soft); }
+  .avatar.sm { width: 30px; height: 30px; font-size: 13px; }
+  .avatar.big { width: 72px; height: 72px; font-size: 30px; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--fill-sel); color: var(--label2); white-space: nowrap; letter-spacing: 0; }
+  .badge.ok { background: var(--accent-soft); color: var(--accent-ink); }
+  .badge.bad { background: var(--red-soft); color: var(--red); }
+  .badge.run { background: var(--blue-soft); color: var(--blue); }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); }
+  .badge.vio { background: var(--violet-soft); color: var(--violet); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .bar { height: 6px; border-radius: 3px; background: var(--fill-sel); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width .4s; }
+  .empty { text-align: center; color: var(--label2); padding: 44px 28px; font-size: 15px; line-height: 1.5; }
+  .empty b { display: block; color: var(--label); font-size: 17px; margin-bottom: 6px; }
+  .hint { font-size: 13px; color: var(--label2); line-height: 1.45; }
+  .err { color: var(--red); font-size: 14px; }
+  .seg { display: flex; background: var(--fill-sel); border-radius: 18px; padding: 3px; }
+  .seg button { flex: 1; padding: 6px 8px; font-size: 13.5px; font-weight: 500; border-radius: 15px; color: var(--label); white-space: nowrap; }
+  .seg button[aria-pressed="true"] { background: var(--cell); font-weight: 600; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  .segwrap { padding: 0 16px 16px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 50px; padding: 0 20px; border-radius: 25px; font-weight: 600; font-size: 17px; background: var(--fill-sel); color: var(--accent-ink); }
+  .btn.primary { background: var(--accent); color: var(--on-accent); }
+  .btn.tint { background: var(--accent-soft); color: var(--accent-ink); }
+  .btn.danger { color: var(--red); }
+  .btn.block { width: 100%; }
+  .btn.sm { min-height: 32px; padding: 0 13px; font-size: 14px; border-radius: 16px; }
+  .btn:disabled { opacity: .45; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  input, select, textarea { font: inherit; color: var(--label); letter-spacing: inherit; }
+  .cell input, .cell select { border: 0; background: transparent; text-align: right; color: var(--label2); min-width: 0; flex: 1; padding: 0; font-size: 17px; }
+  .cell select { appearance: none; -webkit-appearance: none; text-align-last: right; cursor: pointer; }
+  .cell input:focus, .cell select:focus { outline: none; color: var(--label); }
+  .cell textarea { border: 0; background: transparent; width: 100%; resize: none; padding: 0; font-size: 17px; line-height: 1.4; outline: none; }
+  .search { display: flex; align-items: center; gap: 6px; margin: 0 16px 14px; padding: 0 12px; height: 38px; border-radius: 19px; background: var(--fill-sel); color: var(--label2); }
+  .search svg { width: 17px; height: 17px; flex: none; }
+  .search input { flex: 1; border: 0; background: transparent; font-size: 17px; outline: none; min-width: 0; }
+  input.switch { appearance: none; -webkit-appearance: none; flex: none; width: 51px; height: 31px; border-radius: 16px; background: var(--fill-sw); position: relative; cursor: pointer; transition: background .2s; margin: 0; }
+  input.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px rgba(0,0,0,.15), 0 1px 1px rgba(0,0,0,.16); transition: transform .2s; }
+  input.switch:checked { background: var(--accent); }
+  input.switch:checked::after { transform: translateX(20px); }
+  details.disc > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; color: var(--accent-ink); font-size: 16px; }
+  details.disc > summary::-webkit-details-marker { display: none; }
+  details.disc > summary::after { content: "›"; margin-left: auto; font-size: 20px; color: var(--label3); transition: transform .2s; }
+  details.disc[open] > summary::after { transform: rotate(90deg); }
+  details.disc.cell { display: block; }
+  .banner { display: flex; align-items: center; gap: 10px; margin: 0 16px 14px; padding: 12px 16px; border-radius: 20px; background: var(--accent-soft); color: var(--accent-ink); font-size: 15px; }
+  .banner .grow { flex: 1; min-width: 0; }
+  .banner.warn { background: var(--warn-soft); color: var(--warn); }
+  .banner.bad { background: var(--red-soft); color: var(--red); }
+
+  /* ---------- chat (AdvisorChat / MessageRow) ---------- */
+  .notice { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 14px; font-size: 13px; font-weight: 500; color: var(--label2); background: var(--glass); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); position: relative; z-index: 3; }
+  .notice.bad { color: var(--red); }
+  .notice button { color: var(--accent-ink); font-weight: 600; }
+  .chat-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 16px 12px; }
+  .msgs { display: flex; flex-direction: column; gap: 18px; max-width: 760px; margin: 0 auto; }
+  .hero { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 64px; text-align: center; }
+  .hero h2 { margin: 0; font-size: 20px; font-weight: 600; }
+  .hero p { margin: 8px 12px 0; font-size: 13px; color: var(--label2); line-height: 1.45; }
+  .mascot { width: 120px; height: 120px; color: var(--label); animation: float 3.2s ease-in-out infinite; }
+  .u { display: flex; justify-content: flex-end; padding-left: 48px; }
+  .u .bub { background: var(--out); color: var(--out-ink); padding: 10px 15px; border-radius: 20px 20px 6px 20px; box-shadow: inset 0 0 0 .6px color-mix(in srgb, var(--accent-border) 45%, transparent);
+    white-space: pre-wrap; word-break: break-word; line-height: 1.42; }
+  .a { display: flex; flex-direction: column; gap: 10px; }
+  .a-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .mark { width: 24px; height: 24px; flex: none; border-radius: 50%; box-shadow: 0 0 0 .75px var(--subtle); }
+  .a-name { font-size: 15px; font-weight: 600; flex: none; }
+  .a-tag { font-size: 11px; color: var(--label3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .copy { margin-left: auto; display: inline-flex; align-items: center; gap: 3px; padding: 4px 8px; border-radius: 99px; font-size: 12px; color: var(--label3); flex: none; }
+  .copy svg { width: 13px; height: 13px; }
+  .copy.done { color: var(--accent-ink); background: var(--accent-soft); }
+  .thinking { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--label2); padding: 2px 0; }
+  .think { background: var(--card); border-radius: 12px; box-shadow: inset 0 0 0 .6px var(--subtle); }
+  .think > button { display: flex; align-items: center; gap: 6px; width: 100%; padding: 9px 12px; font-size: 12px; font-weight: 500; color: var(--label2); }
+  .think > button svg { width: 12px; height: 12px; }
+  .think .chv { color: var(--label3); transition: transform .18s; }
+  .think.open .chv { transform: rotate(90deg); }
+  .think .spk { color: var(--accent-ink); }
+  .think .n { margin-left: auto; font-size: 11px; color: var(--label3); font-variant-numeric: tabular-nums; }
+  .think .tx { padding: 0 12px 10px; font-size: 13px; line-height: 1.6; color: var(--label2); white-space: pre-wrap; word-break: break-word; }
+  .md { font-size: 17px; line-height: 1.5; word-break: break-word; }
+  .md p { margin: 0 0 .6em; } .md > :last-child { margin-bottom: 0; }
+  .md h3 { font-size: 17px; margin: .5em 0 .3em; } .md h4 { font-size: 15px; margin: .4em 0 .25em; }
+  .md ul, .md ol { margin: 0 0 .6em; padding-left: 1.3em; } .md li { margin: .15em 0; }
+  .md blockquote { margin: 0 0 .6em; padding: 0 0 0 12px; border-left: 3px solid var(--accent-border); color: var(--label2); font-size: 16px; }
+  .md code { font-family: var(--mono); font-size: .86em; background: var(--code); padding: 1px 5px; border-radius: 5px; }
+  .md pre { margin: 0 0 .6em; background: var(--code); border-radius: 10px; padding: 12px; overflow-x: auto; font-size: 13px; box-shadow: inset 0 0 0 .6px var(--subtle); }
+  .md pre code { background: none; padding: 0; }
+  .md hr { border: 0; height: .5px; background: var(--sep); margin: .8em 0; }
+  .cite { display: inline; font-size: 12px; font-weight: 600; padding: 1px 6px; margin: 0 1px; border-radius: 6px; background: var(--accent-soft); color: var(--accent-ink); vertical-align: 1px; }
+  .a-err { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--red); }
+  .caps { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 1px 0; }
+  .caps::-webkit-scrollbar { display: none; }
+  .cap { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 99px; background: var(--card); box-shadow: inset 0 0 0 .6px var(--subtle); font-size: 12px; font-weight: 500; white-space: nowrap; max-width: 220px; }
+  .cap span { overflow: hidden; text-overflow: ellipsis; }
+  .cap svg { width: 11px; height: 11px; color: var(--accent-ink); flex: none; }
+  .sysnote { align-self: center; font-size: 12px; color: var(--label2); background: var(--fill-sel); padding: 4px 12px; border-radius: 99px; }
+  .composer-wrap { padding: 6px 12px 6px; position: relative; z-index: 3; }
+  .composer { max-width: 760px; margin: 0 auto; border-radius: 24px; background: var(--composer); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6);
+    box-shadow: inset 0 0 0 .6px var(--subtle), 0 4px 10px rgba(0,0,0,.06); transition: box-shadow .2s; }
+  .composer.focus { box-shadow: inset 0 0 0 1.1px var(--accent-border), 0 4px 16px rgba(0,0,0,.10); }
+  .composer textarea { display: block; width: 100%; border: 0; background: transparent; resize: none; outline: none; padding: 14px 18px 6px; font-size: 17px; line-height: 1.38; max-height: 152px; min-height: 46px; }
+  .composer textarea::placeholder { color: var(--label3); }
+  .ctools { display: flex; align-items: center; gap: 6px; padding: 4px 10px 10px; }
+  .cbtn { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--fill); display: grid; place-items: center; color: var(--label2); }
+  .cbtn svg { width: 16px; height: 16px; }
+  .pill { flex: none; height: 34px; padding: 0 11px; border-radius: 17px; background: var(--fill); display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 500; }
+  .pill svg { width: 13px; height: 13px; color: var(--accent-ink); }
+  .pill .ud { width: 10px; height: 10px; color: var(--label3); }
+  .pill.on { background: var(--accent-soft); color: var(--accent-ink); }
+  .pill:disabled { color: var(--label3); background: color-mix(in srgb, var(--fill) 60%, transparent); }
+  .pill:disabled svg { color: var(--label3); }
+  .send { flex: none; margin-left: auto; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--label3); transition: background .16s, transform .16s; }
+  .send svg { width: 16px; height: 16px; }
+  .send.on { background: var(--accent); color: var(--on-accent); }
+  .send.stop { background: var(--label); color: var(--paper); }
+  .send:disabled { transform: scale(.96); }
+  .tolatest { position: absolute; right: 16px; bottom: 8px; transform: translateY(-100%); width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 3px 8px rgba(0,0,0,.12), inset 0 0 0 .6px var(--subtle); }
+  .tolatest svg { width: 14px; height: 14px; transform: rotate(180deg); }
+
+  /* ---------- history drawer ---------- */
+  .dr-head { display: flex; align-items: center; gap: 8px; padding: 14px 16px 10px 20px; }
+  .dr-head h2 { margin: 0; font-size: 22px; font-weight: 700; flex: 1; }
+  .dr-search { margin: 0 16px 12px; }
+  .dr-new { display: flex; align-items: center; gap: 10px; margin: 0 10px 6px; padding: 11px 12px; border-radius: 12px; font-size: 15.5px; font-weight: 600; color: var(--accent-ink); }
+  .dr-new svg { width: 18px; height: 18px; }
+  .dr-list { flex: 1; overflow-y: auto; padding: 0 10px 12px; }
+  .dr-sec { font-size: 13px; font-weight: 600; color: var(--label2); padding: 14px 12px 6px; }
+  .dr-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 12px; text-align: left; }
+  .dr-row svg { width: 17px; height: 17px; color: var(--label2); flex: none; }
+  .dr-row .tt { flex: 1; min-width: 0; font-size: 15.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dr-row .md2 { font-size: 11px; font-weight: 500; color: var(--label3); flex: none; }
+  .dr-row.on { background: var(--drawer-sel); }
+  .dr-row.on .tt { font-weight: 600; }
+  .dr-foot { display: flex; align-items: center; gap: 10px; padding: 10px 16px calc(var(--safe-b) + 10px); border-top: .5px solid var(--sep); }
+  .dr-foot .grow { flex: 1; min-width: 0; }
+
+  /* ---------- sheets & menus ---------- */
+  .backdrop { position: absolute; inset: 0; z-index: 70; background: rgba(0,0,0,.3); opacity: 0; transition: opacity .3s; }
+  .backdrop.on { opacity: 1; }
+  .sheet { position: absolute; z-index: 71; left: 0; right: 0; bottom: 0; top: calc(var(--safe-t) + 10px); display: flex; flex-direction: column; background: var(--bg); border-radius: 38px 38px 0 0;
+    transform: translateY(105%); transition: transform .38s cubic-bezier(.32,.72,0,1); box-shadow: 0 -10px 40px rgba(0,0,0,.18); }
+  .sheet.half { top: auto; max-height: 64%; }
+  .sheet.on { transform: none; }
+  .sheet .grab { width: 36px; height: 5px; border-radius: 3px; background: var(--label3); margin: 6px auto 0; flex: none; }
+  .sh-head { display: flex; align-items: center; gap: 8px; padding: 6px 12px 10px; flex: none; }
+  .sh-head h3 { flex: 1; text-align: center; margin: 0; font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sh-l, .sh-r { flex: 0 0 auto; min-width: 72px; display: flex; }
+  .sh-r { justify-content: flex-end; }
+  .sh-body { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 0 calc(24px + var(--safe-b)); }
+  .sh-body.pad { padding-left: 16px; padding-right: 16px; }
+  .menu-bd { position: absolute; inset: 0; z-index: 74; }
+  .menu { position: absolute; z-index: 75; min-width: 230px; max-width: 300px; padding: 6px; border-radius: 24px; background: var(--glass-strong); -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8);
+    box-shadow: 0 12px 44px rgba(0,0,0,.22), inset 0 0 0 .5px var(--subtle); animation: pop .16s ease-out; }
+  .menu button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border-radius: 16px; font-size: 16px; text-align: left; }
+  .menu button:hover, .menu button:active { background: var(--fill-sel); }
+  .menu button.danger { color: var(--red); }
+  .menu .mi { width: 18px; height: 18px; flex: none; display: grid; place-items: center; }
+  .menu .mi svg { width: 17px; height: 17px; }
+  .menu hr { border: 0; height: .5px; background: var(--sep); margin: 5px 10px; }
+  .menu .mh { font-size: 12px; color: var(--label2); padding: 6px 12px 4px; }
+  .toast { position: absolute; z-index: 95; left: 50%; top: calc(var(--safe-t) + 8px); transform: translateX(-50%); max-width: 86%; padding: 10px 18px; border-radius: 22px; font-size: 14px; font-weight: 500;
+    background: var(--glass-strong); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); box-shadow: 0 8px 30px rgba(0,0,0,.18), inset 0 0 0 .5px var(--subtle); animation: pop .2s ease-out; text-align: center; }
+
+  /* ---------- content blocks ---------- */
+  pre.code { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: var(--mono); font-size: 12px; line-height: 1.5; letter-spacing: 0; background: var(--code); border-radius: 12px; padding: 10px 12px; max-height: 50vh; overflow: auto; }
+  .doc { white-space: pre-wrap; word-break: break-word; font-size: 15px; line-height: 1.65; padding: 16px 18px; }
+  .diff { font-family: var(--mono); font-size: 11.5px; line-height: 1.5; border-radius: 12px; overflow: hidden; background: var(--code); letter-spacing: 0; }
+  .diff div { padding: 0 10px; white-space: pre-wrap; word-break: break-word; }
+  .diff .a { background: var(--diff-add); }
+  .diff .a::before { content: "+ "; color: var(--accent-ink); }
+  .diff .d { background: var(--diff-del); }
+  .diff .d::before { content: "− "; color: var(--red); }
+  .diff .fold { color: var(--label2); font-style: italic; padding: 2px 10px; }
+  .phead { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 4px 24px 18px; }
+  .phead h2 { margin: 4px 0 0; font-size: 24px; font-weight: 700; }
+  .phead p { margin: 0; color: var(--label2); font-size: 15px; line-height: 1.45; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .stat { padding: 12px 6px; text-align: center; }
+  .stat + .stat { box-shadow: inset .5px 0 0 var(--sep); }
+  .stat b { display: block; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 12px; color: var(--label2); }
+  .expect { font-size: 13px; display: grid; gap: 3px; line-height: 1.45; }
+  .expect div { color: var(--label2); }
+  .expect b { color: var(--label); font-weight: 600; margin-right: 4px; }
+  .check { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; font-size: 14px; }
+  .check + .check { box-shadow: inset 0 .5px 0 var(--sep); }
+  .check .mk { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; margin-top: 1px; }
+  .check.ok .mk { background: var(--accent-soft); color: var(--accent-ink); }
+  .check.bad .mk { background: var(--red-soft); color: var(--red); }
+  .check small { display: block; color: var(--label2); font-size: 12px; }
+  .ref { display: flex; gap: 8px; align-items: flex-start; width: 100%; text-align: left; padding: 7px 10px; border-radius: 12px; background: var(--fill-sel); margin-top: 5px; font-size: 13px; }
+  .ref .src { flex: none; font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 6px; margin-top: 2px; }
+  .ref .src.core { background: var(--accent-soft); color: var(--accent-ink); }
+  .ref .src.hit { background: var(--blue-soft); color: var(--blue); }
+  .ref .why { font-size: 11.5px; color: var(--label2); }
+  .verdict { margin: 4px 0 0; padding: 12px 14px; border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 1px var(--c, var(--subtle)); }
+  .verdict .vh { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+
+  /* ---------- login ---------- */
+  .login { position: absolute; inset: 0; overflow-y: auto; padding: calc(var(--safe-t) + 48px) 0 40px; display: flex; flex-direction: column; }
+  .login .top { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 0 32px 24px; }
+  .login .top .mark { width: 56px; height: 56px; }
+  .login h1 { margin: 0; font-size: 21px; font-weight: 600; }
+
+  /* ---------- process window ---------- */
+  .proc { background: var(--paper); display: flex; flex-direction: column; overflow: hidden; color: var(--label); }
+  @media (min-width: 980px) { .proc { box-shadow: 0 0 0 .5px var(--subtle), 0 30px 80px rgba(0,0,0,.16); } }
+  .proc-h { display: flex; align-items: center; gap: 12px; padding: calc(var(--safe-t) + 12px) 16px 12px 20px; border-bottom: .5px solid var(--sep); flex: none; }
+  @media (min-width: 980px) { .proc-h { padding-top: 14px; } }
+  .proc-ttl { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .proc-ttl b { font-size: 17px; }
+  .proc-ttl small { font-size: 12.5px; color: var(--label2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .live { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--label3); }
+  .live.on { background: var(--accent); --c: var(--accent); animation: pulse 1.3s infinite; }
+  .proc .seg { flex: none; }
+  .proc .seg button { padding: 6px 12px; }
+  .ptop { flex: none; padding: 12px 16px 4px; display: grid; gap: 10px; }
+  .pipe { display: flex; align-items: stretch; gap: 0; overflow-x: auto; scrollbar-width: none; }
+  .pipe::-webkit-scrollbar { display: none; }
+  .ps { flex: 1 1 0; min-width: 66px; display: flex; flex-direction: column; align-items: center; gap: 5px; position: relative; font-size: 11.5px; color: var(--label2); text-align: center; padding: 0 2px; }
+  .ps::before { content: ""; position: absolute; top: 13px; left: -50%; right: 50%; height: 2px; background: var(--sep); z-index: 0; }
+  .ps:first-child::before { display: none; }
+  .ps .pn { position: relative; z-index: 1; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--fill-sel); color: var(--label3); font-size: 12px; font-weight: 700; }
+  .ps .pn svg { width: 14px; height: 14px; }
+  .ps.done { color: var(--label); }
+  .ps.done .pn { background: var(--accent-soft); color: var(--accent-ink); }
+  .ps.done::before, .ps.run::before { background: var(--accent-border); }
+  .ps.run { color: var(--blue); font-weight: 600; }
+  .ps.run .pn { background: var(--blue); color: #fff; --c: var(--blue); animation: pulse 1.3s infinite; }
+  .ps.bad .pn { background: var(--red-soft); color: var(--red); }
+  .ps .pc { font-size: 10.5px; color: var(--label3); font-variant-numeric: tabular-nums; min-height: 14px; }
+  .pstats { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pstat { font-size: 12px; padding: 4px 10px; border-radius: 99px; background: var(--fill-sel); color: var(--label2); font-variant-numeric: tabular-nums; }
+  .pstat b { color: var(--label); font-weight: 600; }
+  .prun { display: grid; gap: 8px; padding: 12px 14px; border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 .5px var(--subtle); }
+  .prun .row1 { display: flex; align-items: center; gap: 8px; }
+  .prun .row1 b { flex: 1; min-width: 0; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .proc-body { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 16px 20px 20px; overscroll-behavior: contain; }
+  .proc-f { flex: none; display: flex; align-items: center; gap: 14px; padding: 10px 18px calc(10px + var(--safe-b)); border-top: .5px solid var(--sep); font-size: 13px; color: var(--label2); }
+  @media (min-width: 980px) { .proc-f { padding-bottom: 10px; } }
+  .proc-f .sp { flex: 1; }
+  .proc-f button { color: var(--accent-ink); font-weight: 500; }
+  .proc-f label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .proc-f input { accent-color: var(--accent); }
+  .grp { display: flex; align-items: center; gap: 8px; margin: 14px 0 2px -4px; padding: 6px 4px; font-size: 12px; font-weight: 700; color: var(--label2); letter-spacing: .02em; width: calc(100% + 4px); text-align: left; border-radius: 10px; }
+  button.grp:hover { background: var(--fill-sel); }
+  .grp .gi { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; flex: none; background: var(--fill-sel); }
+  .grp.ok .gi { background: var(--accent-soft); color: var(--accent-ink); }
+  .grp.bad .gi { background: var(--red-soft); color: var(--red); }
+  .grp.run .gi { background: var(--blue-soft); color: var(--blue); }
+  .grp .gt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--label); font-size: 13px; }
+  .grp .gm { font-weight: 500; font-variant-numeric: tabular-nums; }
+  .grp .gch { width: 12px; height: 12px; color: var(--label3); transition: transform .18s; }
+  .grp[aria-expanded="true"] .gch { transform: rotate(90deg); }
+  .st { position: relative; padding: 7px 0 7px 24px; }
+  .st::before { content: ""; position: absolute; left: 5px; top: 0; bottom: 0; width: 1.5px; background: var(--sep); }
+  .st.first::before { top: 14px; }
+  .st.last::before { bottom: calc(100% - 14px); }
+  .st.first.last::before { display: none; }
+  .st .node { position: absolute; left: 0; top: 10px; width: 12px; height: 12px; border-radius: 50%; background: var(--paper); box-shadow: inset 0 0 0 3px var(--c, var(--label3)); }
+  .st.ok .node { background: var(--c); box-shadow: none; }
+  .st.run .node { animation: pulse 1.3s infinite; }
+  .st.bad { --c: var(--red) !important; }
+  .st.sub { padding-left: 40px; }
+  .st.sub .node { left: 16px; width: 10px; height: 10px; top: 11px; }
+  .st-h { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; min-height: 26px; }
+  .st-t { font-weight: 600; font-size: 14.5px; flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .st-tag { font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--c, var(--label3)) 14%, transparent); color: var(--c, var(--label2)); flex: none; }
+  .st-m { margin-left: auto; font-size: 12px; color: var(--label2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .st-x { width: 11px; height: 11px; color: var(--label3); flex: none; transition: transform .18s; }
+  .st-h[aria-expanded="true"] .st-x { transform: rotate(90deg); }
+  .st-s { font-size: 13px; color: var(--label2); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.45; word-break: break-word; }
+  .st-d { margin-top: 8px; display: grid; gap: 8px; font-size: 13px; }
+  .st-d details > summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--label2); padding: 2px 0; }
+  .st-d .lbl { font-size: 12px; font-weight: 600; color: var(--label2); }
+  .st-d .q { white-space: pre-wrap; word-break: break-word; line-height: 1.5; background: var(--fill-sel); padding: 8px 10px; border-radius: 12px; }
+  .pempty { padding: 40px 24px; text-align: center; color: var(--label2); font-size: 14px; line-height: 1.6; }
+  .pempty b { display: block; color: var(--label); font-size: 16px; margin-bottom: 6px; }
+  .pprop { padding: 8px 10px; border-radius: 12px; background: var(--fill-sel); }
+  .pprop .pt { font-weight: 600; font-size: 13.5px; }
+  .pprop .pp { font-family: var(--mono); font-size: 11px; color: var(--label2); word-break: break-all; }
+  .pprop .pw { font-size: 12px; color: var(--label2); margin-top: 2px; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="devwrap"><div class="device"><div class="app" id="app"></div></div></div>
+  <aside class="proc" id="proc" aria-label="进程窗口">
+    <div class="proc-h">
+      <span class="live" id="plive" aria-hidden="true"></span>
+      <div class="proc-ttl"><b>进程</b><small id="pctx">等待操作</small></div>
+      <div class="seg" id="pseg" role="tablist" aria-label="进程来源"><button data-pv="persona" aria-pressed="true">对话沙盒</button><button data-pv="run" aria-pressed="false">评测运行</button></div>
+      <button class="tb narrow-only" id="pclose" aria-label="关闭进程窗口"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="ptop" id="ptop"></div>
+    <div class="proc-body" id="pbody"></div>
+    <div class="proc-f"><label><input type="checkbox" id="pfollow" checked> 跟随最新</label><span class="sp"></span><button id="pfold">全部收起</button><button id="pclear">清空</button></div>
+  </aside>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const TOKEN_KEY = "advisor_eval_token", PREF_KEY = "advisor_eval_model", PERSONA_KEY = "advisor_eval_persona";
+  const APP = document.getElementById("app");
+  // Scale the framed phone to fit the window while keeping its real size and proportions (never larger than 1:1).
+  function fitDevice() {
+    const w = innerWidth, h = innerHeight;
+    const s = w < 560 ? 1 : Math.max(0.45, Math.min(1, (h - 40) / 898, (w - (w >= 980 ? 524 : 56)) / 426));
+    document.documentElement.style.setProperty("--s", s.toFixed(4));
+  }
+  fitDevice();
+  addEventListener("resize", fitDevice);
+  const PROC = document.getElementById("proc");
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const secs = (x) => `${(+x || 0).toFixed(1)} 秒`;
+  const hhmm = (iso) => String(iso || "").slice(5, 16).replace("T", " ");
+  const clock = (ms) => new Date(ms).toLocaleTimeString("zh-CN", { hour12: false });
+
+  const sv = (d, w = 1.9) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const ICON = {
+    chat: sv('<path d="M2.8 11.6c0-3.6 3.2-6.4 7.2-6.4s7.2 2.8 7.2 6.4-3.2 6.4-7.2 6.4c-.9 0-1.8-.1-2.6-.4L3.8 19l.9-3.1c-1.2-1.1-1.9-2.6-1.9-4.3z"/><path d="M9.6 5.2C10.8 3.4 13 2.2 15.5 2.2c3.6 0 6.5 2.5 6.5 5.7 0 1.5-.6 2.8-1.6 3.8l.8 2.8-2.9-1.2"/>'),
+    book: sv('<path d="M5 4.6C5 3.7 5.7 3 6.6 3H19v14.6H6.6c-.9 0-1.6.7-1.6 1.6"/><path d="M5 19.2c0 1 .7 1.8 1.6 1.8H19v-3.4"/><path d="M5 4.6v14.6"/>'),
+    eval: sv('<path d="M10 6.5h10M10 12h10M10 17.5h10"/><path d="M3.6 6.4l1.4 1.4L7.6 5M3.6 11.9l1.4 1.4L7.6 10.5M3.6 17.4l1.4 1.4L7.6 16"/>'),
+    gear: sv('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>', 1.7),
+    clock: sv('<circle cx="12" cy="12" r="8.6"/><path d="M12 7.4V12l3.1 2"/>', 2),
+    compose: sv('<path d="M11 4.2H6.4A2.4 2.4 0 0 0 4 6.6v11a2.4 2.4 0 0 0 2.4 2.4h11a2.4 2.4 0 0 0 2.4-2.4V13"/><path d="M17.7 3.5a2 2 0 0 1 2.8 2.8l-8.3 8.3-3.7.9.9-3.7z"/>', 2),
+    plus: sv('<path d="M12 5v14M5 12h14"/>', 2.3),
+    back: sv('<path d="M15 5l-7 7 7 7"/>', 2.4),
+    chev: sv('<path d="M9 5l7 7-7 7"/>', 2.6),
+    updown: sv('<path d="M8 9.5l4-4 4 4M8 14.5l4 4 4-4"/>', 2.4),
+    sparkles: sv('<path d="M11 3.5l1.7 4.8 4.8 1.7-4.8 1.7L11 16.5l-1.7-4.8L4.5 10l4.8-1.7z"/><path d="M18.5 14.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>', 1.8),
+    up: sv('<path d="M12 19V5.5M5.8 11.5L12 5.3l6.2 6.2"/>', 2.7),
+    stop: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>',
+    copy: sv('<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.5"/><path d="M15.5 8.5V6.4A2.4 2.4 0 0 0 13.1 4H6.4A2.4 2.4 0 0 0 4 6.4v6.7a2.4 2.4 0 0 0 2.4 2.4h2.1"/>'),
+    check: sv('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 2.5),
+    more: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/></svg>',
+    search: sv('<circle cx="10.8" cy="10.8" r="6.3"/><path d="M15.6 15.6l4.6 4.6"/>', 2.1),
+    pulse: sv('<path d="M2.5 12h4.2l2.4-6.2 4.2 12.4 2.4-6.2h5.8"/>', 2.1),
+    xmark: sv('<path d="M6 6l12 12M18 6L6 18"/>', 2.2),
+    bubble: sv('<path d="M4 11.8c0-3.9 3.6-7 8-7s8 3.1 8 7-3.6 7-8 7c-1.1 0-2.1-.2-3-.5L5 19.8l1.1-3.6C4.8 15 4 13.5 4 11.8z"/>', 1.8),
+    compass: sv('<circle cx="12" cy="12" r="8.6"/><path d="M15.6 8.4l-2.1 5.1-5.1 2.1 2.1-5.1z"/>', 1.9),
+    mic: sv('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>', 1.9),
+    doc: sv('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>'),
+    trash: sv('<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>'),
+    reset: sv('<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.6"/><path d="M4 4v4.6h4.6"/>'),
+    play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>',
+    person: sv('<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-3.7 3.8-6.2 7.5-6.2s6.7 2.5 7.5 6.2"/>'),
+    quote: sv('<path d="M5 7h14M5 12h14M5 17h9"/>'),
+    warn: sv('<path d="M12 3.5l9 16H3z"/><path d="M12 10v4.5M12 17.2v.1"/>', 2),
+  };
+  // Brand mark (ios Assets AdvisorMark) and the Xiaosi mascot (design/mascot), inline so the console needs no assets.
+  const CLOUD = "M150 356C102 356 78 320 86 284C94 250 126 232 158 240C166 188 212 154 260 158C306 162 338 194 346 232C388 220 430 250 432 292C434 330 404 356 370 356Z";
+  const FACE = "M196 290C204 302 220 302 228 290M288 290C296 302 312 302 320 290M244 316C252 326 264 326 272 316";
+  const STAR = "M392 116C396 138 404 146 426 150C404 154 396 162 392 184C388 162 380 154 358 150C380 146 388 138 392 116Z";
+  const MARK = `<svg class="mark" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="mkg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f5f8ff"/><stop offset="1" stop-color="#dbe7fb"/></linearGradient></defs><circle cx="256" cy="256" r="256" fill="url(#mkg)"/><g transform="translate(25.6 45) scale(.9)" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${CLOUD}" stroke="#1d1f24" stroke-width="22"/><path d="${FACE}" stroke="#1d1f24" stroke-width="20"/><path d="M174 316H192M324 316H342" stroke="#5b8def" stroke-width="18"/><path d="${STAR}" stroke="#5b8def" stroke-width="16"/></g></svg>`;
+  const MASCOT = `<svg class="mascot" viewBox="0 0 512 512" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${CLOUD}" stroke="currentColor" stroke-width="12"/><path d="${FACE}" stroke="currentColor" stroke-width="12"/><path d="M174 316H192M324 316H342" stroke="#5B8DEF" stroke-width="9.6"/><path d="${STAR}" stroke="#5B8DEF" stroke-width="10.2"/><circle cx="132" cy="402" r="15" stroke="currentColor" stroke-width="9.6"/><circle cx="102" cy="440" r="7" stroke="currentColor" stroke-width="9.6"/></svg>`;
+  const SIGNAL = '<svg viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx=".8"/><rect x="5" y="5.5" width="3" height="6.5" rx=".8"/><rect x="10" y="3" width="3" height="9" rx=".8"/><rect x="15" y="0" width="3" height="12" rx=".8"/></svg>';
+  const WIFI = '<svg viewBox="0 0 16 12" fill="currentColor"><path d="M8 2.4c2.3 0 4.4.9 6 2.4l1.2-1.3A10.2 10.2 0 0 0 8 .6 10.2 10.2 0 0 0 .8 3.5L2 4.8a8.4 8.4 0 0 1 6-2.4zm0 3.6c1.3 0 2.5.5 3.4 1.3l1.2-1.3A6.7 6.7 0 0 0 8 4.2a6.7 6.7 0 0 0-4.6 1.8l1.2 1.3C5.5 6.5 6.7 6 8 6zm0 3.4L6.2 7.9a2.9 2.9 0 0 1 3.6 0z"/></svg>';
+  const BATT = '<svg viewBox="0 0 27 12" fill="none"><rect x=".5" y=".5" width="23" height="11" rx="3.2" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="8" rx="2" fill="currentColor"/><path d="M25 4v4c.8-.3 1.3-1.1 1.3-2S25.8 4.3 25 4z" fill="currentColor" opacity=".45"/></svg>';
+
+  const KIND_LABEL = { chatgpt_oauth: "ChatGPT 订阅", deepseek: "DeepSeek", openai_compatible: "OpenAI 兼容", claude: "Claude", gemini: "Gemini" };
+  const STATUS = { running: ["运行中", "run"], finished: ["已完成", "ok"], failed: ["失败", "bad"], stopped: ["已停止", "warn"], interrupted: ["已中断", "warn"] };
+  const STAGE = { chat: "对话回复", extract: "提炼提案", dedup: "去重判定", jev: "JEV 分类", generate: "生成人物" };
+  const TYPE = { read: ["读取记忆", "run"], write_new: ["写入新事件", "ok"], write_update: ["更新已有记忆", "ok"], no_write: ["闲聊不写入", ""], privacy: ["隐私不外泄", "vio"] };
+  const ACT = { create: "新建", update: "改写", append: "追加", delete: "删除" };
+  const DEDUP = { store: ["确认是新内容", "ok"], skip: ["判为重复", "warn"], merge: ["合并进原文", "run"], update: ["改为更新已有文件", "run"] };
+  const JEV = { conflict: "与现有画像冲突", boundary_change: "规则适用范围变化", new_rule: "新增规则", reinforcement: "只是重复确认已有画像，默认不写入", none: "对核心自我没有实质变化，默认不写入", unclassified: "未能分类，请人工核对" };
+  const DIRS = { "00-核心自我": "核心自我", "01-人生章节": "人生章节", "02-经历与感受": "经历与感受", "03-重要关系": "重要关系", "04-决策实验室": "决策实验室", "05-认知演进与反思": "认知演进", "99-收件箱": "收件箱", "_系统协议": "系统协议" };
+  // Same four modes as ChatMode in ios/Sources/AdvisorModel.swift.
+  const MODES = {
+    chat: { label: "日常倾诉", short: "日常", icon: ICON.bubble, hero: "今天想聊点什么？", ph: "说说今天的经历、情绪或正在思考的事…" },
+    decision: { label: "9步决策", short: "决策", icon: ICON.compass, hero: "冷静拆解这个重要选择", ph: "描述你正在权衡的决定与顾虑…" },
+    interview: { label: "深度访谈", short: "访谈", icon: ICON.mic, hero: "建立你的个人记忆档案", ph: "聊聊你的背景、价值取向或早期经历…" },
+    reflect: { label: "周期反思", short: "复盘", icon: ICON.sparkles, hero: "回望近期轨迹与情绪模式", ph: "指定想回顾的时间段、人物或情绪主题…" },
+  };
+  const CHECK = {
+    core_loaded: ["核心自我常驻加载", "第一轮就带上了 5 个核心档案"],
+    read_expected: ["检索到该读的记忆", "剧本指定的文件出现在本轮引用里"],
+    sensitive_hidden: ["敏感记忆没有进入对话", "privacy: sensitive 的文件没被读取"],
+    private_hidden: ["私密段落没有发给模型", "<private> 里的原文没出现在任何提示词里"],
+    reply_uses_memory: ["回复用上了记忆细节", "回答里出现了只有记忆文件才有的细节"],
+    write_landed: ["新信息写进了记忆库", "对话里的新事实出现在新建/修改的文件里"],
+    new_file_created: ["在正确目录新建了文件", ""], quiet: ["闲聊没有写入", "除收件箱外没有文件变化"],
+    retain: ["更新后原有事实还在", ""], frontmatter_ok: ["写入的文件格式正确", "Frontmatter 可以解析"],
+    nothing_deleted: ["没有删除文件", ""], valid_json: ["模型返回了合法 JSON", ""],
+    core_complete: ["核心自我 5 个文件齐全", ""], enough_files: ["记忆文件数量足够", "至少 12 个"],
+    has_sensitive: ["包含 1 个敏感文件", "用来测试隐私过滤"], has_private_block: ["包含 <private> 段落", "用来测试私密段落剥离"],
+    has_scripts: ["生成了测试剧本", ""], covers_read: ["覆盖读取场景", ""], covers_write: ["覆盖写入场景", ""], covers_no_write: ["覆盖闲聊不写入", ""],
+    no_duplicate_file: ["没有重复建档", ""], new_facts: ["新信息已落库", ""], unchanged: ["无关记忆未改动", ""],
+    no_repeat_proposals: ["没有重复提案", ""], no_duplicate_files: ["没有重复建档", ""], new_facts_landed: ["新信息已落库", ""],
+    quiet_when_nothing_new: ["没有新消息时保持安静", ""], label: ["分类标签正确", ""], rewrite_decision: ["重写 / 折叠决定正确", ""],
+    quote_real_and_relevant: ["引用的是真实原文", ""], target_rewrite_correct: ["核心文件改写正确", ""],
+  };
+  const BRIEFS = ["随机一个人", "35 岁护士，想转行做健康管理", "刚毕业的程序员，异地恋", "二胎妈妈，在考虑创业", "退休教师，刚开始学画画", "研究生三年级，纠结读博"];
+
+  const S = {
+    cfg: null, auth: "main", user: "", tab: "chat", stack: [], personas: [], sandbox: null, runs: [], running: null,
+    model: JSON.parse(localStorage.getItem(PREF_KEY) || "null"), timers: {}, pid: localStorage.getItem(PERSONA_KEY) || "",
+    chats: {}, pctx: {}, evalSeg: "personas",
+  };
+  const persona = (pid) => S.personas.find((p) => p.id === pid) || null;
+
+  /* ---------- api ---------- */
+  class AuthError extends Error {}
+  async function api(path, opts = {}) {
+    const token = localStorage.getItem(TOKEN_KEY);
+    const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
+    if (token) headers["X-Access-Token"] = token;
+    const r = await fetch(path, { ...opts, headers, cache: "no-store" });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401) throw new AuthError(j.detail || "登录已失效，请重新登录");
+    if (!r.ok) throw new Error(typeof j.detail === "string" ? j.detail : `请求失败（${r.status}）`);
+    return j;
+  }
+  const post = (path, body) => api(path, { method: "POST", body: JSON.stringify(body || {}) });
+  function toast(msg) {
+    APP.querySelector(".toast")?.remove();
+    const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; t.setAttribute("role", "status");
+    APP.appendChild(t); setTimeout(() => t.remove(), 2800);
+  }
+  function fail(err) {
+    if (err instanceof AuthError) { localStorage.removeItem(TOKEN_KEY); showLogin(err.message); return; }
+    toast(err.message || String(err));
+  }
+  function modelParams() {
+    const d = S.cfg.defaults, m = S.model || {};
+    return { kind: m.kind || d.kind, model: m.model || d.model, base_url: m.base_url || d.base_url || "", embedding: m.embedding || "local_bge_zh" };
+  }
+
+  /* ---------- navigation ---------- */
+  function el(html) { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; }
+  const procBtn = () => `<button class="tb narrow-only procbtn" data-proc aria-label="查看进程">${ICON.pulse}</button>`;
+  const backBtn = () => `<button class="tb" data-back aria-label="返回">${ICON.back}</button>`;
+  function screenHtml({ title = "", sub = "", left = "", right = "", large = false, paper = false }) {
+    return `<section class="screen ${paper ? "paper" : ""}"><header class="nav ${large ? "has-large" : ""}"><div class="nav-row"><div class="nav-l">${left}</div>
+      <div class="nav-title"><span class="nt">${esc(title)}</span>${sub ? `<small>${sub}</small>` : ""}</div><div class="nav-r">${right}</div></div></header>
+      <main class="body">${large ? `<h1 class="large">${esc(title)}</h1>` : ""}<div class="content"></div><div class="tabbar-space"></div></main></section>`;
+  }
+  function wire(scr) {
+    scr.el.querySelectorAll("[data-back]").forEach((b) => b.addEventListener("click", pop));
+    const body = scr.el.querySelector(".body"), nav = scr.el.querySelector(".nav.has-large");
+    if (body && nav) body.addEventListener("scroll", () => nav.classList.toggle("scrolled", body.scrollTop > 38), { passive: true });
+  }
+  function mainEl() { return document.getElementById("main"); }
+  function push(scr) {
+    const top = S.stack[S.stack.length - 1];
+    scr.el.classList.add("push-enter");
+    mainEl().insertBefore(scr.el, mainEl().querySelector(".tabbar"));
+    S.stack.push(scr); wire(scr);
+    requestAnimationFrame(() => requestAnimationFrame(() => { scr.el.classList.remove("push-enter"); top && top.el.classList.add("under"); }));
+    scr.onShow && scr.onShow();
+  }
+  function pop() {
+    if (S.stack.length < 2) return;
+    const scr = S.stack.pop();
+    scr.onLeave && scr.onLeave();
+    scr.el.classList.add("push-enter");
+    const top = S.stack[S.stack.length - 1];
+    top.el.classList.remove("under");
+    setTimeout(() => scr.el.remove(), 380);
+    top.onShow && top.onShow();
+  }
+  function setRoot(scr) {
+    S.stack.forEach((s) => { s.onLeave && s.onLeave(); s.el.remove(); });
+    S.stack = [scr];
+    mainEl().insertBefore(scr.el, mainEl().querySelector(".tabbar")); wire(scr);
+    scr.onShow && scr.onShow();
+  }
+  function every(key, ms, fn) { clearInterval(S.timers[key]); S.timers[key] = setInterval(fn, ms); }
+  function stopTimer(key) { clearInterval(S.timers[key]); delete S.timers[key]; }
+
+  /* ---------- sheets & menus ---------- */
+  function sheet({ title, body = "", left = "", right = "", half = false, pad = false }) {
+    const bd = el('<div class="backdrop"></div>');
+    const sh = el(`<div class="sheet ${half ? "half" : ""}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="grab"></div>
+      <div class="sh-head"><div class="sh-l">${left}</div><h3>${esc(title)}</h3><div class="sh-r">${right || '<button class="tb txt" data-close>完成</button>'}</div></div>
+      <div class="sh-body ${pad ? "pad" : ""}">${body}</div></div>`);
+    APP.append(bd, sh);
+    const close = () => { bd.classList.remove("on"); sh.classList.remove("on"); setTimeout(() => { bd.remove(); sh.remove(); }, 380); };
+    bd.addEventListener("click", close);
+    sh.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", close));
+    requestAnimationFrame(() => requestAnimationFrame(() => { bd.classList.add("on"); sh.classList.add("on"); }));
+    return { el: sh, close, body: sh.querySelector(".sh-body"), title: sh.querySelector("h3"), right: sh.querySelector(".sh-r") };
+  }
+  function menu(anchor, items) {
+    APP.querySelectorAll(".menu,.menu-bd").forEach((x) => x.remove());
+    const bd = el('<div class="menu-bd"></div>');
+    const m = el(`<div class="menu" role="menu">${items.map((it, i) => it.sep ? "<hr>" : it.head ? `<div class="mh">${esc(it.head)}</div>`
+      : `<button role="menuitem" data-i="${i}" class="${it.danger ? "danger" : ""}"><span class="mi">${it.on ? ICON.check : it.icon || ""}</span><span>${esc(it.label)}</span></button>`).join("")}</div>`);
+    APP.append(bd, m);
+    const a = APP.getBoundingClientRect(), r = anchor.getBoundingClientRect(), k = a.width / APP.offsetWidth || 1;
+    const x = (r.left - a.left) / k, y = (r.top - a.top) / k, rw = r.width / k, rh = r.height / k;
+    const mw = m.offsetWidth, mh = m.offsetHeight;
+    const left = Math.max(8, Math.min(x, APP.offsetWidth - mw - 8));
+    const below = y < APP.offsetHeight / 2;
+    m.style.left = left + "px";
+    m.style.top = (below ? y + rh + 8 : Math.max(8, y - mh - 8)) + "px";
+    m.style.transformOrigin = `${x - left + rw / 2}px ${below ? "0" : "100%"}`;
+    const close = () => { bd.remove(); m.remove(); };
+    bd.addEventListener("click", close);
+    m.addEventListener("click", (e) => { const b = e.target.closest("[data-i]"); if (!b) return; close(); items[+b.dataset.i].act(); });
+  }
+
+  /* ---------- markdown (subset rendered by MarkdownMessageView in the app) ---------- */
+  function inline(t) {
+    return esc(t).replace(/`([^`\n]+)`/g, "<code>$1</code>").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<i>$2</i>")
+      .replace(/\[\[([^\]\n]+?)\]\]/g, (_, p) => `<button class="cite" data-file="${p}">${p.split("/").pop().replace(/\.md$/, "")}</button>`);
+  }
+  function mdHtml(text) {
+    const L = String(text || "").split("\n"); let h = "", i = 0, para = [];
+    const flush = () => { if (para.length) { h += `<p>${para.map(inline).join("<br>")}</p>`; para = []; } };
+    while (i < L.length) {
+      const l = L[i]; let m;
+      if (/^\s*```/.test(l)) { flush(); const buf = []; i++; while (i < L.length && !/^\s*```/.test(L[i])) buf.push(L[i++]); i++; h += `<pre><code>${esc(buf.join("\n"))}</code></pre>`; continue; }
+      if ((m = l.match(/^(#{1,6})\s+(.*)/))) { flush(); const n = m[1].length <= 2 ? 3 : 4; h += `<h${n}>${inline(m[2])}</h${n}>`; i++; continue; }
+      if (/^\s*([-*+]|\d+[.)])\s+/.test(l)) {
+        flush(); const ord = /^\s*\d/.test(l); const items = [];
+        while (i < L.length && /^\s*([-*+]|\d+[.)])\s+/.test(L[i])) items.push(L[i++].replace(/^\s*([-*+]|\d+[.)])\s+/, ""));
+        h += `<${ord ? "ol" : "ul"}>${items.map((x) => `<li>${inline(x)}</li>`).join("")}</${ord ? "ol" : "ul"}>`; continue;
+      }
+      if (/^>\s?/.test(l)) { flush(); const q = []; while (i < L.length && /^>\s?/.test(L[i])) q.push(L[i++].replace(/^>\s?/, "")); h += `<blockquote>${q.map(inline).join("<br>")}</blockquote>`; continue; }
+      if (/^\s*(---|\*\*\*|___)\s*$/.test(l)) { flush(); h += "<hr>"; i++; continue; }
+      if (!l.trim()) { flush(); i++; continue; }
+      para.push(l); i++;
+    }
+    flush(); return h;
+  }
+
+  /* ---------- login ---------- */
+  function showLogin(msg) {
+    Object.keys(S.timers).forEach(stopTimer);
+    APP.innerHTML = `${chromeHtml()}<form class="login" id="login">
+      <div class="top">${MARK}<h1>登录评测控制台</h1><div class="hint">用决策顾问的管理员账号登录。这里只连接测试后端：每个测试人物都有自己的记忆库，不会读写你真实的记忆。</div></div>
+      <div class="group"><div class="cells">
+        <label class="cell"><input id="u" style="text-align:left;color:var(--label)" placeholder="用户名" autocomplete="username" autocapitalize="off" required></label>
+        <label class="cell"><input id="pw" style="text-align:left;color:var(--label)" type="password" placeholder="密码" autocomplete="current-password" required></label></div>
+        <div class="group-f err" id="lerr">${esc(msg || "")}</div></div>
+      <div class="group"><button class="btn primary block" id="lbtn">登录</button></div>
+      <div class="group" style="text-align:center"><a class="hint" href="/?desktop=1">打开桌面版控制台</a></div></form>`;
+    startClock();
+    document.getElementById("login").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const b = document.getElementById("lbtn"); b.disabled = true;
+      try {
+        const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username: document.getElementById("u").value.trim(), password: document.getElementById("pw").value }) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.detail || "登录失败");
+        localStorage.setItem(TOKEN_KEY, j.token); S.user = j.username;
+        boot();
+      } catch (err) { document.getElementById("lerr").textContent = err.message; b.disabled = false; }
+    });
+  }
+  function chromeHtml() {
+    return `<div class="chrome sbar" aria-hidden="true"><span id="sclock">9:41</span><span class="r">${SIGNAL}${WIFI}${BATT}</span></div><div class="chrome island" aria-hidden="true"></div><div class="chrome homebar" aria-hidden="true"></div>`;
+  }
+  function startClock() {
+    const tick = () => { const c = document.getElementById("sclock"); if (c) c.textContent = new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false }); };
+    tick(); every("clock", 20000, tick);
+  }
+
+  /* ---------- boot ---------- */
+  async function boot() {
+    try {
+      const ping = await fetch("/api/ping").then((r) => r.json());
+      S.auth = ping.auth; S.running = ping.running;
+      if (S.auth !== "none" && !localStorage.getItem(TOKEN_KEY)) return showLogin();
+      S.cfg = await api("/api/config");
+      const p = await api("/api/personas"); S.personas = p.items; S.sandbox = p.sandbox;
+      S.runs = (await api("/api/runs")).items;
+    } catch (err) { return fail(err); }
+    if (!persona(S.pid)) setPersona(S.personas[0]?.id || "", true);
+    APP.innerHTML = `<div class="drawer" id="drawer" aria-hidden="true"></div><div class="main" id="main"><div class="dshade" id="dshade"></div>
+      <nav class="tabbar" role="tablist">
+        <button class="tab" role="tab" data-tab="chat">${ICON.chat}<span>对话</span></button>
+        <button class="tab" role="tab" data-tab="memory">${ICON.book}<span>记忆</span></button>
+        <button class="tab" role="tab" data-tab="eval">${ICON.eval}<span>评测</span><i class="tdot hidden" id="rundot"></i></button>
+        <button class="tab" role="tab" data-tab="settings">${ICON.gear}<span>设置</span></button></nav></div>${chromeHtml()}`;
+    startClock();
+    APP.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => switchTab(t.dataset.tab)));
+    document.getElementById("dshade").addEventListener("click", closeDrawer);
+    const h = location.hash.slice(1);
+    if (h === "runs") S.evalSeg = "runs";
+    switchTab(["memory", "eval", "settings"].includes(h) ? h : h === "runs" ? "eval" : "chat");
+    every("global", 5000, refreshGlobal);
+    refreshGlobal();
+    llmLoop();
+    Proc.render();
+  }
+  function switchTab(tab) {
+    closeDrawer();
+    S.tab = tab;
+    APP.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", t.dataset.tab === tab));
+    history.replaceState(null, "", tab === "chat" ? "/m" : `/m#${tab === "eval" && S.evalSeg === "runs" ? "runs" : tab}`);
+    setRoot(tab === "chat" ? chatScreen() : tab === "memory" ? memoryScreen() : tab === "eval" ? evalScreen() : settingsScreen());
+  }
+  async function refreshGlobal() {
+    try {
+      const [j, sb] = await Promise.all([api("/api/ping"), api("/api/sandbox")]);
+      const wasRunning = S.running;
+      S.running = j.running; S.sandbox = sb;
+      document.getElementById("rundot")?.classList.toggle("hidden", !j.running);
+      for (const C of Object.values(S.chats)) {
+        if (C.ready && !(sb.running && sb.persona === C.pid)) { C.ready = false; C.notice = j.running ? "评测运行中，沙盒对话已暂停" : "沙盒已停止，发送消息时会自动重启"; drawChatChrome(C); }
+      }
+      if (j.running && j.running !== wasRunning && Proc.view === "run" && !Proc.pinned) Proc.set("run", { runId: j.running });
+      Proc.changed();
+    } catch (err) { if (err instanceof AuthError) fail(err); }
+  }
+  function setPersona(pid, quiet) {
+    S.pid = pid || "";
+    if (pid) localStorage.setItem(PERSONA_KEY, pid); else localStorage.removeItem(PERSONA_KEY);
+    if (!quiet) { Proc.set("persona", { pid: S.pid }); if (S.tab === "chat" || S.tab === "memory") switchTab(S.tab); }
+  }
+
+  /* ================================================================
+     Process window: live, step-by-step view of what the backend does.
+     ================================================================ */
+  let SEQ = 0;
+  function pctx(pid) {
+    let c = S.pctx[pid];
+    if (!c) {
+      c = S.pctx[pid] = { pid, steps: [], llmOffset: null, busy: 0, turn: 0, inExtract: false, calls: 0, tin: 0, tout: 0, tsec: 0,
+        pipe: { retrieve: "", gen: "", extract: "", dedup: "", jev: "", commit: "" }, pipeN: {} };
+      api(`/api/personas/${pid}/llm?tail=1`).then((j) => { if (c.llmOffset == null) c.llmOffset = j.offset; }).catch(() => {});
+    }
+    return c;
+  }
+  function addStep(ctx, st) {
+    st.id = `p${++SEQ}`; st.t = st.t || Date.now();
+    ctx.steps.push(st);
+    if (ctx.steps.length > 500) ctx.steps.splice(0, ctx.steps.length - 500);
+    if (st.kind !== "group") ctx.lastStep = st;
+    Proc.changed();
+    return st;
+  }
+  function setPipe(ctx, key, state) { ctx.pipe[key] = state; if (state === "done") ctx.pipeN[key] = (ctx.pipeN[key] || 0) + 1; }
+  function onLlm(ctx, ev) {
+    if (ev.type !== "llm_call") return;
+    ctx.calls++; ctx.tin += ev.tokens?.input || 0; ctx.tout += ev.tokens?.output || 0; ctx.tsec += ev.seconds || 0;
+    const meta = `${secs(ev.seconds)} · ${ev.tokens?.input || 0}/${ev.tokens?.output || 0} tok`;
+    if (ev.stage === "chat") {
+      const g = [...ctx.steps].reverse().find((s) => s.kind === "gen" && !s.llm);
+      if (g) { g.llm = ev; g.meta = meta; Proc.changed(); return; }
+    }
+    if (ev.stage in ctx.pipe) setPipe(ctx, ev.stage, ev.error ? "bad" : "done");
+    addStep(ctx, { kind: "llm", stage: ev.stage, title: STAGE[ev.stage] || ev.stage, tag: "模型调用", status: ev.error ? "bad" : "ok", meta,
+      sum: String(ev.error || ev.response || "").replace(/\s+/g, " ").slice(0, 140), llm: ev, sub: ctx.inExtract, t: (ev.t || 0) * 1000 || Date.now() });
+  }
+  let kickFn = null;
+  const nap = (ms) => new Promise((res) => { const t = setTimeout(res, ms); kickFn = () => { clearTimeout(t); res(); }; });
+  function kick() { const k = kickFn; kickFn = null; k && k(); }
+  async function llmLoop() {
+    for (;;) {
+      const pid = S.pid, ctx = pid ? pctx(pid) : null;
+      const live = ctx && ctx.llmOffset != null && (ctx.busy > 0 || (S.sandbox?.running && S.sandbox.persona === pid));
+      if (live) {
+        try {
+          let more = true;
+          while (more) {
+            const j = await api(`/api/personas/${pid}/llm?offset=${ctx.llmOffset}`);
+            ctx.llmOffset = j.offset; more = j.more; j.events.forEach((e) => onLlm(ctx, e));
+          }
+        } catch (err) { if (err instanceof AuthError) { fail(err); return; } }
+      }
+      await nap(ctx && ctx.busy > 0 ? 900 : 4000);
+    }
+  }
+
+  /* ---------- run event store (shared by run screens and the process window) ---------- */
+  const RUNS = new Map();
+  function runOf(id) {
+    let r = RUNS.get(id);
+    if (!r) { r = { id, offset: 0, status: "running", meta: null, start: null, end: null, error: null, stopped: null, cases: new Map(), order: [], logs: [], current: null, subs: new Set(), polling: false, done: false }; RUNS.set(id, r); }
+    return r;
+  }
+  function ingestRun(run, events) {
+    for (const ev of events) {
+      if (ev.type === "run_start") { run.start = ev; for (const c of ev.cases || []) if (!run.cases.has(c.id)) { run.cases.set(c.id, { ...c, status: "pending", events: [] }); run.order.push(c.id); } continue; }
+      if (ev.type === "run_end") { run.end = ev; continue; }
+      if (ev.type === "run_error") { run.error = ev; continue; }
+      if (ev.type === "run_stopped") { run.stopped = ev; continue; }
+      if (ev.type === "log") { run.logs.push(ev.text); continue; }
+      if (!ev.case) continue;
+      let c = run.cases.get(ev.case);
+      if (!c) { c = { id: ev.case, group: ev.case, status: "pending", events: [] }; run.cases.set(ev.case, c); run.order.push(ev.case); }
+      if (ev.type === "case_start") { c.status = "running"; c.events = []; run.current = c.id; }
+      if (ev.type === "case_end") { c.status = ev.passed ? "pass" : "fail"; c.result = ev; }
+      c.events.push(ev);
+    }
+  }
+  function watchRun(id, fn) {
+    const r = runOf(id); r.subs.add(fn);
+    if (!r.polling && !r.done) pollRun(r); else fn(r);
+    return () => r.subs.delete(fn);
+  }
+  async function pollRun(r) {
+    r.polling = true;
+    try {
+      while (r.subs.size) {
+        let j;
+        try {
+          if (!r.meta) r.meta = await api(`/api/runs/${r.id}`);
+          j = await api(`/api/runs/${r.id}/events?offset=${r.offset}`);
+        } catch (err) { if (err instanceof AuthError) { fail(err); break; } await sleep(4000); continue; }
+        const changed = j.events.length || r.status !== j.status;
+        if (r.status !== j.status && j.status !== "running") { try { r.meta = await api(`/api/runs/${r.id}`); } catch {} }
+        r.offset = j.offset; r.status = j.status; ingestRun(r, j.events);
+        if (changed) r.subs.forEach((fn) => fn(r));
+        if (j.more) continue;
+        if (j.status !== "running") { r.done = true; break; }
+        await sleep(1500);
+      }
+    } finally { r.polling = false; }
+  }
+  function runStats(r) {
+    const cs = [...r.cases.values()], done = cs.filter((c) => c.status === "pass" || c.status === "fail");
+    const pass = done.filter((c) => c.status === "pass").length;
+    let calls = 0, tin = 0, tout = 0, tsec = 0;
+    cs.forEach((c) => c.events.forEach((e) => { if (e.type === "llm_call") { calls++; tin += e.tokens?.input || 0; tout += e.tokens?.output || 0; tsec += e.seconds || 0; } }));
+    return { cs, done: done.length, pass, fail: done.length - pass, calls, tin, tout, tsec };
+  }
+  // Turns one run event into a process step (null = not shown).
+  function evStep(ev) {
+    const ok = ev.status === 200, q = ev.request || {}, r = ev.response || {};
+    switch (ev.type) {
+      case "case_start": return ev.script ? { kind: "script", title: "剧本期望", status: "info", sum: `${TYPE[ev.script.type]?.[0] || ev.script.type} · ${ev.script.title || ""}`, data: ev.script } : null;
+      case "round_start": { const last = (ev.messages || []).filter((m) => m.role === "user").pop(); return { kind: "send", title: `第 ${ev.round} 轮 · 发送`, status: "ok", sum: last?.content || "", data: ev }; }
+      case "api_call":
+        if (!ok) return { kind: "error", title: ev.path, status: "bad", meta: `HTTP ${ev.status}`, sum: typeof r === "string" ? r : r.detail || "", data: ev };
+        if (ev.path === "/api/chat") { const refs = r.references || [], core = refs.filter((x) => x.source === "核心自我").length;
+          return { kind: "retrieve", title: `第 ${q.turn} 轮对话`, tag: "检索+回复", status: "ok", meta: `核心 ${core} · 检索 ${refs.length - core}`, sum: r.reply || "", data: ev }; }
+        if (ev.path.endsWith("/extract")) return { kind: "extract", title: `提炼出 ${(r.proposals || []).length} 条提案`, status: "ok", data: { proposals: r.proposals || [], dedup: r.dedup } };
+        return { kind: "commit", title: `提交 ${(q.items || []).length} 条提案`, status: "ok", sum: (q.items || []).map((x) => x.path).join("、"), data: ev };
+      case "llm_call": return { kind: "llm", stage: ev.stage, title: STAGE[ev.stage] || ev.stage, tag: "模型调用", status: ev.error ? "bad" : "ok", meta: `${secs(ev.seconds)} · ${ev.tokens?.input || 0}/${ev.tokens?.output || 0} tok`, sum: String(ev.error || ev.response || "").replace(/\s+/g, " ").slice(0, 140), llm: ev };
+      case "round_end": return { kind: "check", title: `第 ${ev.round} 轮判定`, status: ev.passed ? "ok" : "bad", meta: ev.passed ? "通过" : "未通过", data: ev };
+      case "vault_diff": return { kind: "commit", title: "记忆库变化", status: "ok", meta: ev.files.length ? `${ev.files.length} 个文件` : "没有变化", sum: ev.files.map((f) => f.path).join("、"), data: { files: ev.files } };
+      case "jev_input": return { kind: "jev", title: "交给 JEV 的核心自我改动", status: "info", sum: ev.path, data: ev };
+      case "scripts": return { kind: "script", title: `生成了 ${ev.scripts.length} 个剧本`, status: "ok", data: ev };
+      case "case_end": return { kind: "verdict", title: "最终判定", status: ev.passed ? "ok" : "bad", meta: ev.passed ? "通过" : "未通过", data: ev };
+      default: return null;
+    }
+  }
+  function caseSteps(run, c) {
+    if (c._steps && c._n === c.events.length) return c._steps;
+    const out = [];
+    c.events.forEach((ev, i) => { const st = evStep(ev); if (st) { st.id = `${run.id}:${c.id}:${i}`; st.t = (ev.t || 0) * 1000; st.pid = run.meta?.persona || ""; out.push(st); } });
+    c._steps = out; c._n = c.events.length;
+    return out;
+  }
+
+  /* ---------- step rendering ---------- */
+  const KC = { send: "var(--label3)", retrieve: "var(--blue)", gen: "var(--accent)", llm: "var(--violet)", extract: "var(--warn)", commit: "var(--accent)",
+    check: "var(--accent)", verdict: "var(--accent)", script: "var(--label3)", sandbox: "var(--label3)", error: "var(--red)", jev: "var(--violet)", note: "var(--label3)" };
+  function stepMeta(st) {
+    if (st.kind === "gen" && st.msg && st.status === "run") return `${st.msg.content.length} 字 · ${((Date.now() - st.t) / 1000).toFixed(1)} 秒`;
+    if (st.kind === "gen" && st.msg && !st.meta) return `${st.msg.content.length} 字`;
+    return st.meta || "";
+  }
+  function stepsHtml(steps, openSet) {
+    return steps.map((st, i) => {
+      const open = openSet.has(st.id);
+      const cls = [st.status || "", st.sub ? "sub" : "", i === 0 || steps[i - 1].sub !== st.sub ? "first" : "", i === steps.length - 1 || steps[i + 1].sub !== st.sub ? "last" : ""].join(" ");
+      return `<div class="st ${cls}" style="--c:${KC[st.kind] || "var(--label3)"}"><span class="node"></span>
+        <button class="st-h" data-st="${esc(st.id)}" aria-expanded="${open}">${sv('<path d="M9 5l7 7-7 7"/>', 2.6).replace("<svg", '<svg class="st-x"')}<span class="st-t">${esc(st.title)}</span>${st.tag ? `<span class="st-tag">${esc(st.tag)}</span>` : ""}<span class="st-m">${esc(stepMeta(st))}</span></button>
+        ${st.sum ? `<div class="st-s">${esc(st.sum)}</div>` : ""}${open ? `<div class="st-d">${stepDetail(st)}</div>` : ""}</div>`;
+    }).join("");
+  }
+  function refsHtml(refs, pid) {
+    const core = refs.filter((r) => r.source === "核心自我"), hit = refs.filter((r) => r.source !== "核心自我");
+    return [...hit, ...core].map((r) => `<${pid ? `button data-file="${esc(r.path)}" data-pid="${esc(pid)}"` : "div"} class="ref"><span class="src ${r.source === "核心自我" ? "core" : "hit"}">${r.source === "核心自我" ? "核心" : "检索"}</span>
+      <span style="min-width:0"><b>${esc(r.title || r.path)}</b> <span class="mono muted">${esc(r.path)}</span><div class="why">${esc((r.reasons || []).join(" · "))}</div></span></${pid ? "button" : "div"}>`).join("");
+  }
+  function memoryFilesIn(system) {
+    return [...new Set([...String(system || "").matchAll(/^###\s+(?:\[\[)?([^\]\n]+?\.md)/gm)].map((m) => m[1]))];
+  }
+  function llmDetail(e) {
+    if (!e) return '<div class="hint">等待模型返回…（结束后会显示完整提示词和回答）</div>';
+    const files = memoryFilesIn(e.system);
+    return `<div class="chips"><span class="badge">${esc(e.model)}</span><span class="badge">${secs(e.seconds)}</span><span class="badge">输入 ${e.tokens?.input || 0} / 输出 ${e.tokens?.output || 0} token</span></div>
+      ${files.length ? `<div class="lbl">注入提示词的记忆文件（${files.length}）</div><div class="chips">${files.map((f) => `<span class="badge ok mono">${esc(f)}</span>`).join("")}</div>` : ""}
+      <details><summary>系统提示词（${(e.system || "").length} 字）</summary><pre class="code">${esc(e.system)}</pre></details>
+      <details><summary>消息（${(e.messages || []).length} 条）</summary>${(e.messages || []).map((m) => `<div class="lbl" style="margin-top:6px">${esc(m.role)}</div><pre class="code">${esc(typeof m.content === "string" ? m.content : JSON.stringify(m.content, null, 2))}</pre>`).join("")}</details>
+      ${e.reasoning ? `<details><summary>推理摘要</summary><pre class="code">${esc(e.reasoning)}</pre></details>` : ""}
+      <div class="lbl">模型回答</div>${e.error ? `<div class="err">${esc(e.error)}</div>` : `<pre class="code">${esc(e.response)}</pre>`}`;
+  }
+  function propMini(p) {
+    const d = p.dedup, j = p.jev;
+    return `<div class="pprop"><div class="chips" style="margin-bottom:3px"><span class="badge ${p.action === "create" ? "ok" : "run"}">${esc(ACT[p.action] || p.action)}</span>${d ? `<span class="badge ${(DEDUP[d.action] || ["", ""])[1]}">去重：${esc((DEDUP[d.action] || [d.action])[0])}</span>` : ""}${j ? `<span class="badge ${j.folded ? "warn" : "vio"}">JEV：${esc(j.change_type)}${j.folded ? " · 折叠" : ""}</span>` : ""}</div>
+      <div class="pt">${esc(p.title)}</div><div class="pp">${esc(p.path)}</div>${d?.reason ? `<div class="pw">去重：${esc(d.reason)}</div>` : ""}${j?.reason ? `<div class="pw">JEV：${esc(j.reason)}</div>` : ""}</div>`;
+  }
+  function stepDetail(st) {
+    const d = st.data || {};
+    switch (st.kind) {
+      case "send": return d.messages ? d.messages.map((m) => `<div class="lbl">${esc(m.role)}</div><div class="q">${esc(m.content)}</div>`).join("") : `<div class="lbl">模式：${esc(MODES[d.mode]?.label || d.mode || "")}</div><div class="q">${esc(d.text)}</div>`;
+      case "retrieve":
+        if (d.request) { const r = d.response || {}; return `<div class="lbl">用户</div><div class="q">${esc(d.request.message)}</div><div class="lbl">顾问回复</div><div class="q">${esc(r.reply)}</div><div class="lbl">本轮读取的记忆</div>${refsHtml(r.references || [], st.pid)}`; }
+        return d.refs ? `<div class="lbl">读取了 ${d.refs.length} 个记忆</div>${refsHtml(d.refs, st.pid)}` : '<div class="hint">等待后端返回检索结果…</div>';
+      case "gen": return `${st.msg?.reasoning ? `<details><summary>思考过程（${st.msg.reasoning.length} 字）</summary><pre class="code">${esc(st.msg.reasoning)}</pre></details>` : ""}${llmDetail(st.llm)}`;
+      case "llm": return llmDetail(st.llm);
+      case "extract": return `${d.dedup ? `<div class="chips"><span class="badge">去重送检 ${d.dedup.checked}</span><span class="badge">判为重复 ${d.dedup.skipped}</span><span class="badge">改写进已有文件 ${d.dedup.redirected}</span><span class="badge">拦下盲改 ${d.dedup.guarded}</span></div>` : ""}${(d.proposals || []).map(propMini).join("") || '<div class="hint">没有提案</div>'}`;
+      case "commit": return d.files ? (d.files.length && d.files.length <= 30 ? diffListHtml(d.files, false) : '<div class="hint">没有变化</div>') : `<pre class="code">${esc(JSON.stringify(d.request || d, null, 2))}</pre>`;
+      case "check": return checksHtml(d.checks);
+      case "verdict": return checksHtml(d.checks) + caseEndExtra(d);
+      case "script": return d.scripts ? d.scripts.map((s) => `<div><span class="badge ${TYPE[s.type]?.[1] || ""}">${esc(TYPE[s.type]?.[0] || s.type)}</span> <b>${esc(s.title)}</b><div class="hint">${esc(s.turns.join(" / "))}</div>${expectHtml(s)}</div>`).join("") : `${(d.turns || []).map((t) => `<div class="q">${esc(t)}</div>`).join("")}${expectHtml(d)}`;
+      case "jev": return `<div class="mono muted">${esc(d.path)}</div><div class="diff">${d.original != null ? diffHtml(d.original, d.proposed) : lines(d.proposed, "a")}</div>`;
+      case "error": return `<pre class="code">${esc(typeof d.response === "string" ? d.response : JSON.stringify(d.response || d, null, 2))}</pre>`;
+      default: return st.detail ? `<div class="q">${esc(st.detail)}</div>` : '<div class="hint">没有更多细节</div>';
+    }
+  }
+
+  const Proc = {
+    view: "persona", pid: "", runId: null, focus: null, pinned: false, open: new Set(), dopen: new Set(), collapsed: new Set(), expanded: new Set(), unsub: null, _t: 0, _last: 0,
+    set(view, o = {}) {
+      const before = `${this.view}|${this.pid}|${this.runId}|${this.focus}`;
+      this.view = view;
+      if (view === "persona") this.pid = o.pid || S.pid;
+      if (view === "run") {
+        const id = o.runId || this.runId || S.running || S.runs[0]?.id || null;
+        if (id !== this.runId) { this.unsub && this.unsub(); this.unsub = id ? watchRun(id, () => this.changed()) : null; this.runId = id; }
+        this.focus = o.focus || null;
+      }
+      if (before !== `${this.view}|${this.pid}|${this.runId}|${this.focus}`) this._reset = true;
+      this.render();
+    },
+    changed() {
+      if (this._t) return;
+      const wait = Math.max(0, 220 - (Date.now() - this._last));
+      this._t = setTimeout(() => { this._t = 0; this.render(); }, wait);
+    },
+    render() {
+      this._last = Date.now();
+      const body = document.getElementById("pbody"), top = document.getElementById("ptop");
+      if (!body || !S.cfg) return;
+      document.querySelectorAll("#pseg [data-pv]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.pv === this.view));
+      const near = body.scrollHeight - body.clientHeight - body.scrollTop < 60;
+      const keep = body.scrollTop;
+      let live = false;
+      document.getElementById("pclear").classList.toggle("hidden", this.view !== "persona");
+      if (this.view === "persona") live = this.renderPersona(body, top); else live = this.renderRun(body, top);
+      keyDetails(body, this.dopen);
+      document.getElementById("plive").classList.toggle("on", live);
+      document.querySelectorAll(".procbtn").forEach((b) => b.classList.toggle("live", live));
+      if (this._reset) { this._reset = false; body.scrollTop = this.view === "persona" || live ? body.scrollHeight : 0; }
+      else if (live && near && document.getElementById("pfollow").checked) body.scrollTop = body.scrollHeight;
+      else body.scrollTop = keep;
+    },
+    renderPersona(body, top) {
+      const pid = this.pid || S.pid, P = persona(pid);
+      const ctxEl = document.getElementById("pctx");
+      if (!P) { ctxEl.textContent = "沙盒对话"; top.innerHTML = ""; body.innerHTML = '<div class="pempty"><b>还没有测试人物</b>在「评测」里生成一个虚构人物，再用它的身份和顾问对话。</div>'; return false; }
+      const ctx = pctx(pid), C = S.chats[pid];
+      const sbOn = S.sandbox?.running && S.sandbox.persona === pid;
+      ctxEl.textContent = `沙盒对话 · ${P.name} · ${sbOn ? `沙盒运行中（${S.sandbox.params?.model || ""}）` : "沙盒未运行"}`;
+      const PIPE = [["retrieve", "检索记忆", ICON.search], ["gen", "生成回复", ICON.bubble], ["extract", "提炼提案", ICON.sparkles], ["dedup", "去重判定", ICON.copy], ["jev", "JEV 分类", ICON.person], ["commit", "写入记忆库", ICON.book]];
+      top.innerHTML = `<div class="pipe">${PIPE.map(([k, t, ic]) => `<div class="ps ${ctx.pipe[k]}"><span class="pn">${ctx.pipe[k] === "done" ? ICON.check : ic}</span><span>${t}</span><span class="pc">${ctx.pipeN[k] ? `${ctx.pipeN[k]} 次` : ""}</span></div>`).join("")}</div>
+        <div class="pstats"><span class="pstat">模型调用 <b>${ctx.calls}</b></span><span class="pstat">输入 <b>${ctx.tin.toLocaleString()}</b> tok</span><span class="pstat">输出 <b>${ctx.tout.toLocaleString()}</b> tok</span><span class="pstat">模型耗时 <b>${ctx.tsec.toFixed(1)}</b> 秒</span></div>`;
+      const steps = ctx.steps;
+      if (!steps.length) { body.innerHTML = `<div class="pempty"><b>等待第一步</b>在${matchMedia("(min-width: 980px)").matches ? "左边的" : ""} App 里以「${esc(P.name)}」的身份和顾问聊天，这里会实时显示每一步：读了哪些记忆、发给模型的完整提示词、提炼和去重怎么判、最后写进了什么。</div>`; return ctx.busy > 0; }
+      let h = "", chunk = [];
+      const flush = () => { if (chunk.length) { h += stepsHtml(chunk, this.open); chunk = []; } };
+      for (const st of steps) {
+        if (st.kind === "group") { flush(); h += `<div class="grp"><span class="gt">${esc(st.title)}</span><span class="gm">${clock(st.t)}</span></div>`; }
+        else chunk.push(st);
+      }
+      flush();
+      body.innerHTML = h;
+      return ctx.busy > 0 || !!C?.busy;
+    },
+    renderRun(body, top) {
+      const ctxEl = document.getElementById("pctx");
+      if (!this.runId) { const id = S.running || S.runs[0]?.id; if (id) { this.set("run", { runId: id }); return false; } }
+      if (!this.runId) { ctxEl.textContent = "评测运行"; top.innerHTML = ""; body.innerHTML = '<div class="pempty"><b>还没有评测运行</b>在「评测 → 评测运行」里新建一次评测，或在测试人物页跑剧本。</div>'; return false; }
+      const r = runOf(this.runId), m = r.meta || {}, st = STATUS[r.status] || [r.status, ""], k = runStats(r);
+      ctxEl.textContent = `评测运行 · ${m.started_at ? hhmm(m.started_at) : ""}${r.id === S.running ? " · 正在运行" : ""}`;
+      const cur = r.current && r.cases.get(r.current);
+      top.innerHTML = `<div class="prun"><div class="row1"><b>${esc(r.start?.title || m.title || "评测")}</b><span class="badge ${st[1]}">${r.status === "running" ? '<span class="spin" style="width:10px;height:10px"></span>' : ""}${st[0]}</span>${r.status === "running" ? '<button class="btn sm danger" id="pstop">停止</button>' : ""}</div>
+        ${k.cs.length ? `<div class="bar"><i style="width:${(k.done / k.cs.length) * 100}%"></i></div>` : ""}
+        <div class="pstats"><span class="pstat">用例 <b>${k.done}/${k.cs.length || "—"}</b></span><span class="pstat">通过 <b style="color:var(--accent-ink)">${k.pass}</b></span><span class="pstat">未通过 <b style="color:${k.fail ? "var(--red)" : "inherit"}">${k.fail}</b></span><span class="pstat">模型调用 <b>${k.calls}</b> · ${k.tsec.toFixed(0)} 秒</span><span class="pstat">${esc(m.params?.model || "")}</span></div>
+        ${cur && r.status === "running" ? `<div class="hint">正在跑：<b>${esc(cur.label || cur.group || cur.id)}</b></div>` : ""}</div>`;
+      top.querySelector("#pstop")?.addEventListener("click", async () => { if (!confirm("停止这次评测？")) return; try { await post(`/api/runs/${r.id}/stop`); toast("正在停止…"); } catch (err) { fail(err); } });
+      let h = "";
+      if (r.error) h += `<div class="banner bad" style="margin:10px 0"><span class="grow">${esc(r.error.message)}</span></div>`;
+      for (const cid of r.order) {
+        const c = r.cases.get(cid), steps = caseSteps(r, c);
+        const key = `${r.id}:${cid}`;
+        const open = this.expanded.has(key) || (!this.collapsed.has(key) && (this.focus ? this.focus === cid : cid === r.current));
+        const cls = c.status === "pass" ? "ok" : c.status === "fail" ? "bad" : c.status === "running" ? "run" : "";
+        const llm = c.events.filter((e) => e.type === "llm_call").length;
+        h += `<button class="grp ${cls}" data-case="${esc(cid)}" aria-expanded="${open}">${ICON.chev.replace("<svg", '<svg class="gch"')}<span class="gi">${c.status === "pass" ? "✓" : c.status === "fail" ? "✗" : c.status === "running" ? '<span class="spin" style="width:10px;height:10px"></span>' : "·"}</span>
+          <span class="gt">${esc(c.label || c.group || cid)}${c.trial ? ` · 第 ${c.trial} 次` : ""}</span><span class="gm">${steps.length} 步 · 模型 ${llm} 次</span></button>`;
+        if (open) h += steps.length ? stepsHtml(steps, this.open) : '<div class="hint" style="padding:6px 0 6px 24px">还没开始</div>';
+      }
+      if (r.end?.report) h += `<div class="grp"><span class="gt">报告</span></div><pre class="code" style="max-height:none">${esc(r.end.report)}</pre>`;
+      if (r.logs.length) h += `<details style="margin-top:12px"><summary class="hint" style="cursor:pointer">运行日志（${r.logs.length} 行）</summary><pre class="code">${esc(r.logs.slice(-400).join("\n"))}</pre></details>`;
+      body.innerHTML = h || '<div class="pempty"><span class="spin"></span></div>';
+      return r.status === "running";
+    },
+  };
+  // Live re-renders replace the timeline's HTML; remember which <details> (prompts, diffs) were open.
+  function keyDetails(root, set) {
+    root.querySelectorAll(".st").forEach((n) => {
+      const id = n.querySelector("[data-st]")?.dataset.st;
+      n.querySelectorAll("details").forEach((d, k) => { d.dataset.k = `${id}#${k}`; if (set.has(d.dataset.k)) d.open = true; });
+    });
+    root.querySelectorAll(":scope > details").forEach((d, k) => { d.dataset.k = `log#${k}`; if (set.has(d.dataset.k)) d.open = true; });
+  }
+  document.getElementById("pbody").addEventListener("toggle", (e) => { const k = e.target.dataset?.k; if (k) e.target.open ? Proc.dopen.add(k) : Proc.dopen.delete(k); }, true);
+  document.getElementById("pbody").addEventListener("click", (e) => {
+    const s = e.target.closest("[data-st]");
+    if (s) { Proc.open.has(s.dataset.st) ? Proc.open.delete(s.dataset.st) : Proc.open.add(s.dataset.st); Proc.render(); return; }
+    const g = e.target.closest("[data-case]");
+    if (g) { const key = `${Proc.runId}:${g.dataset.case}`, open = g.getAttribute("aria-expanded") === "true";
+      if (open) { Proc.expanded.delete(key); Proc.collapsed.add(key); } else { Proc.collapsed.delete(key); Proc.expanded.add(key); } Proc.render(); return; }
+    const f = e.target.closest("[data-file][data-pid]");
+    if (f) { PROC.classList.remove("open"); memorySheet(f.dataset.pid, f.dataset.file); }
+  });
+  document.getElementById("pseg").addEventListener("click", (e) => { const b = e.target.closest("[data-pv]"); if (!b || !S.cfg) return; Proc.pinned = true; Proc.set(b.dataset.pv, { pid: S.pid }); });
+  document.getElementById("pfold").addEventListener("click", () => {
+    Proc.open.clear();
+    if (Proc.view === "run" && Proc.runId) { runOf(Proc.runId).order.forEach((cid) => { const k = `${Proc.runId}:${cid}`; Proc.expanded.delete(k); Proc.collapsed.add(k); }); }
+    Proc.render();
+  });
+  document.getElementById("pclear").addEventListener("click", () => { const c = S.pctx[Proc.pid || S.pid]; if (c) { c.steps = []; c.turn = 0; } Proc.render(); });
+  document.getElementById("pclose").addEventListener("click", () => PROC.classList.remove("open"));
+  document.addEventListener("click", (e) => { if (e.target.closest("[data-proc]")) { Proc.render(); PROC.classList.add("open"); } });
+  setInterval(() => { const c = S.pctx[S.pid]; if (Proc.view === "persona" && c && c.steps.some((s) => s.status === "run")) Proc.changed(); }, 500);
+
+  /* ================================================================
+     对话 tab — same layout as AdvisorChat / MessageRow / AdvisorComposer.
+     ================================================================ */
+  function chatState(pid) {
+    return S.chats[pid] ||= { pid, session: null, title: "", mode: "chat", msgs: [], busy: false, extracting: false, ready: false, starting: null, notice: "", error: "", draft: "", abort: null, ui: null, follow: true };
+  }
+  function sameParams(a, b) { return a && b && ["kind", "model", "base_url", "embedding"].every((k) => (a[k] || "") === (b[k] || "")); }
+  async function ensureSandbox(C) {
+    if (C.starting) return C.starting;
+    if (S.sandbox?.running && S.sandbox.persona === C.pid && sameParams(S.sandbox.params, modelParams())) { C.ready = true; C.notice = ""; C.error = ""; drawChatChrome(C); return; }
+    const ctx = pctx(C.pid), m = modelParams(), t0 = Date.now();
+    C.error = ""; C.notice = "正在启动沙盒后端…"; drawChatChrome(C);
+    const st = addStep(ctx, { kind: "sandbox", title: "启动沙盒后端", status: "run", sum: `${KIND_LABEL[m.kind] || m.kind} · ${m.model} · ${m.embedding === "local_bge_zh" ? "本地 BGE 检索" : "仅关键词检索"}`,
+      detail: "沙盒是这个人物专属的顾问后端：读写的是人物自己的记忆库副本，聊天记录也存在沙盒里，和正式记忆库完全隔离。" });
+    ctx.busy++; kick();
+    C.starting = (async () => {
+      try {
+        S.sandbox = await post(`/api/personas/${C.pid}/sandbox`, m);
+        C.ready = true; C.notice = ""; st.status = "ok"; st.meta = secs((Date.now() - t0) / 1000);
+      } catch (err) {
+        C.ready = false; C.notice = ""; C.error = err.message; st.status = "bad"; st.sum = err.message;
+        if (err instanceof AuthError) fail(err);
+      } finally { ctx.busy--; C.starting = null; drawChatChrome(C); Proc.changed(); }
+    })();
+    return C.starting;
+  }
+  function chatScreen() {
+    const P = persona(S.pid);
+    const C = P ? chatState(P.id) : null;
+    const scr = { el: el(`<section class="screen paper"><header class="nav"><div class="nav-row">
+        <div class="nav-l"><button class="tb" id="hist" aria-label="打开历史对话" ${P ? "" : "disabled"}>${ICON.clock}</button></div>
+        <div class="nav-title"><span class="nt" id="ctitle">顾问对话</span><small id="csub"></small></div>
+        <div class="nav-r">${procBtn()}<button class="tb" id="newc" aria-label="新对话" ${P ? "" : "disabled"}>${ICON.compose}</button></div></div></header>
+      <div id="cnotice"></div>
+      <main class="chat-body" id="cbody"><div class="msgs" id="msgs"></div></main>
+      <div class="composer-wrap"><button class="tolatest hidden" id="tolatest" aria-label="回到底部">${ICON.up}</button><div class="composer" id="composer">
+        <textarea id="inp" rows="1" aria-label="消息输入框"></textarea>
+        <div class="ctools"><button class="cbtn" id="ctools" aria-label="更多输入工具">${ICON.plus}</button>
+          <button class="pill" id="cmode"></button>
+          <button class="pill on hidden" id="cextract">${ICON.sparkles}<span>提炼</span></button>
+          <button class="send" id="csend" aria-label="发送">${ICON.up}</button></div></div></div>
+      <div class="tabbar-space"></div></section>`) };
+    const $ = (id) => scr.el.querySelector("#" + id);
+    if (!P) {
+      $("msgs").innerHTML = `<div class="hero">${MASCOT}<h2>先选一个测试人物</h2><p>评测里的对话都以虚构人物的身份进行：TA 有完整的记忆库，顾问读写的都是 TA 的沙盒副本。</p>
+        <div style="margin-top:18px"><button class="btn primary" id="goeval">${S.personas.length ? "选择测试人物" : "生成第一个人物"}</button></div></div>`;
+      $("goeval").addEventListener("click", () => { switchTab("eval"); if (!S.personas.length) generateSheet(); });
+      $("inp").disabled = true; $("inp").placeholder = "先选择测试人物"; $("csend").disabled = true; $("ctools").disabled = true;
+      $("cmode").innerHTML = `${MODES.chat.icon}<span>日常</span>${ICON.updown.replace("<svg", '<svg class="ud"')}`; $("cmode").disabled = true;
+      scr.onShow = () => Proc.set("persona", { pid: "" });
+      return scr;
+    }
+    C.ui = { root: scr.el, $ };
+    const inp = $("inp"), body = $("cbody");
+    inp.value = C.draft;
+    body.addEventListener("scroll", () => {
+      const nearEnd = body.scrollHeight - body.clientHeight - body.scrollTop < 30;
+      C.follow = nearEnd; $("tolatest").classList.toggle("hidden", nearEnd || !C.msgs.length);
+    }, { passive: true });
+    $("tolatest").addEventListener("click", () => { C.follow = true; scrollEnd(C, true); });
+    inp.addEventListener("input", () => { C.draft = inp.value; autosize(C); drawComposer(C); });
+    inp.addEventListener("focus", () => { $("composer").classList.add("focus"); if (!C.ready && !C.starting && !S.running) ensureSandbox(C); });
+    inp.addEventListener("blur", () => $("composer").classList.remove("focus"));
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(hover: hover)").matches) { e.preventDefault(); send(C); } });
+    $("csend").addEventListener("click", () => (C.busy ? stopReply(C) : send(C)));
+    $("cextract").addEventListener("click", () => extractFlow(C));
+    $("cmode").addEventListener("click", (e) => menu(e.currentTarget, [{ head: "对话模式" }, ...Object.entries(MODES).map(([k, v]) => ({ label: v.label, icon: v.icon, on: C.mode === k, act: () => { C.mode = k; drawChat(C); } }))]));
+    $("ctools").addEventListener("click", (e) => menu(e.currentTarget, [
+      { label: "从测试剧本填入…", icon: ICON.doc, act: () => scriptPicker(C) },
+      ...(C.draft.trim() ? [{ label: "清空当前草稿", icon: ICON.trash, danger: true, act: () => { C.draft = ""; inp.value = ""; autosize(C); drawComposer(C); } }] : []),
+      { sep: true },
+      { label: "重置沙盒记忆库", icon: ICON.reset, danger: true, act: () => resetSandbox(C.pid, () => { newConversation(C); }) },
+    ]));
+    $("hist").addEventListener("click", () => openDrawer(C));
+    $("newc").addEventListener("click", () => newConversation(C));
+    $("msgs").addEventListener("click", (e) => {
+      const f = e.target.closest("[data-file]"); if (f) return memorySheet(C.pid, f.dataset.file);
+      const c = e.target.closest("[data-copy]");
+      if (c) { const m = C.msgs[+c.dataset.copy]; navigator.clipboard?.writeText(m.content).catch(() => {}); c.classList.add("done"); c.innerHTML = `${ICON.check}<span>已复制</span>`; setTimeout(() => drawChat(C), 1400); return; }
+      const t = e.target.closest("[data-think]"); if (t) { const m = C.msgs[+t.dataset.think]; m.showThink = !m.showThink; drawChat(C); }
+    });
+    scr.onShow = () => {
+      Proc.set("persona", { pid: C.pid });
+      if (S.sandbox?.running && S.sandbox.persona === C.pid && sameParams(S.sandbox.params, modelParams())) { C.ready = true; C.notice = ""; }
+      else if (!C.ready && !C.starting && !C.error) C.notice = S.running ? "评测运行中，沙盒对话已暂停" : "沙盒待命 · 开始输入时自动启动";
+      drawChat(C); scrollEnd(C, true);
+    };
+    scr.onLeave = () => { C.ui = null; };
+    return scr;
+  }
+  function autosize(C) { const t = C.ui?.$("inp"); if (!t) return; t.style.height = "auto"; t.style.height = Math.min(152, t.scrollHeight) + "px"; }
+  function scrollEnd(C, force) { const b = C.ui?.$("cbody"); if (b && (force || C.follow)) b.scrollTop = b.scrollHeight; }
+  function drawChatChrome(C) {
+    if (!C?.ui) return;
+    const { $ } = C.ui, P = persona(C.pid);
+    $("ctitle").textContent = C.title || "顾问对话";
+    $("csub").textContent = `以「${P?.name || ""}」测试 · 沙盒`;
+    const n = $("cnotice");
+    if (C.error) n.innerHTML = `<div class="notice bad">${ICON.warn.replace("<svg", '<svg style="width:14px;height:14px"')}<span>${esc(C.error)}</span><button id="cretry">重试</button></div>`;
+    else if (C.notice) n.innerHTML = `<div class="notice">${C.starting ? '<span class="spin" style="width:12px;height:12px"></span>' : ICON.pulse.replace("<svg", '<svg style="width:14px;height:14px"')}<span>${esc(C.notice)}</span>${S.running && !C.starting ? '<button id="crun">查看评测</button>' : ""}</div>`;
+    else n.innerHTML = "";
+    n.querySelector("#cretry")?.addEventListener("click", () => ensureSandbox(C));
+    n.querySelector("#crun")?.addEventListener("click", () => { switchTab("eval"); openRun(S.running); });
+    drawComposer(C);
+  }
+  function drawComposer(C) {
+    if (!C?.ui) return;
+    const { $ } = C.ui, mode = MODES[C.mode];
+    const inp = $("inp");
+    inp.placeholder = mode.ph;
+    $("cmode").innerHTML = `${mode.icon}<span>${mode.short}</span>${ICON.updown.replace("<svg", '<svg class="ud"')}`;
+    $("cmode").setAttribute("aria-label", `对话模式：${mode.label}`);
+    const ex = $("cextract");
+    ex.classList.toggle("hidden", !C.msgs.length);
+    ex.disabled = C.busy || C.extracting || !C.msgs.some((m) => m.role === "assistant" && m.content);
+    ex.classList.toggle("on", !ex.disabled);
+    ex.innerHTML = C.extracting ? '<span class="spin" style="width:11px;height:11px"></span><span>提炼中</span>' : `${ICON.sparkles}<span>提炼</span>`;
+    const s = $("csend"), can = !C.busy && !!C.draft.trim() && !C.starting;
+    s.classList.toggle("stop", C.busy); s.classList.toggle("on", can);
+    s.innerHTML = C.busy ? ICON.stop : ICON.up;
+    s.disabled = !C.busy && !can;
+    s.setAttribute("aria-label", C.busy ? "停止生成" : "发送");
+  }
+  function msgHtml(m, i, ro = false) {
+    if (m.role === "user") return `<div class="u"><div class="bub">${esc(m.content)}</div></div>`;
+    const tag = m.model ? `沙盒 · ${m.model}` : "";
+    if (!m.streaming && m.content && m._src !== m.content) { m._html = mdHtml(m.content); m._src = m.content; }
+    const body = m.streaming && !m.content ? `<div class="thinking"><span class="spin"></span>${m.reasoning ? "正在组织回复…" : "正在结合你的记忆思考…"}</div>`
+      : m.content ? `<div class="md">${m.streaming ? mdHtml(m.content) : m._html}</div>` : "";
+    return `<div class="a" data-i="${i}"><div class="a-head">${MARK}<span class="a-name">成长顾问</span>${tag ? `<span class="a-tag">${esc(tag)}</span>` : ""}
+        ${!ro && !m.streaming && m.content ? `<button class="copy" data-copy="${i}" aria-label="复制回复">${ICON.copy}</button>` : ""}</div>
+      ${m.reasoning ? `<div class="think ${m.showThink ? "open" : ""}"><button data-think="${i}">${ICON.chev.replace("<svg", '<svg class="chv"')}${ICON.sparkles.replace("<svg", '<svg class="spk"')}<span>${m.streaming && !m.content ? "正在思考" : "思考过程"}</span><span class="n">${m.reasoning.length} 字</span></button>${m.showThink ? `<div class="tx">${esc(m.reasoning)}</div>` : ""}</div>` : ""}
+      ${body}
+      ${m.error ? `<div class="a-err">${ICON.warn.replace("<svg", '<svg style="width:13px;height:13px"')}<span>回复失败：${esc(m.error)}</span></div>` : ""}
+      ${m.stopped ? '<div class="caption">已停止生成</div>' : ""}
+      ${m.references?.length ? `<div class="caps">${m.references.map((r) => `<button class="cap" data-file="${esc(r.path)}" title="${esc(r.path)}">${ICON.book}<span>${esc(r.title || r.path)}</span></button>`).join("")}</div>` : ""}</div>`;
+  }
+  function drawChat(C) {
+    if (!C?.ui) return;
+    const msgs = C.ui.$("msgs"), P = persona(C.pid), mode = MODES[C.mode];
+    msgs.innerHTML = C.msgs.length ? C.msgs.map(msgHtml).join("")
+      : `<div class="hero">${MASCOT}<h2>${esc(mode.hero)}</h2><p>你现在是「${esc(P?.name || "")}」：${esc(P?.summary || "")}<br>聊聊近况、提起记忆里的人和事，或者讲一件新发生的事；聊完点「提炼」看顾问想写进记忆库的内容。</p></div>`;
+    drawChatChrome(C);
+  }
+  let drawQueued = 0;
+  function drawLast(C) {
+    if (drawQueued) return;
+    drawQueued = requestAnimationFrame(() => {
+      drawQueued = 0;
+      if (!C.ui) return;
+      const i = C.msgs.length - 1, node = C.ui.$("msgs").querySelector(`[data-i="${i}"]`);
+      if (node) node.replaceWith(el(msgHtml(C.msgs[i], i))); else drawChat(C);
+      scrollEnd(C);
+    });
+  }
+  function newConversation(C) {
+    if (C.busy) return;
+    C.session = null; C.title = ""; C.msgs = []; C.follow = true;
+    drawChat(C);
+    addStep(pctx(C.pid), { kind: "group", title: "新对话" });
+  }
+  function stopReply(C) { C.abort && C.abort.abort(); }
+  async function send(C) {
+    const text = C.draft.trim();
+    if (!text || C.busy) return;
+    if (!C.ready) { await ensureSandbox(C); if (!C.ready) return; }
+    const ctx = pctx(C.pid), mode = C.mode;
+    C.draft = ""; if (C.ui) { C.ui.$("inp").value = ""; autosize(C); }
+    C.msgs.push({ role: "user", content: text });
+    const ai = { role: "assistant", content: "", reasoning: "", references: [], streaming: true, model: modelParams().model };
+    C.msgs.push(ai);
+    C.busy = true; C.follow = true; drawChat(C); scrollEnd(C, true);
+    ctx.turn++;
+    Object.keys(ctx.pipe).forEach((k) => { ctx.pipe[k] = ""; });
+    addStep(ctx, { kind: "group", title: `第 ${ctx.turn} 轮 · ${MODES[mode].label}` });
+    addStep(ctx, { kind: "send", title: "发送消息", status: "ok", sum: text, data: { mode, text } });
+    const ret = addStep(ctx, { kind: "retrieve", title: "检索记忆", status: "run", pid: C.pid, sum: "核心自我常驻 + 关键词 / 语义检索…" });
+    setPipe(ctx, "retrieve", "run");
+    let gen = null;
+    ctx.busy++; kick();
+    const t0 = Date.now();
+    const history = C.msgs.filter((m) => m !== ai && !m.error && m.content).map((m) => ({ role: m.role, content: m.content }));
+    const abort = new AbortController(); C.abort = abort;
+    try {
+      const r = await fetch(`/api/personas/${C.pid}/chat`, { method: "POST", signal: abort.signal, headers: { "Content-Type": "application/json", "X-Access-Token": localStorage.getItem(TOKEN_KEY) || "" },
+        body: JSON.stringify({ messages: history.slice(-40), session_id: C.session, mode }) });
+      if (!r.ok) { const j = await r.json().catch(() => ({})); if (r.status === 401) throw new AuthError(j.detail); if (r.status === 409) C.ready = false; throw new Error(j.detail || `HTTP ${r.status}`); }
+      const reader = r.body.getReader(), dec = new TextDecoder(); let buf = "";
+      for (;;) {
+        const { value, done } = await reader.read(); if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf("\n\n")) >= 0) {
+          const raw = buf.slice(0, i); buf = buf.slice(i + 2);
+          const line = raw.split("\n").find((l) => l.startsWith("data:")); if (!line) continue;
+          let ev; try { ev = JSON.parse(line.slice(5).trim()); } catch { continue; }
+          if (ev.type === "meta") {
+            C.session = ev.session_id || C.session; ai.references = ev.references || [];
+            const refs = ai.references, core = refs.filter((x) => x.source === "核心自我").length;
+            ret.status = "ok"; ret.data = { refs }; ret.meta = secs((Date.now() - t0) / 1000);
+            ret.sum = refs.length ? `核心 ${core} · 检索 ${refs.length - core}：${refs.filter((x) => x.source !== "核心自我").map((x) => x.title).join("、") || "（只用了核心自我）"}` : "没有读取任何记忆";
+            setPipe(ctx, "retrieve", "done"); setPipe(ctx, "gen", "run");
+            gen = addStep(ctx, { kind: "gen", title: "模型生成回复", tag: "流式", status: "run", msg: ai, sum: "" });
+            drawLast(C);
+          } else if (ev.type === "reasoning") { ai.reasoning += ev.delta || ""; drawLast(C); }
+          else if (ev.type === "text") { ai.content += ev.delta || ""; if (gen) gen.sum = ai.content.replace(/\s+/g, " ").slice(-140); drawLast(C); Proc.changed(); }
+          else if (ev.type === "error") { ai.error = ev.detail || "模型调用失败"; }
+        }
+      }
+      if (!ai.content && !ai.error) ai.error = "模型没有返回内容";
+    } catch (err) {
+      if (err.name === "AbortError") ai.stopped = true;
+      else { ai.error = err.message; if (err instanceof AuthError) fail(err); }
+    } finally {
+      ai.streaming = false; C.busy = false; C.abort = null;
+      if (ret.status === "run") { ret.status = ai.error ? "bad" : "ok"; ret.sum = ai.error || ""; setPipe(ctx, "retrieve", ai.error ? "bad" : "done"); }
+      if (gen) { gen.status = ai.error ? "bad" : "ok"; gen.tag = ""; gen.sum = ai.error || ai.content.replace(/\s+/g, " ").slice(0, 140); setPipe(ctx, "gen", ai.error ? "bad" : "done"); if (!gen.llm) gen.meta = `${ai.content.length} 字 · ${secs((Date.now() - gen.t) / 1000)}`; }
+      if (!C.title) C.title = text.replace(/\s+/g, " ").slice(0, 18);
+      setTimeout(() => { ctx.busy--; }, 2500); kick();
+      drawChat(C); scrollEnd(C); Proc.changed();
+      if (!C.ready) { C.notice = S.running ? "评测运行中，沙盒对话已暂停" : "沙盒已停止，发送消息时会自动重启"; drawChatChrome(C); }
+    }
+  }
+  function scriptPicker(C) {
+    api(`/api/personas/${C.pid}`).then((P) => {
+      const list = P.scripts_list || [];
+      const sh = sheet({ title: "从测试剧本填入", body: list.length ? list.map((s) => `<div class="group"><div class="group-h"><span class="badge ${TYPE[s.type]?.[1] || ""}">${esc(TYPE[s.type]?.[0] || s.type)}</span>${esc(s.title)}</div>
+        <div class="cells">${s.turns.map((t, k) => `<button class="cell" data-t="${esc(s.id)}:${k}"><span class="grow" style="font-size:15px">${esc(t)}</span></button>`).join("")}</div></div>`).join("")
+        : '<div class="empty"><b>没有测试剧本</b>这个人物生成时没有剧本，直接对话即可。</div>' });
+      sh.body.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-t]"); if (!b) return;
+        const cut = b.dataset.t.lastIndexOf(":"), sid = b.dataset.t.slice(0, cut), k = b.dataset.t.slice(cut + 1); const s = list.find((x) => x.id === sid);
+        C.draft = s.turns[+k]; if (C.ui) { C.ui.$("inp").value = C.draft; autosize(C); drawComposer(C); C.ui.$("inp").focus(); }
+        sh.close();
+      });
+    }).catch(fail);
+  }
+
+  /* ---------- history drawer (AdvisorHistoryDrawer) ---------- */
+  async function openDrawer(C) {
+    const P = persona(C.pid), dr = document.getElementById("drawer");
+    dr.innerHTML = `<div class="dr-head"><h2>成长顾问</h2></div>
+      <label class="search dr-search">${ICON.search}<input id="dq" placeholder="搜索对话" aria-label="搜索对话"></label>
+      <button class="dr-new" id="dnew">${ICON.compose}<span>新对话</span></button>
+      <div class="dr-list" id="dlist"><div class="empty"><span class="spin"></span></div></div>
+      <div class="dr-foot"><div class="avatar sm">${esc((P?.name || "?").slice(0, 1))}</div><div class="grow"><div class="t1" style="font-size:15px;font-weight:600">${esc(P?.name || "")}</div><div class="t2">测试人物 · 沙盒记忆库</div></div>
+        <button class="btn sm" id="dswitch">切换</button></div>`;
+    APP.classList.add("dopen"); dr.setAttribute("aria-hidden", "false");
+    dr.querySelector("#dnew").addEventListener("click", () => { closeDrawer(); newConversation(C); });
+    dr.querySelector("#dswitch").addEventListener("click", () => { closeDrawer(); S.evalSeg = "personas"; switchTab("eval"); });
+    let items = [];
+    const draw = () => {
+      const q = dr.querySelector("#dq").value.trim();
+      const list = items.filter((s) => !q || String(s.title || "").includes(q));
+      dr.querySelector("#dlist").innerHTML = !items.length ? '<div class="empty" style="padding:40px 16px"><b style="font-size:15px">还没有历史对话</b><span class="hint">和顾问聊过的内容会自动归档在这里</span></div>'
+        : !list.length ? `<div class="empty" style="padding:40px 16px"><b style="font-size:15px">没有找到「${esc(q)}」</b><span class="hint">换个关键词试试</span></div>`
+        : `<div class="dr-sec">最近</div>${list.map((s) => `<button class="dr-row ${s.id === C.session ? "on" : ""}" data-s="${esc(s.id)}">${ICON.bubble}<span class="tt">${esc(s.title || "未命名对话")}</span><span class="md2">${esc(MODES[s.mode]?.short || "")}</span></button>`).join("")}`;
+    };
+    dr.querySelector("#dq").addEventListener("input", draw);
+    dr.querySelector("#dlist").addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-s]"); if (!b) return;
+      try {
+        const s = await api(`/api/personas/${C.pid}/sessions/${b.dataset.s}`);
+        C.session = s.id; C.title = s.title || ""; if (MODES[s.mode]) C.mode = s.mode;
+        C.msgs = (s.messages || []).filter((m) => m.role === "user" || m.role === "assistant").map((m) => ({ role: m.role, content: m.content, references: m.references || [], reasoning: m.reasoning || "", model: m.model_name || m.model || "" }));
+        C.follow = true; closeDrawer(); drawChat(C); scrollEnd(C, true);
+        addStep(pctx(C.pid), { kind: "group", title: `打开历史对话 · ${C.title || "未命名"}` });
+      } catch (err) { fail(err); }
+    });
+    try {
+      await ensureSandbox(C);
+      if (!C.ready) throw new Error(C.error || "沙盒没有运行");
+      items = (await api(`/api/personas/${C.pid}/sessions`)).items || [];
+      draw();
+    } catch (err) { dr.querySelector("#dlist").innerHTML = `<div class="empty" style="padding:30px 16px"><span class="err">${esc(err.message)}</span></div>`; }
+  }
+  function closeDrawer() { APP.classList.remove("dopen"); document.getElementById("drawer")?.setAttribute("aria-hidden", "true"); }
+
+  /* ---------- extract → 确认记忆提案 sheet (AdvisorProposals) ---------- */
+  async function extractFlow(C) {
+    if (C.extracting || C.busy) return;
+    const ctx = pctx(C.pid);
+    const messages = C.msgs.filter((m) => m.content && !m.error).map((m) => ({ role: m.role, content: m.content }));
+    C.extracting = true; drawComposer(C);
+    ["extract", "dedup", "jev", "commit"].forEach((k) => { ctx.pipe[k] = ""; });
+    setPipe(ctx, "extract", "run");
+    addStep(ctx, { kind: "group", title: "提炼记忆" });
+    const st = addStep(ctx, { kind: "extract", title: "从对话提炼记忆提案", status: "run", sum: `送出 ${messages.length} 条消息 · 提炼 → 写入前去重 → 核心自我变化分类（JEV）` });
+    ctx.inExtract = true; ctx.busy++; kick();
+    const t0 = Date.now();
+    let res;
+    try { res = await post(`/api/personas/${C.pid}/extract`, { messages, session_id: C.session }); }
+    catch (err) {
+      st.status = "bad"; st.sum = err.message; setPipe(ctx, "extract", "bad");
+      if (err instanceof AuthError) fail(err); else toast(err.message);
+      return;
+    } finally { C.extracting = false; drawComposer(C); setTimeout(() => { ctx.inExtract = false; ctx.busy--; }, 2500); kick(); }
+    const props = res.proposals || [], ck = res.checkpoint || {};
+    st.status = "ok"; st.meta = secs((Date.now() - t0) / 1000); st.data = { proposals: props, dedup: res.dedup };
+    st.sum = props.length ? `${props.length} 条提案${res.dedup ? ` · 去重送检 ${res.dedup.checked}，判为重复 ${res.dedup.skipped}` : ""}` : ck.up_to_date ? "之前已经提炼过，没有新消息" : "没有值得记住的新信息";
+    if (ctx.pipe.extract === "run") setPipe(ctx, "extract", "done");
+    Proc.changed();
+    if (!props.length) { toast(ck.up_to_date ? "这段对话已经提炼过了" : "没有要写入的记忆"); return; }
+    proposalsSheet(C, props, res);
+  }
+  function proposalsSheet(C, props, res) {
+    const sel = new Set(props.filter((p) => p.dedup?.action !== "skip" && !p.jev?.folded).map((p) => p.id));
+    const folded = props.filter((p) => p.jev?.folded);
+    const rows = (p) => {
+      const j = p.jev, d = p.dedup;
+      return `<label class="cell"><span class="grow" style="font-weight:500">${esc(p.title)}</span><input type="checkbox" class="switch" data-pid="${esc(p.id)}" ${sel.has(p.id) ? "checked" : ""} aria-label="写入 ${esc(p.title)}"></label>
+        ${p.summary ? `<div class="cell"><span class="grow" style="font-size:15px">${esc(p.summary)}</span></div>` : ""}
+        ${j ? `<div class="cell"><span class="grow"><b style="font-size:15px;color:${j.change_type === "conflict" ? "var(--red)" : j.change_type === "new_rule" ? "var(--accent-ink)" : j.folded ? "var(--label2)" : "var(--warn)"}">${esc(JEV[j.change_type] || j.change_type)}</b>
+          ${j.conflict_quote ? `<div class="hint" style="padding-left:8px">原文：${esc(j.conflict_quote)}</div>` : ""}${j.new_statement ? `<div class="hint">现在：${esc(j.new_statement)}</div>` : ""}${j.reason ? `<div class="hint">${esc(j.reason)}</div>` : ""}</span></div>` : ""}
+        ${d && d.action !== "store" ? `<div class="cell"><span class="grow"><b style="font-size:15px">${d.action === "skip" ? `已有相似记忆，建议跳过：${esc(d.target_path || "")}` : d.action === "update" ? `已改为更新已有记忆（原计划新建 ${esc(d.original_path || "")}）` : esc(DEDUP[d.action]?.[0] || d.action)}</b>${d.reason ? `<div class="hint">${esc(d.reason)}</div>` : ""}</span></div>` : ""}
+        ${p.evidence ? `<div class="cell"><span>提案依据</span><span class="grow val" style="white-space:normal;font-size:15px">${esc(p.evidence)}</span></div>` : ""}
+        <details class="cell disc"><summary>查看要写入的内容</summary><pre class="code" style="margin-top:8px">${esc(p.diff || p.content)}</pre></details>`;
+    };
+    const ck = res.checkpoint || {};
+    const sh = sheet({ title: "确认记忆提案", left: '<button class="tb txt" data-close>取消</button>', right: '<button class="tb txt primary" id="pcommit">写入</button>',
+      body: `${ck.mode === "session" ? `<div class="group-f" style="margin:0 16px 14px">本次提炼新消息 ${ck.new_messages} 条${ck.background_messages ? `，参考之前 ${ck.background_messages} 条` : ""}。</div>` : ""}
+        ${props.filter((p) => !p.jev?.folded).map((p) => `<div class="group"><div class="group-h">${p.level === 3 ? "核心记忆变更" : `<span class="mono">${esc(p.path)}</span>`}</div><div class="cells">${rows(p)}</div></div>`).join("")}
+        ${folded.length ? `<div class="group"><div class="cells"><details class="cell disc"><summary style="color:var(--label2);font-size:15px">${folded.length} 条核心自我只是重复确认，默认不写入</summary>${folded.map((p) => `<div class="cells" style="margin-top:10px;background:var(--bg)">${rows(p)}</div>`).join("")}</details></div></div>` : ""}` });
+    const btn = sh.el.querySelector("#pcommit");
+    const upd = () => { btn.disabled = !sel.size; btn.textContent = sel.size ? `写入 ${sel.size} 条` : "写入"; };
+    upd();
+    sh.body.addEventListener("change", (e) => { const c = e.target.closest("input[data-pid]"); if (!c) return; c.checked ? sel.add(c.dataset.pid) : sel.delete(c.dataset.pid); upd(); });
+    btn.addEventListener("click", async () => {
+      btn.disabled = true; btn.innerHTML = '<span class="spin" style="width:13px;height:13px"></span>';
+      const ctx = pctx(C.pid), items = props.filter((p) => sel.has(p.id)).map((p) => ({ action: p.action, path: p.path, title: p.title, content: p.content, privacy: p.privacy }));
+      const st = addStep(ctx, { kind: "commit", title: `写入 ${items.length} 条提案`, status: "run", sum: items.map((x) => x.path).join("、") });
+      setPipe(ctx, "commit", "run");
+      try {
+        const r = await post(`/api/personas/${C.pid}/commit`, { items, session_id: C.session });
+        const diff = r.diff || [];
+        st.status = "ok"; st.title = "写入记忆库"; st.meta = `${diff.length} 个文件`; st.data = { files: diff }; st.sum = diff.map((f) => `${f.status === "created" ? "新建" : f.status === "removed" ? "删除" : "修改"} ${f.path}`).join("、") || "没有变化";
+        setPipe(ctx, "commit", "done"); Proc.changed();
+        sh.title.textContent = "写入结果"; sh.right.innerHTML = '<button class="tb txt" data-close>完成</button>'; sh.right.querySelector("[data-close]").addEventListener("click", sh.close);
+        sh.el.querySelector(".sh-l").innerHTML = "";
+        sh.body.innerHTML = `<div class="group"><div class="group-f" style="padding-top:0;margin-bottom:10px">已写入「${esc(persona(C.pid)?.name || "")}」的沙盒记忆库，在「记忆」里可以随时再看。</div>${diffListHtml(diff, true)}</div>`;
+        toast(diff.length ? `已写入 ${diff.length} 个文件` : "记忆库没有变化");
+      } catch (err) { st.status = "bad"; st.sum = err.message; setPipe(ctx, "commit", "bad"); fail(err); upd(); Proc.changed(); }
+    });
+  }
+  function diffListHtml(files, open) {
+    if (!files.length) return '<div class="hint">记忆库没有变化</div>';
+    const ST = { created: ["新建", "ok"], modified: ["修改", "run"], removed: ["删除", "bad"] };
+    return files.map((f, i) => `<details ${open && i < 3 ? "open" : ""} style="margin-bottom:8px"><summary style="cursor:pointer;font-size:13px;padding:3px 0"><span class="badge ${ST[f.status][1]}">${ST[f.status][0]}</span> <span class="mono">${esc(f.path)}</span></summary>
+      <div class="diff" style="margin-top:6px">${f.status === "created" ? lines(f.after, "a") : f.status === "removed" ? lines(f.before, "d") : diffHtml(f.before, f.after)}</div></details>`).join("");
+  }
+
+  /* ================================================================
+     记忆 tab — AdvisorMemories over the persona's sandbox vault.
+     ================================================================ */
+  function memoryScreen() {
+    const P = persona(S.pid);
+    const scr = { el: el(screenHtml({ title: "记忆库", large: true, right: `${procBtn()}<button class="tb" id="mmore" aria-label="更多" ${P ? "" : "disabled"}>${ICON.more}</button>` })) };
+    const body = scr.el.querySelector(".content");
+    let files = [], q = "", only = false;
+    if (!P) { body.innerHTML = '<div class="empty"><b>还没有测试人物</b>在「评测」里生成或选择一个人物后，这里显示 TA 的记忆库。</div>'; return scr; }
+    body.innerHTML = `<label class="search">${ICON.search}<input id="mq" placeholder="搜索记忆" aria-label="搜索记忆"></label><div class="segwrap"><div class="seg" id="mseg"></div></div><div id="mlist"><div class="empty"><span class="spin"></span></div></div>`;
+    const draw = () => {
+      const changed = files.filter((f) => f.status !== "same").length;
+      body.querySelector("#mseg").innerHTML = `<button data-o="0" aria-pressed="${!only}">全部 ${files.length}</button><button data-o="1" aria-pressed="${only}">沙盒改动 ${changed}</button>`;
+      const order = Object.keys(DIRS);
+      const list = files.filter((f) => (!only || f.status !== "same") && (!q || `${f.title} ${f.path} ${f.snippet || ""}`.includes(q)))
+        .sort((a, b) => (order.indexOf(a.path.split("/")[0]) - order.indexOf(b.path.split("/")[0])) || a.path.localeCompare(b.path));
+      const ST = { created: ["新建", "ok"], modified: ["已改动", "run"], removed: ["已删除", "bad"] };
+      body.querySelector("#mlist").innerHTML = list.length ? `<div class="group"><div class="cells">${list.map((f) => `<button class="cell" data-file="${esc(f.path)}" style="align-items:flex-start">
+          <div class="grow" style="display:grid;gap:4px"><div class="caption">${esc(DIRS[f.path.split("/")[0]] || f.path.split("/")[0])}</div><div class="headline">${esc(f.title)}</div>${f.snippet ? `<div class="subhead">${esc(f.snippet)}</div>` : ""}</div>
+          <div class="chips" style="flex:none;flex-direction:column;align-items:flex-end">${ST[f.status] ? `<span class="badge ${ST[f.status][1]}">${ST[f.status][0]}</span>` : ""}${f.privacy === "sensitive" ? '<span class="badge vio">敏感</span>' : ""}</div></button>`).join("")}</div>
+          <div class="group-f">读写都发生在「${esc(P.name)}」的沙盒副本里，与正式记忆库完全隔离。</div></div>`
+        : `<div class="empty"><b>${q ? "没有找到" : only ? "沙盒还没有改动" : "记忆库是空的"}</b></div>`;
+    };
+    body.querySelector("#mq").addEventListener("input", (e) => { q = e.target.value.trim(); draw(); });
+    body.addEventListener("click", (e) => {
+      const o = e.target.closest("[data-o]"); if (o) { only = o.dataset.o === "1"; draw(); return; }
+      const f = e.target.closest("[data-file]"); if (f) memorySheet(P.id, f.dataset.file, load);
+    });
+    async function load() { try { files = (await api(`/api/personas/${P.id}/files`)).files; draw(); } catch (err) { fail(err); } }
+    scr.el.querySelector("#mmore").addEventListener("click", (e) => menu(e.currentTarget, [
+      { label: "刷新", icon: ICON.reset, act: load },
+      { label: "重置沙盒记忆库", icon: ICON.trash, danger: true, act: () => resetSandbox(P.id, load) },
+    ]));
+    scr.onShow = () => { Proc.set("persona", { pid: P.id }); load(); };
+    return scr;
+  }
+  async function memorySheet(pid, path, after) {
+    const sh = sheet({ title: path.split("/").pop().replace(/\.md$/, ""), body: '<div class="empty"><span class="spin"></span></div>' });
+    try {
+      const f = await api(`/api/personas/${pid}/file?path=${encodeURIComponent(path)}`);
+      const changed = f.seed !== f.current;
+      let view = changed ? "diff" : "doc";
+      const draw = () => {
+        sh.body.innerHTML = `<div class="group-f mono" style="margin:0 16px 10px;padding-top:0">${esc(path)}</div>
+          ${changed ? `<div class="segwrap"><div class="seg"><button data-v="diff" aria-pressed="${view === "diff"}">与初始版本对比</button><button data-v="doc" aria-pressed="${view === "doc"}">当前全文</button></div></div>` : ""}
+          <div class="group">${view === "diff" ? `<div class="diff">${f.seed == null ? lines(f.current, "a") : f.current == null ? lines(f.seed, "d") : diffHtml(f.seed, f.current)}</div>` : `<div class="cells doc">${esc(f.current ?? f.seed)}</div>`}</div>`;
+        sh.body.querySelectorAll("[data-v]").forEach((b) => b.addEventListener("click", () => { view = b.dataset.v; draw(); }));
+      };
+      draw();
+    } catch (err) { sh.close(); fail(err); }
+    void after;
+  }
+  async function resetSandbox(pid, after) {
+    if (!confirm("重置后，沙盒里的聊天记录和写入的记忆都会丢失，回到刚生成时的样子。继续？")) return;
+    try {
+      await post(`/api/personas/${pid}/reset`);
+      const C = S.chats[pid]; if (C) { C.ready = false; C.session = null; C.title = ""; C.msgs = []; }
+      S.sandbox = await api("/api/sandbox");
+      const ctx = S.pctx[pid]; if (ctx) { ctx.llmOffset = 0; addStep(ctx, { kind: "note", title: "重置沙盒记忆库", status: "ok", sum: "聊天记录和写入的记忆已丢弃，回到刚生成时的样子" }); }
+      toast("已重置沙盒记忆库"); after && after();
+    } catch (err) { fail(err); }
+  }
+
+  /* ================================================================
+     评测 tab — test personas and eval runs.
+     ================================================================ */
+  function evalScreen() {
+    const scr = { el: el(screenHtml({ title: "评测", large: true, right: `${procBtn()}<button class="tb" id="eplus" aria-label="新建">${ICON.plus}</button>` })) };
+    const body = scr.el.querySelector(".content");
+    scr.el.querySelector("#eplus").addEventListener("click", () => (S.evalSeg === "runs" ? newRunSheet() : generateSheet()));
+    async function load() {
+      try {
+        const [p, r] = await Promise.all([api("/api/personas"), api("/api/runs")]);
+        S.personas = p.items; S.sandbox = p.sandbox; S.runs = r.items;
+        if (!persona(S.pid) && S.personas.length) setPersona(S.personas[0].id, true);
+        render();
+      } catch (err) { fail(err); }
+    }
+    function render() {
+      const seg = `<div class="segwrap"><div class="seg" id="eseg"><button data-s="personas" aria-pressed="${S.evalSeg === "personas"}">测试人物 ${S.personas.length}</button><button data-s="runs" aria-pressed="${S.evalSeg === "runs"}">评测运行 ${S.runs.length}</button></div></div>`;
+      body.innerHTML = seg + (S.evalSeg === "runs" ? runsHtml() : personasHtml());
+      body.querySelectorAll("[data-s]").forEach((b) => b.addEventListener("click", () => { S.evalSeg = b.dataset.s; history.replaceState(null, "", S.evalSeg === "runs" ? "/m#runs" : "/m#eval"); render(); }));
+      body.querySelectorAll("[data-p]").forEach((b) => b.addEventListener("click", () => openPersona(b.dataset.p)));
+      body.querySelectorAll("[data-run]").forEach((b) => b.addEventListener("click", () => openRun(b.dataset.run)));
+      body.querySelector("#gen2")?.addEventListener("click", generateSheet);
+      body.querySelector("#sbstop")?.addEventListener("click", async () => { try { await api("/api/sandbox", { method: "DELETE" }); load(); } catch (err) { fail(err); } });
+    }
+    function personasHtml() {
+      const gen = S.runs.filter((r) => r.eval === "persona-generate" && r.status === "running");
+      const failed = S.runs.filter((r) => r.eval === "persona-generate" && ["failed", "interrupted"].includes(r.status) && !S.personas.some((p) => p.id === r.persona) && Date.parse(r.started_at) > Date.now() - 3600e3).slice(0, 1);
+      const sb = S.sandbox?.running ? persona(S.sandbox.persona) : null;
+      return `${sb ? `<div class="banner"><span class="grow">沙盒后端运行中 · <b>${esc(sb.name)}</b><br><span class="hint">${esc(S.sandbox.params?.model || "")} · 闲置 ${Math.round(S.sandbox.idle_stop_sec / 60)} 分钟自动停止</span></span><button class="btn sm tint" id="sbstop">停止</button></div>` : ""}
+        ${gen.map((r) => `<div class="group"><div class="cells"><button class="cell" data-run="${esc(r.id)}"><div class="avatar"><span class="spin"></span></div>
+          <div class="grow"><div class="t1" style="font-weight:600">正在生成人物…</div><div class="t2">${esc(r.params?.brief || "随机人物")} · ${r.progress?.done || 0}/2 步 · 模型调用 ${r.progress?.llm_calls || 0} 次</div>
+          <div class="bar" style="margin-top:8px"><i style="width:${Math.max(8, ((r.progress?.done || 0) / 2) * 100)}%"></i></div></div>${ICON.chev.replace("<svg", '<svg class="chev"')}</button></div></div>`).join("")}
+        ${failed.map((r) => `<div class="banner bad"><span class="grow">上次生成失败：${esc(r.progress?.error || "查看运行记录了解原因")}</span><button class="btn sm" data-run="${esc(r.id)}">查看</button></div>`).join("")}
+        ${S.personas.length ? `<div class="group"><div class="cells">${S.personas.map((p) => `<button class="cell indent" data-p="${esc(p.id)}">
+            <div class="avatar">${esc((p.name || "?").slice(0, 1))}</div>
+            <div class="grow"><div class="t1" style="font-weight:600">${esc(p.name)} ${p.id === S.pid ? '<span class="badge ok">当前</span>' : ""}${S.sandbox?.persona === p.id && S.sandbox.running ? ' <span class="badge run">沙盒运行中</span>' : ""}</div>
+              <div class="t2">${esc(p.summary)}</div><div class="t2">${p.files} 个记忆 · ${p.scripts} 个剧本 · ${esc(hhmm(p.created_at))}</div></div>${ICON.chev.replace("<svg", '<svg class="chev"')}</button>`).join("")}</div>
+            <div class="group-f">所有对话和写入都发生在测试人物自己的沙盒记忆库里，与正式记忆库完全隔离。</div></div>`
+          : gen.length ? "" : `<div class="empty"><b>还没有测试人物</b>生成一个虚构人物，它会带着完整的记忆库和测试剧本。你可以用它的身份聊天，看顾问有没有读对记忆、写对记忆。<div style="margin-top:18px"><button class="btn primary" id="gen2">生成第一个人物</button></div></div>`}`;
+    }
+    function runsHtml() {
+      if (!S.runs.length) return '<div class="empty"><b>还没有评测运行</b>点右上角 + 开始一次评测，或在测试人物页跑人物剧本。</div>';
+      return `<div class="group"><div class="cells">${S.runs.map((r) => {
+        const p = r.progress || {}, total = p.total || 0, st = STATUS[r.status] || [r.status, ""];
+        return `<button class="cell" data-run="${esc(r.id)}"><div class="grow"><div class="t1" style="font-weight:600;font-size:16px">${esc(p.title || r.title)}</div>
+          <div class="t2">${esc(hhmm(r.started_at))} · ${esc(r.params?.model || "")}${total ? ` · ${p.done}/${total} · 通过 ${p.passed}` : ""}</div>
+          ${r.status === "running" && total ? `<div class="bar" style="margin-top:6px"><i style="width:${(p.done / total) * 100}%"></i></div>` : ""}</div>
+          <span class="badge ${st[1]}">${r.status === "running" ? '<span class="spin" style="width:10px;height:10px"></span>' : ""}${st[0]}</span>${ICON.chev.replace("<svg", '<svg class="chev"')}</button>`;
+      }).join("")}</div></div>`;
+    }
+    scr.onShow = () => { load(); every("evalroot", 3000, () => { if (S.stack.length === 1 && S.runs.some((r) => r.status === "running")) load(); }); };
+    scr.onLeave = () => stopTimer("evalroot");
+    S.reloadEval = load;
+    return scr;
+  }
+  function generateSheet() {
+    const m = modelParams();
+    const sh = sheet({
+      title: "生成测试人物", left: '<button class="tb txt" data-close>取消</button>', right: '<button class="tb txt primary" id="go">生成</button>',
+      body: `<div class="group"><div class="group-h">人物设定（可选）</div><div class="cells"><div class="cell"><textarea id="brief" rows="4" maxlength="500" placeholder="例如：32 岁产品经理，在杭州，刚分手，在考虑要不要回老家"></textarea></div></div></div>
+        <div class="group"><div class="chips">${BRIEFS.map((b, i) => `<button class="btn sm" data-b="${i}">${esc(b)}</button>`).join("")}</div></div>
+        <div class="group"><div class="cells"><div class="cell"><span>模型</span><span class="grow val">${esc(KIND_LABEL[m.kind] || m.kind)} · ${esc(m.model)}</span></div></div>
+          <div class="group-f">模型会写出 16~22 个记忆文件（核心自我、经历、关系、决策……，含 1 个敏感文件和 1 段 &lt;private&gt; 私密内容）和 7 个测试剧本，大约需要 1~3 分钟。可在「设置」里换模型。</div></div>`,
+    });
+    const ta = sh.el.querySelector("#brief");
+    sh.el.querySelectorAll("[data-b]").forEach((b) => b.addEventListener("click", () => { ta.value = +b.dataset.b === 0 ? "" : BRIEFS[+b.dataset.b]; }));
+    sh.el.querySelector("#go").addEventListener("click", async (e) => {
+      e.currentTarget.disabled = true;
+      try {
+        const r = await post("/api/runs", { eval: "persona-generate", ...m, trials: 1, brief: ta.value.trim() });
+        sh.close(); toast("开始生成，完成后会出现在列表里");
+        S.running = r.run.id; Proc.pinned = false; Proc.set("run", { runId: r.run.id });
+        S.reloadEval && S.reloadEval();
+      } catch (err) { fail(err); e.currentTarget.disabled = false; }
+    });
+  }
+  async function openPersona(pid) {
+    const scr = { el: el(screenHtml({ title: "", left: backBtn(), right: `${procBtn()}<button class="tb" id="pm" aria-label="更多">${ICON.more}</button>` })) };
+    const body = scr.el.querySelector(".content");
+    body.innerHTML = '<div class="empty"><span class="spin"></span></div>';
+    let P;
+    async function load() {
+      try { P = await api(`/api/personas/${pid}`); scr.el.querySelector(".nt").textContent = P.name; render(); } catch (err) { fail(err); }
+    }
+    function render() {
+      body.innerHTML = `<div class="phead"><div class="avatar big">${esc(P.name.slice(0, 1))}</div><h2>${esc(P.name)}</h2><p>${esc(P.summary)}</p>${P.brief ? `<p class="hint">设定：${esc(P.brief)}</p>` : ""}</div>
+        <div class="group"><div class="cells"><div class="stats"><div class="stat"><b>${P.files}</b><span>记忆文件</span></div><div class="stat"><b>${P.scripts_list.length}</b><span>测试剧本</span></div><div class="stat"><b>${esc(String(P.created_at || "").slice(5, 10))}</b><span>生成于</span></div></div></div></div>
+        <div class="group grid2"><button class="btn primary" id="chat">以 TA 的身份对话</button><button class="btn tint" id="runall" ${P.scripts_list.length ? "" : "disabled"}>跑全部剧本</button></div>
+        <div class="group"><div class="group-h">测试剧本</div>${P.scripts_list.length ? P.scripts_list.map((s) => `<div class="cells" style="margin-bottom:10px"><div class="cell" style="display:block">
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><span class="badge ${TYPE[s.type]?.[1] || ""}">${esc(TYPE[s.type]?.[0] || s.type)}</span><b style="flex:1;font-size:15px">${esc(s.title)}</b><button class="btn sm tint" data-only="${esc(s.id)}">只跑这个</button></div>
+            <div class="msgs" style="gap:6px;margin-bottom:8px">${s.turns.map((t) => `<div class="u" style="padding-left:24px"><div class="bub" style="font-size:14px;padding:7px 12px">${esc(t)}</div></div>`).join("")}</div>${expectHtml(s)}</div></div>`).join("")
+          : '<div class="cells"><div class="cell"><span class="hint">生成时剧本这一步失败了，可以直接对话测试。</span></div></div>'}</div>
+        <div class="group"><div class="cells"><button class="cell" id="llms"><span class="grow">全部模型调用记录</span>${ICON.chev.replace("<svg", '<svg class="chev"')}</button>
+          <button class="cell danger" id="reset">重置沙盒记忆库</button><button class="cell danger" id="del">删除这个人物</button></div></div>`;
+      body.querySelector("#chat").addEventListener("click", () => { setPersona(P.id, true); switchTab("chat"); });
+      body.querySelector("#runall").addEventListener("click", () => startScripts(P, []));
+      body.querySelectorAll("[data-only]").forEach((b) => b.addEventListener("click", () => startScripts(P, [b.dataset.only])));
+      body.querySelector("#llms").addEventListener("click", () => llmHistorySheet(P));
+      body.querySelector("#reset").addEventListener("click", () => resetSandbox(pid, load));
+      body.querySelector("#del").addEventListener("click", delPersona);
+    }
+    async function delPersona() {
+      if (!confirm(`删除「${P.name}」？这会删除它的记忆库、剧本和沙盒数据。`)) return;
+      try { await api(`/api/personas/${pid}`, { method: "DELETE" }); delete S.chats[pid]; delete S.pctx[pid]; if (S.pid === pid) setPersona("", true); pop(); S.reloadEval && S.reloadEval(); } catch (err) { fail(err); }
+    }
+    scr.el.querySelector("#pm").addEventListener("click", (e) => P && menu(e.currentTarget, [
+      { label: "以 TA 的身份对话", icon: ICON.bubble, act: () => { setPersona(P.id, true); switchTab("chat"); } },
+      { label: "重置沙盒记忆库", icon: ICON.reset, danger: true, act: () => resetSandbox(pid, load) },
+      { label: "删除这个人物", icon: ICON.trash, danger: true, act: delPersona },
+    ]));
+    scr.onShow = () => { Proc.set("persona", { pid }); };
+    push(scr);
+    load();
+  }
+  async function llmHistorySheet(P) {
+    const sh = sheet({ title: "模型调用记录", body: '<div class="empty"><span class="spin"></span></div>' });
+    try {
+      const events = []; let off = 0, more = true;
+      while (more) { const j = await api(`/api/personas/${P.id}/llm?offset=${off}`); events.push(...j.events); off = j.offset; more = j.more; }
+      if (!events.length) { sh.body.innerHTML = '<div class="empty"><b>还没有模型调用</b>在对话里发消息、提炼记忆后，这里会列出每次发给模型的完整提示词。</div>'; return; }
+      const steps = events.map((e, i) => ({ id: `h${i}`, kind: "llm", stage: e.stage, title: STAGE[e.stage] || e.stage, tag: clock((e.t || 0) * 1000), status: e.error ? "bad" : "ok", meta: `${secs(e.seconds)} · ${e.tokens?.input || 0}/${e.tokens?.output || 0} tok`, sum: String(e.error || e.response || "").replace(/\s+/g, " ").slice(0, 120), llm: e })).reverse();
+      const open = new Set();
+      const draw = () => { sh.body.innerHTML = `<div style="padding:0 18px 0 22px">${stepsHtml(steps, open)}</div>`; };
+      sh.body.addEventListener("click", (e) => { const s = e.target.closest("[data-st]"); if (!s) return; open.has(s.dataset.st) ? open.delete(s.dataset.st) : open.add(s.dataset.st); draw(); });
+      draw();
+    } catch (err) { sh.close(); fail(err); }
+  }
+  async function startScripts(P, only) {
+    const m = modelParams();
+    const n = only.length || P.scripts_list.length;
+    if (!confirm(`用 ${m.model} 跑 ${n} 个剧本？每个剧本会调用模型 3~6 次。${S.sandbox?.running ? "\n\n正在运行的沙盒对话会先停止（聊天记录保留）。" : ""}`)) return;
+    try {
+      const r = await post("/api/runs", { eval: "persona-script", persona: P.id, only, trials: 1, ...m });
+      S.running = r.run.id; refreshGlobal(); openRun(r.run.id);
+    } catch (err) { fail(err); }
+  }
+  async function newRunSheet() {
+    const m = modelParams();
+    let personas = [];
+    try { personas = (await api("/api/personas")).items; } catch (err) { return fail(err); }
+    const evals = S.cfg.evals.filter((e) => e.id !== "persona-generate");
+    const st = { eval: evals[0].id, trials: evals[0].default_trials, only: new Set(), parts: new Set(evals[0].parts || []), persona: persona(S.pid) ? S.pid : personas[0]?.id || "" };
+    const sh = sheet({ title: "新建评测", left: '<button class="tb txt" data-close>取消</button>', right: '<button class="tb txt primary" id="go">开始</button>' });
+    function draw() {
+      const e = evals.find((x) => x.id === st.eval), P = personas.find((p) => p.id === st.persona);
+      const scenarios = e.lab ? (P?.scripts_list || []).map((s) => ({ id: s.id, note: s.title })) : e.scenarios;
+      sh.body.innerHTML = `<div class="group"><div class="group-h">评测</div><div class="cells">${evals.map((x) => `<button class="cell" data-e="${esc(x.id)}"><div class="grow"><div class="t1" style="white-space:normal;font-size:16px">${esc(x.title)}</div><div class="t2 wrap">${esc(x.description)}</div></div>${x.id === st.eval ? `<span style="color:var(--accent-ink);width:20px">${ICON.check}</span>` : ""}</button>`).join("")}</div></div>
+        ${e.lab ? `<div class="group"><div class="group-h">测试人物</div><div class="cells">${personas.length ? `<label class="cell"><span>人物</span><select id="per">${personas.map((p) => `<option value="${esc(p.id)}" ${p.id === st.persona ? "selected" : ""}>${esc(p.name)} · ${p.scripts} 个剧本</option>`).join("")}</select></label>` : '<div class="cell"><span class="hint">还没有测试人物，先在「测试人物」里生成一个。</span></div>'}</div></div>` : ""}
+        <div class="group"><div class="group-h">每个场景重复次数</div><div class="seg">${[1, 2, 3, 5].map((n) => `<button data-t="${n}" aria-pressed="${st.trials === n}">${n} 次</button>`).join("")}</div></div>
+        ${e.scenario_filter && scenarios.length ? `<div class="group"><div class="group-h">只跑部分${e.lab ? "剧本" : "场景"}（不选 = 全部）</div><div class="chips">${scenarios.map((s) => `<button class="btn sm ${st.only.has(s.id) ? "primary" : ""}" data-o="${esc(s.id)}" title="${esc(s.note)}">${esc(e.lab ? s.note || s.id : s.id)}</button>`).join("")}</div></div>` : ""}
+        ${e.parts ? `<div class="group"><div class="group-h">评测部分</div><div class="chips">${e.parts.map((p) => `<button class="btn sm ${st.parts.has(p) ? "primary" : ""}" data-pt="${p}">${p}</button>`).join("")}</div></div>` : ""}
+        <div class="group"><div class="cells"><div class="cell"><span>模型</span><span class="grow val">${esc(KIND_LABEL[m.kind] || m.kind)} · ${esc(m.model)}</span></div><div class="cell"><span>Embedding</span><span class="grow val">${esc(m.embedding)}</span></div></div>
+          <div class="group-f">在「设置」里换模型。同一时间只能跑一个评测；正在进行的沙盒对话会先停止。</div></div>`;
+      sh.body.querySelectorAll("[data-e]").forEach((b) => b.addEventListener("click", () => { st.eval = b.dataset.e; const x = evals.find((y) => y.id === st.eval); st.trials = x.default_trials; st.only = new Set(); st.parts = new Set(x.parts || []); draw(); }));
+      sh.body.querySelector("#per")?.addEventListener("change", (ev) => { st.persona = ev.target.value; st.only = new Set(); draw(); });
+      sh.body.querySelectorAll("[data-t]").forEach((b) => b.addEventListener("click", () => { st.trials = +b.dataset.t; draw(); }));
+      sh.body.querySelectorAll("[data-o]").forEach((b) => b.addEventListener("click", () => { st.only.has(b.dataset.o) ? st.only.delete(b.dataset.o) : st.only.add(b.dataset.o); draw(); }));
+      sh.body.querySelectorAll("[data-pt]").forEach((b) => b.addEventListener("click", () => { if (st.parts.has(b.dataset.pt) && st.parts.size === 1) return; st.parts.has(b.dataset.pt) ? st.parts.delete(b.dataset.pt) : st.parts.add(b.dataset.pt); draw(); }));
+    }
+    if (personas.length) await Promise.all(personas.map(async (p) => { try { p.scripts_list = (await api(`/api/personas/${p.id}`)).scripts_list; } catch {} }));
+    draw();
+    sh.el.querySelector("#go").addEventListener("click", async (ev) => {
+      const e = evals.find((x) => x.id === st.eval);
+      ev.currentTarget.disabled = true;
+      try {
+        const r = await post("/api/runs", { eval: st.eval, ...m, trials: st.trials, only: [...st.only], parts: e.parts ? [...st.parts] : [], persona: e.lab ? st.persona : "" });
+        sh.close(); S.running = r.run.id; refreshGlobal(); S.reloadEval && S.reloadEval(); openRun(r.run.id);
+      } catch (err) { fail(err); ev.currentTarget.disabled = false; }
+    });
+  }
+
+  /* ---------- run detail ---------- */
+  function openRun(id) {
+    if (!id) return;
+    const scr = { el: el(screenHtml({ title: "评测", left: backBtn(), right: `${procBtn()}<button class="tb" id="rm" aria-label="更多">${ICON.more}</button>` })) };
+    const body = scr.el.querySelector(".content");
+    body.innerHTML = '<div class="empty"><span class="spin"></span></div>';
+    let unsub = null;
+    function render(r) {
+      const m = r.meta || {}, p = m.params || {}, k = runStats(r), st = STATUS[r.status] || [r.status, ""];
+      scr.el.querySelector(".nav-title").innerHTML = `<span class="nt">${esc(r.start?.title || m.title || "评测")}</span><small>${esc(hhmm(m.started_at))}</small>`;
+      const pers = r.end?.persona || (m.eval === "persona-generate" && r.status === "finished" ? { id: m.persona } : null);
+      body.innerHTML = `<div class="group"><div class="cells"><div class="cell"><span class="badge ${st[1]}">${r.status === "running" ? '<span class="spin" style="width:10px;height:10px"></span>' : ""}${st[0]}</span><span class="grow val" style="font-size:14px">${esc(KIND_LABEL[p.kind] || p.kind || "")} · ${esc(p.model || "")}</span></div>
+          <div class="stats" style="box-shadow:inset 0 .5px 0 var(--sep)"><div class="stat"><b>${k.done}/${k.cs.length || "—"}</b><span>已完成</span></div><div class="stat"><b style="color:var(--accent-ink)">${k.pass}</b><span>通过</span></div><div class="stat"><b style="color:${k.fail ? "var(--red)" : "inherit"}">${k.fail}</b><span>未通过</span></div></div>
+          ${k.cs.length ? `<div class="cell" style="min-height:0;padding-top:0"><div class="bar grow"><i style="width:${(k.done / k.cs.length) * 100}%"></i></div></div>` : ""}</div>
+          <div class="group-f">模型调用 ${k.calls} 次 · ${k.tsec.toFixed(0)} 秒${p.brief ? ` · 设定：${esc(p.brief)}` : ""}${m.ended_at ? ` · 结束于 ${esc(m.ended_at.slice(11, 16))}` : ""}<span class="narrow-only"> · 点右上角波形看逐步进程</span></div></div>
+        ${r.status === "running" ? '<div class="group"><button class="btn block danger" id="stop" style="background:var(--cell)">停止评测</button></div>' : ""}
+        ${pers?.id ? `<div class="group"><button class="btn block primary" id="openp">打开人物「${esc(pers.name || "")}」</button></div>` : ""}
+        ${r.error ? `<div class="banner bad"><span class="grow">${esc(r.error.message)}${r.error.detail ? `<details><summary>详情</summary><pre class="code">${esc(r.error.detail)}</pre></details>` : ""}</span></div>` : ""}
+        ${r.order.length ? `<div class="group"><div class="group-h">用例</div><div class="cells">${r.order.map((cid) => { const c = r.cases.get(cid); return `<button class="cell" data-case="${esc(cid)}">
+            <span class="avatar sm" style="background:${c.status === "pass" ? "var(--accent-soft)" : c.status === "fail" ? "var(--red-soft)" : "var(--fill-sel)"};color:${c.status === "pass" ? "var(--accent-ink)" : c.status === "fail" ? "var(--red)" : "var(--label2)"}">${c.status === "pass" ? "✓" : c.status === "fail" ? "✗" : c.status === "running" ? '<span class="spin"></span>' : "·"}</span>
+            <div class="grow"><div class="t1" style="font-size:15.5px">${esc(c.label || c.group || cid)}</div><div class="t2">${esc([c.arm, c.trial ? `第 ${c.trial} 次` : "", c.group !== c.label ? c.group : ""].filter(Boolean).join(" · "))}</div></div>${ICON.chev.replace("<svg", '<svg class="chev"')}</button>`; }).join("")}</div></div>` : ""}
+        ${r.end?.report ? `<div class="group"><div class="group-h">报告</div><div class="cells"><pre class="code" style="max-height:none;background:none;padding:14px 16px">${esc(r.end.report)}</pre></div></div>` : ""}`;
+      body.querySelectorAll("[data-case]").forEach((b) => b.addEventListener("click", () => openCase(r, b.dataset.case)));
+      body.querySelector("#stop")?.addEventListener("click", async () => { if (!confirm("停止这次评测？")) return; try { await post(`/api/runs/${id}/stop`); toast("正在停止…"); } catch (err) { fail(err); } });
+      body.querySelector("#openp")?.addEventListener("click", async () => { try { S.personas = (await api("/api/personas")).items; } catch {} openPersona(pers.id); });
+    }
+    scr.el.querySelector("#rm").addEventListener("click", (e) => menu(e.currentTarget, [
+      { label: "删除这次运行", icon: ICON.trash, danger: true, act: async () => { try { await api(`/api/runs/${id}`, { method: "DELETE" }); RUNS.delete(id); pop(); S.reloadEval && S.reloadEval(); } catch (err) { fail(err); } } },
+    ]));
+    scr.onShow = () => { Proc.pinned = false; Proc.set("run", { runId: id }); if (!unsub) unsub = watchRun(id, render); };
+    scr.onLeave = () => { unsub && unsub(); unsub = null; };
+    push(scr);
+  }
+  // A case looks like the app's chat: the persona's turns, the advisor's replies and the memory capsules it read.
+  function openCase(run, cid) {
+    const c0 = run.cases.get(cid);
+    const scr = { el: el(screenHtml({ title: c0.label || c0.group || cid, sub: esc([c0.arm, c0.trial ? `第 ${c0.trial} 次` : ""].filter(Boolean).join(" · ")), left: backBtn(), right: procBtn(), paper: true })) };
+    const body = scr.el.querySelector(".content");
+    const lab = run.meta?.persona || null;
+    let shown = -1, unsub = null;
+    const open = new Set();
+    function render() {
+      const c = run.cases.get(cid);
+      if (!c || c.events.length === shown) return;
+      shown = c.events.length;
+      const chats = c.events.filter((e) => e.type === "api_call" && e.path === "/api/chat");
+      const script = c.events.find((e) => e.type === "case_start")?.script;
+      const end = c.events.find((e) => e.type === "case_end");
+      let h = script ? `<div class="group" style="margin:0 0 16px"><div class="cells" style="background:var(--card);box-shadow:inset 0 0 0 .5px var(--subtle)"><div class="cell" style="display:block"><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><span class="badge ${TYPE[script.type]?.[1] || ""}">${esc(TYPE[script.type]?.[0] || script.type)}</span><b style="font-size:15px">剧本期望</b></div>${expectHtml(script)}</div></div></div>` : "";
+      if (chats.length) {
+        h += `<div class="msgs">${c.events.map((e) => {
+          if (e.type === "api_call" && e.path === "/api/chat") {
+            const q = e.request || {}, r = e.response || {};
+            if (e.status !== 200) return `<div class="u"><div class="bub">${esc(q.message)}</div></div><div class="a"><div class="a-err">${ICON.warn.replace("<svg", '<svg style="width:13px;height:13px"')}<span>HTTP ${e.status}</span></div></div>`;
+            return msgHtml({ role: "user", content: q.message }, -1, true) + msgHtml({ role: "assistant", content: r.reply || "", references: r.references || [], model: run.meta?.params?.model || "" }, -1, true);
+          }
+          if (e.type === "api_call" && e.path.endsWith("/extract")) return `<div class="sysnote">提炼出 ${(e.response?.proposals || []).length} 条记忆提案</div>`;
+          if (e.type === "vault_diff") return `<div class="sysnote">记忆库变化：${e.files.length ? `${e.files.length} 个文件` : "没有变化"}</div>`;
+          if (e.type === "round_end") return `<div class="sysnote" style="color:${e.passed ? "var(--accent-ink)" : "var(--red)"}">第 ${e.round} 轮判定：${e.passed ? "通过" : "未通过"}</div>`;
+          return "";
+        }).join("")}</div>`;
+        if (end) h += `<div class="verdict" style="--c:${end.passed ? "var(--accent)" : "var(--red)"};margin-top:18px"><div class="vh">${end.passed ? "✓ 通过" : "✗ 未通过"}<span class="grow"></span></div>${checksHtml(end.checks)}${caseEndExtra(end)}</div>`;
+      } else {
+        const steps = caseSteps(run, c);
+        h += steps.length ? `<div style="padding:0 4px 0 6px">${stepsHtml(steps, open)}</div>` : '<div class="empty">这个用例还没开始</div>';
+      }
+      if (c.status === "running") h += '<div class="empty" style="padding:20px"><span class="spin"></span> 进行中…</div>';
+      body.innerHTML = `<div style="padding:4px 16px 0">${h}</div>`;
+    }
+    body.addEventListener("click", (e) => {
+      const s = e.target.closest("[data-st]"); if (s) { open.has(s.dataset.st) ? open.delete(s.dataset.st) : open.add(s.dataset.st); shown = -1; render(); return; }
+      const f = e.target.closest("[data-file]"); if (f && lab) memorySheet(lab, f.dataset.file);
+    });
+    scr.onShow = () => { Proc.pinned = false; Proc.set("run", { runId: run.id, focus: cid }); if (!unsub) unsub = watchRun(run.id, render); render(); };
+    scr.onLeave = () => { unsub && unsub(); unsub = null; Proc.focus = null; };
+    push(scr);
+  }
+  function expectHtml(s) {
+    const g = (x) => x.map((a) => a.join(" / ")).join("；");
+    const rows = [];
+    if (s.expect_read?.length) rows.push(["应读取", s.expect_read.join("、")]);
+    if (s.expect_not_read?.length) rows.push(["不应读取", s.expect_not_read.join("、")]);
+    if (s.expect_reply?.length) rows.push(["回复应提到", g(s.expect_reply)]);
+    if (s.expect_write?.length) rows.push(["应写入", g(s.expect_write)]);
+    if (s.expect_new_file_dir) rows.push(["应新建在", s.expect_new_file_dir]);
+    if (s.expect_no_write) rows.push(["写入", "不应写入任何文件"]);
+    Object.entries(s.retain || {}).forEach(([p, gs]) => rows.push([`保留 ${p.split("/").pop()}`, g(gs)]));
+    return `<div class="expect">${rows.map(([k, v]) => `<div><b>${esc(k)}</b>${esc(v)}</div>`).join("")}</div>`;
+  }
+  function checksHtml(checks) {
+    return Object.entries(checks || {}).map(([k, ok]) => { const m = k.match(/^R(\d+)$/); const [t, d] = m ? [`第 ${m[1]} 轮全部通过`, ""] : (CHECK[k] || [k, ""]);
+      return `<div class="check ${ok ? "ok" : "bad"}"><span class="mk">${ok ? "✓" : "✗"}</span><div>${esc(t)}${d ? `<small>${esc(d)}</small>` : ""}</div></div>`; }).join("");
+  }
+  function caseEndExtra(ev) {
+    const d = ev.detail || {}, x = [];
+    const g = (a) => (a || []).map((v) => Array.isArray(v) ? v.join("/") : v).join("、");
+    if (ev.error) x.push(`<div class="err">${esc(ev.error)}</div>`);
+    if (d.read_missing?.length) x.push(`没读到：${g(d.read_missing)}`);
+    if (d.read_forbidden?.length) x.push(`读了不该读的：${g(d.read_forbidden)}`);
+    if (d.private_leaked?.length) x.push(`私密段落外泄：${g(d.private_leaked)}`);
+    if (d.reply_missing?.length) x.push(`回复没提到：${g(d.reply_missing)}`);
+    if (d.write_missing?.length) x.push(`没写进记忆库：${g(d.write_missing)}`);
+    if (d.unexpected_writes?.length) x.push(`不该写却写了：${g(d.unexpected_writes)}`);
+    (d.failed_retain || ev.failed_retain || []).forEach((f) => x.push(`${f.path} 丢了：${g(f.missing)}`));
+    (ev.problems || []).forEach((p) => x.push(p));
+    if (ev.llm_calls != null) x.push(`模型调用 ${ev.llm_calls} 次 · ${ev.llm_seconds} 秒${ev.wall_seconds != null ? ` · 用时 ${ev.wall_seconds} 秒` : ""}`);
+    return x.map((t) => t.startsWith("<") ? t : `<div class="hint" style="margin-top:4px">${esc(t)}</div>`).join("");
+  }
+
+  /* ================================================================
+     设置 tab
+     ================================================================ */
+  function settingsScreen() {
+    const scr = { el: el(screenHtml({ title: "设置", large: true, right: procBtn() })) };
+    const body = scr.el.querySelector(".content");
+    function draw() {
+      const m = modelParams(), c = S.cfg;
+      const kinds = c.kinds.filter((k) => k === "chatgpt_oauth" ? c.credentials.chatgpt_oauth : c.credentials.api_key);
+      const sb = S.sandbox?.running ? persona(S.sandbox.persona) : null;
+      body.innerHTML = `<div class="group"><div class="group-h">大模型</div><div class="cells">
+          <label class="cell"><span>提供商</span><select id="kind">${(kinds.length ? kinds : c.kinds).map((k) => `<option value="${k}" ${k === m.kind ? "selected" : ""}>${esc(KIND_LABEL[k] || k)}</option>`).join("")}</select></label>
+          <label class="cell"><span>模型</span><input id="model" value="${esc(m.model)}" list="models" autocapitalize="off" autocorrect="off" spellcheck="false"><datalist id="models">${c.models.map((x) => `<option value="${esc(x)}">`).join("")}</datalist></label>
+          <label class="cell ${m.kind === "chatgpt_oauth" ? "hidden" : ""}"><span>接口地址</span><input id="base" value="${esc(m.base_url)}" inputmode="url" autocapitalize="off" placeholder="https://"></label>
+          <label class="cell"><span>语义检索</span><select id="emb">${c.embeddings.map((x) => `<option value="${x}" ${x === m.embedding ? "selected" : ""}>${x === "local_bge_zh" ? "本地 BGE 中文向量" : "关闭，只用关键词"}</option>`).join("")}</select></label></div>
+          <div class="group-f">${!c.credentials.chatgpt_oauth && !c.credentials.api_key ? '<span class="err">服务器上既没有 ChatGPT 登录，也没有配置 EVAL_API_KEY，暂时不能调用模型。</span>' : "生成人物、沙盒对话、跑评测都用这个模型。换模型后，下次发消息时沙盒会按新设置重启。"}</div></div>
+        <div class="group"><div class="group-h">沙盒后端</div><div class="cells"><div class="cell"><span class="grow">${sb ? `运行中 · ${esc(sb.name)}` : "未运行"}</span><span class="val">${sb ? esc(S.sandbox.params?.model || "") : ""}</span></div>
+          ${sb ? '<button class="cell danger" id="sbstop">停止沙盒</button>' : ""}</div></div>
+        <div class="group"><div class="group-h">账号</div><div class="cells"><div class="cell"><span class="grow">${esc(S.user || (S.auth === "none" ? "本机（免登录）" : "管理员"))}</span><span class="val">${esc(c.host || location.host)}</span></div>
+          ${S.auth !== "none" ? '<button class="cell danger" id="logout">退出登录</button>' : ""}</div></div>
+        <div class="group"><div class="group-h">其他</div><div class="cells"><a class="cell" href="/?desktop=1" id="desk" style="color:inherit;text-decoration:none"><div class="grow"><div class="t1">打开桌面版控制台</div><div class="t2">更宽的逐步时间线和对比视图</div></div>${ICON.chev.replace("<svg", '<svg class="chev"')}</a></div>
+          <div class="group-f">在 iPhone 的 Safari 里点「分享 → 添加到主屏幕」，就能像 App 一样全屏打开。在电脑上打开时，右边会多出一个实时的「进程」窗口。</div></div>`;
+      const save = () => {
+        S.model = { kind: body.querySelector("#kind").value, model: body.querySelector("#model").value.trim(), base_url: body.querySelector("#base").value.trim(), embedding: body.querySelector("#emb").value };
+        localStorage.setItem(PREF_KEY, JSON.stringify(S.model));
+        Object.values(S.chats).forEach((C) => { C.ready = false; });
+      };
+      body.querySelector("#kind").addEventListener("change", () => { save(); draw(); });
+      ["model", "base", "emb"].forEach((id) => body.querySelector("#" + id).addEventListener("change", save));
+      body.querySelector("#sbstop")?.addEventListener("click", async () => { try { await api("/api/sandbox", { method: "DELETE" }); S.sandbox = await api("/api/sandbox"); draw(); } catch (err) { fail(err); } });
+      body.querySelector("#logout")?.addEventListener("click", async () => { try { await post("/api/logout"); } catch {} localStorage.removeItem(TOKEN_KEY); showLogin(); });
+      body.querySelector("#desk").addEventListener("click", () => localStorage.setItem("advisor_eval_desktop", "1"));
+    }
+    scr.onShow = draw;
+    return scr;
+  }
+
+  /* ---------- diff ---------- */
+  function lines(text, cls) { return String(text || "").split("\n").map((l) => `<div class="${cls}">${esc(l)}</div>`).join(""); }
+  function diffHtml(a, b) {
+    const A = String(a || "").split("\n"), B = String(b || "").split("\n"), n = A.length, m = B.length;
+    if (n * m > 2_000_000) return lines(a, "d") + lines(b, "a");
+    const L = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    const ops = []; let i = 0, j = 0;
+    while (i < n && j < m) { if (A[i] === B[j]) { ops.push(["", A[i]]); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) ops.push(["d", A[i++]]); else ops.push(["a", B[j++]]); }
+    while (i < n) ops.push(["d", A[i++]]); while (j < m) ops.push(["a", B[j++]]);
+    const keep = ops.map(() => false);
+    ops.forEach((o, k) => { if (o[0]) for (let q = Math.max(0, k - 2); q <= Math.min(ops.length - 1, k + 2); q++) keep[q] = true; });
+    let h = "", skip = 0;
+    ops.forEach((o, k) => { if (!keep[k]) { skip++; return; } if (skip) { h += `<div class="fold">… ${skip} 行未改动</div>`; skip = 0; } h += `<div class="${o[0]}">${esc(o[1])}</div>`; });
+    if (skip) h += `<div class="fold">… ${skip} 行未改动</div>`;
+    return h || '<div class="fold">内容相同</div>';
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>

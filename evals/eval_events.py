@@ -108,6 +108,7 @@ class RecordingLlm:
     def __init__(self, real, events: EventLog | None = None):
         self.real = real
         self.events = events or EventLog(None)
+        self.stage: str | None = None  # overrides the stage guessed from the system prompt
         self.reset()
 
     def reset(self) -> None:
@@ -135,7 +136,7 @@ class RecordingLlm:
             self.tokens["output"] += tout
             self.events.emit(
                 "llm_call",
-                stage=stage_of(system_prompt),
+                stage=self.stage or stage_of(system_prompt),
                 model=getattr(result, "model", "") or getattr(provider, "model", ""),
                 params={k: v for k, v in kwargs.items() if k in ("temperature", "max_tokens", "reasoning_effort")},
                 system=system_prompt,
