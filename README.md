@@ -129,6 +129,12 @@ cp config.example.json config.local.json
 ./deploy/deploy-vps.sh --sync-vault
 ```
 
+部署同时会安装评测控制台（`decision-advisor-eval.service`，`https://eval.sakuramu.edu.kg`）：在网页上选择评测、模型与场景后直接在 VPS 上运行，并实时查看每次发给模型的提示词与消息、模型的原始回答、去重 / JEV 判定、记忆库改动与打分结果。本地调试：
+
+```bash
+EVAL_CONSOLE_AUTH=none uv run uvicorn evals.console.server:app --port 8791
+```
+
 详细配置说明请参考：
 - [远程后端与手机端接入指南 (`deploy/API-Mobile-Guide.md`)](./deploy/API-Mobile-Guide.md)
 - [官方合规方式接入 ChatGPT Plus / Pro 订阅指南 (`deploy/VPS-ChatGPT订阅接入指南.md`)](./deploy/VPS-ChatGPT订阅接入指南.md)
@@ -147,6 +153,7 @@ decision-advisor/
 │   ├── search_index.py        # 4 路混合检索引擎（本地离线 BGE 中文向量 + BM25 + 双链/共现图谱 + 双时间回溯）
 │   ├── memory_store.py        # Markdown 记忆库解析、四级隐私防火墙与 <private> 标签剥离
 │   ├── prompts.py             # 9 步反讨好决策提示词组装与半自动记忆变更提案解析
+│   ├── proposal_dedup.py      # 提案写入前去重与防盲改：召回相似旧记忆判定跳过 / 更新 / 合并，改写已有文件时对照完整原文合并
 │   ├── git_backup.py          # 外置 .memory-git 自动快照与历史查询（零 iCloud 污染）
 │   ├── db.py                  # SQLite 会话历史、向量存储、图谱边与 OAuth 令牌持久化
 │   └── config.py              # 本地/远程双模配置管理与凭据脱敏序列化
@@ -168,6 +175,7 @@ decision-advisor/
 │       └── Theme.swift                    # Forest Ink 自适应深浅色主题系统
 ├── demo-mvp/                  # 纯前端零后端依赖的离线交互式 Demo MVP
 ├── deploy/                    # VPS systemd 服务单元、Caddy 配置示例、一键部署脚本与接入文档
+├── evals/                     # 真实模型 A/B 评测（合成记忆库）、事件日志（eval_events.py）与评测控制台（console/）
 ├── tests/
 │   └── test_app.py            # 全链路自动化测试（协议构建、4 路检索、隐私隔离、OAuth 2.1 MCP、ChatGPT OAuth）
 ├── config.example.json        # 配置文件模板

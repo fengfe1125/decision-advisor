@@ -42,7 +42,7 @@ echo "Deploying ${DEPLOY_BRANCH}@${DEPLOY_COMMIT:0:7}"
 echo "=== 1. Ensuring swap & directories on ${VPS_HOST} ==="
 ssh "$VPS_HOST" 'bash -s' <<'EOF'
 set -euo pipefail
-mkdir -p /opt/decision-advisor/data/vault /opt/decision-advisor/data/fastembed_cache
+mkdir -p /opt/decision-advisor/data/vault /opt/decision-advisor/data/fastembed_cache /opt/decision-advisor/data/evals
 
 # Add 2G swapfile if no swap exists (protects 2GB RAM VPS during local BGE ONNX inference)
 if ! swapon --show | grep -q '/'; then
@@ -86,15 +86,23 @@ rsync -rlptz --delete \
   --exclude '.DS_Store' \
   "$PROJECT_DIR/app/" "${VPS_HOST}:${REMOTE_DIR}/app/"
 
+# Eval harnesses + the eval console (runs and results live in data/evals, not here).
+rsync -rlptz --delete \
+  --exclude '__pycache__' \
+  --exclude '*.pyc' \
+  --exclude '.DS_Store' \
+  --exclude '.runs/' \
+  --exclude 'results/raw-*.json' \
+  "$PROJECT_DIR/evals/" "${VPS_HOST}:${REMOTE_DIR}/evals/"
+
 scp -q \
   "$PROJECT_DIR/pyproject.toml" \
   "$PROJECT_DIR/uv.lock" \
   "$PROJECT_DIR/config.example.json" \
   "${VPS_HOST}:${REMOTE_DIR}/"
 
-scp -q \
-  "$PROJECT_DIR/deploy/decision-advisor.service" \
-  "${VPS_HOST}:/etc/systemd/system/decision-advisor.service"
+scp -q "$PROJECT_DIR/deploy/decision-advisor.service" "${VPS_HOST}:/etc/systemd/system/decision-advisor.service"
+scp -q "$PROJECT_DIR/deploy/decision-advisor-eval.service" "${VPS_HOST}:/etc/systemd/system/decision-advisor-eval.service"
 
 if [[ "$SYNC_VAULT" == "true" ]]; then
   echo "=== 3. Syncing local iCloud vault & config to VPS data directory ==="
@@ -121,11 +129,15 @@ export PATH="/root/.local/bin:/usr/local/bin:/usr/bin:/bin"
 cd /opt/decision-advisor
 rm -rf /opt/decision-advisor/app/__pycache__
 # Normalize ownership of synced code and vault (fixes files left as uid 501 by older deploys).
-chown -R root:root /opt/decision-advisor/app /opt/decision-advisor/data/vault
+chown -R root:root /opt/decision-advisor/app /opt/decision-advisor/evals /opt/decision-advisor/data/vault
+rm -rf /opt/decision-advisor/evals/__pycache__ /opt/decision-advisor/evals/console/__pycache__
 uv sync --no-dev
 systemctl daemon-reload
 systemctl enable decision-advisor.service
 systemctl restart decision-advisor.service
+# Restarting the eval console interrupts a running eval; the page marks it as interrupted.
+systemctl enable decision-advisor-eval.service
+systemctl restart decision-advisor-eval.service
 
 for i in $(seq 1 25); do
   if curl -fsS http://127.0.0.1:8789/ >/dev/null 2>&1; then
@@ -139,6 +151,12 @@ echo ""
 echo "Local VPS check:"
 curl -sS http://127.0.0.1:8789/
 echo ""
+echo "Eval console check:"
+for i in $(seq 1 25); do
+  if curl -fsS http://127.0.0.1:8791/api/ping 2>/dev/null; then break; fi
+  sleep 0.5
+done
+echo ""
 EOF
 
 printf 'commit=%s\nbranch=%s\ndeployed_at=%s\n' "$DEPLOY_COMMIT" "$DEPLOY_BRANCH" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
@@ -146,5 +164,7 @@ printf 'commit=%s\nbranch=%s\ndeployed_at=%s\n' "$DEPLOY_COMMIT" "$DEPLOY_BRANCH
 
 echo "=== 5. Public HTTPS verification ==="
 curl -sS https://decision.sakuramu.edu.kg/
+echo ""
+curl -sS https://eval.sakuramu.edu.kg/api/ping || echo "(eval.sakuramu.edu.kg 还不可达：检查 Cloudflare DNS 与 /etc/caddy/Caddyfile 的 eval 站点块)"
 echo ""
 echo "=== VPS DEPLOY COMPLETE ==="

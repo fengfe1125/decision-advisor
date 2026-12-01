@@ -196,6 +196,36 @@
         }
       }
     },
+    "%lld 条只是重复确认已有画像，已折叠且默认不写入": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld only restate your existing profile; collapsed and not saved by default"
+          }
+        }
+      }
+    },
+    "%lld 条核心自我只是重复确认，默认不写入": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld core-self updates only restate your profile and won't be saved by default"
+          }
+        }
+      }
+    },
+    "%lld 条核心自我更新与现有画像冲突，请重点核对": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld core-self updates conflict with your current profile; review them carefully"
+          }
+        }
+      }
+    },
     "%lld%%": {
       "shouldTranslate": false
     },
@@ -1379,6 +1409,16 @@
         }
       }
     },
+    "与现有画像冲突": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conflicts with your current profile"
+          }
+        }
+      }
+    },
     "个人画像": {
       "localizations": {
         "en": {
@@ -1490,12 +1530,12 @@
         }
       }
     },
-    "从当前对话提炼记忆提案（半自动确认写入）": {
+    "从当前对话提炼记忆提案（只读上次提炼之后的新消息，半自动确认写入）": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Extract memory proposals from this conversation (you confirm before saving)"
+            "value": "Extract memory proposals from this chat (only messages since the last extraction; you confirm before saving)"
           }
         }
       }
@@ -2342,6 +2382,26 @@
         }
       }
     },
+    "原文已包含这些信息，建议跳过": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The original already covers this, suggest skipping"
+          }
+        }
+      }
+    },
+    "原文：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Currently: %@"
+          }
+        }
+      }
+    },
     "双链关联": {
       "localizations": {
         "en": {
@@ -2398,6 +2458,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cancel"
+          }
+        }
+      }
+    },
+    "只是重复确认已有画像，默认不写入": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only restates your existing profile; not saved by default"
           }
         }
       }
@@ -2952,6 +3022,16 @@
         }
       }
     },
+    "对核心自我没有实质变化，默认不写入": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No real change to your core self; not saved by default"
+          }
+        }
+      }
+    },
     "对话模式": {
       "localizations": {
         "en": {
@@ -3113,6 +3193,16 @@
         }
       }
     },
+    "已与原文合并，避免覆盖原有内容": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merged with the original so nothing is overwritten"
+          }
+        }
+      }
+    },
     "已保存并刷新索引与快照": {
       "localizations": {
         "en": {
@@ -3179,6 +3269,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld / %lld memories selected"
+          }
+        }
+      }
+    },
+    "已合并进已有记忆（原计划新建 %@）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merged into an existing memory (was going to create %@)"
           }
         }
       }
@@ -3343,6 +3443,16 @@
         }
       }
     },
+    "已改为更新已有记忆（原计划新建 %@）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changed to update an existing memory (was going to create %@)"
+          }
+        }
+      }
+    },
     "已是最新版本": {
       "localizations": {
         "en": {
@@ -3369,6 +3479,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Setup skipped. You can reopen it anytime from Settings → Profile or the menu bar"
+          }
+        }
+      }
+    },
+    "已有相似记忆，建议跳过：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A similar memory already exists, suggest skipping: %@"
+          }
+        }
+      }
+    },
+    "已核对相似记忆：%lld 条与已有记忆重复（默认不勾选），%lld 条改为更新已有文档": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checked against similar memories: %lld duplicate existing ones (unchecked by default), %lld now update existing notes"
           }
         }
       }
@@ -4229,6 +4359,16 @@
         }
       }
     },
+    "新增规则": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New rule"
+          }
+        }
+      }
+    },
     "新密码": {
       "localizations": {
         "en": {
@@ -4681,6 +4821,16 @@
         }
       }
     },
+    "未能自动判断变化类型，请人工核对": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't classify this change automatically; please review it"
+          }
+        }
+      }
+    },
     "未配置": {
       "localizations": {
         "en": {
@@ -4930,6 +5080,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Model & reasoning"
+          }
+        }
+      }
+    },
+    "模型引用的原文在文件中找不到，已隐藏，请打开 Diff 核对": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The quoted text wasn't found in the file and was hidden; check the diff"
           }
         }
       }
@@ -5261,6 +5421,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "You can close this page and return to Decision Advisor."
+          }
+        }
+      }
+    },
+    "现在：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Now: %@"
           }
         }
       }
@@ -5936,6 +6106,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "At least 6 characters"
+          }
+        }
+      }
+    },
+    "补录旧信息": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backfilled older info"
+          }
+        }
+      }
+    },
+    "规则适用范围变化": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes when a rule applies"
           }
         }
       }
@@ -6631,12 +6821,42 @@
         }
       }
     },
+    "还有 %lld 条新消息未提炼，写入后可再次提炼": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld new messages are left; extract again after saving"
+          }
+        }
+      }
+    },
     "这个时间范围内还没有顾问回复": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "No advisor replies in this time range"
+          }
+        }
+      }
+    },
+    "这批消息暂无需要沉淀的记忆，还有 %lld 条新消息未提炼，可再次点击提炼": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing worth saving in this batch; %lld new messages are left, click Extract again"
+          }
+        }
+      }
+    },
+    "这段对话的新消息都已提炼过；如需重来，可右键「提炼记忆」选择重新提炼最近消息": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All new messages in this chat have been extracted. To redo it, right-click “Extract memories” and choose Re-extract recent messages"
           }
         }
       }
@@ -6901,6 +7121,16 @@
         }
       }
     },
+    "重新提炼最近消息": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Re-extract recent messages"
+          }
+        }
+      }
+    },
     "重要关系": {
       "extractionState": "manual",
       "localizations": {
@@ -7079,6 +7309,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Follows your system language by default. You can pick Chinese or English for this app only"
+          }
+        }
+      }
+    },
+    "；%lld 条对已有文件的改写已与原文合并": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "; %lld rewrites of existing notes were merged with the original"
           }
         }
       }

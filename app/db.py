@@ -179,6 +179,11 @@ def init_db() -> None:
                 conn.execute("ALTER TABLE messages ADD COLUMN usage_json TEXT NOT NULL DEFAULT '{}'")
             if "reply_to_message_id" not in msg_cols:
                 conn.execute("ALTER TABLE messages ADD COLUMN reply_to_message_id INTEGER REFERENCES messages(id)")
+        plog_cols = {r["name"] for r in conn.execute("PRAGMA table_info(proposals_log)").fetchall()}
+        if "last_message_id" not in plog_cols:
+            # 会话提炼检查点：本次提炼已处理到的最大消息 id（v0.34 之前的记录为 NULL）。
+            conn.execute("ALTER TABLE proposals_log ADD COLUMN last_message_id INTEGER")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_plog_session ON proposals_log(session_id, last_message_id)")
         conn.execute(
             "CREATE UNIQUE INDEX IF NOT EXISTS idx_messages_reply_to "
             "ON messages(reply_to_message_id) WHERE reply_to_message_id IS NOT NULL"
@@ -357,14 +362,21 @@ def append_message(
     return message
 
 
-def log_proposals(session_id: str | None, proposals: list[dict[str, Any]], status: str = "pending", committed_paths: list[str] | None = None) -> str:
+def log_proposals(
+    session_id: str | None,
+    proposals: list[dict[str, Any]],
+    status: str = "pending",
+    committed_paths: list[str] | None = None,
+    *,
+    last_message_id: int | None = None,
+) -> str:
     pid = f"plog_{uuid.uuid4().hex[:10]}"
     now = _now_iso()
     with get_conn() as conn:
         conn.execute(
             """
-            INSERT INTO proposals_log (id, session_id, proposals_json, status, committed_paths_json, created_at)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO proposals_log (id, session_id, proposals_json, status, committed_paths_json, created_at, last_message_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 pid,
@@ -373,9 +385,37 @@ def log_proposals(session_id: str | None, proposals: list[dict[str, Any]], statu
                 status,
                 json.dumps(committed_paths or [], ensure_ascii=False),
                 now,
+                last_message_id,
             ),
         )
     return pid
+
+
+def get_extraction_checkpoint(session_id: str) -> int:
+    """Highest message id of ``session_id`` already processed by memory extraction (0 = none).
+
+    Logs written before checkpoints existed (``last_message_id IS NULL``) only record when
+    an extraction / commit happened, so for those sessions every message created up to the
+    latest such log is treated as processed rather than proposed a second time.
+    """
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT MAX(last_message_id) AS mid FROM proposals_log WHERE session_id = ? AND last_message_id IS NOT NULL",
+            (session_id,),
+        ).fetchone()
+        if row and row["mid"] is not None:
+            return int(row["mid"])
+        legacy = conn.execute(
+            "SELECT MAX(created_at) AS ts FROM proposals_log WHERE session_id = ?",
+            (session_id,),
+        ).fetchone()
+        if not legacy or not legacy["ts"]:
+            return 0
+        row = conn.execute(
+            "SELECT MAX(id) AS mid FROM messages WHERE session_id = ? AND created_at <= ?",
+            (session_id, legacy["ts"]),
+        ).fetchone()
+    return int(row["mid"]) if row and row["mid"] is not None else 0
 
 
 # ---------- OAuth 2.1 Helpers (ChatGPT Developer Mode Remote MCP) ----------

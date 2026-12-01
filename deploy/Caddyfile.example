@@ -17,3 +17,19 @@ decision.yourdomain.com {
         -Server
     }
 }
+
+# 评测控制台（deploy/decision-advisor-eval.service）。在 Cloudflare 为 eval 子域名添加 A 记录指向 VPS，
+# 保持「仅 DNS」（灰色云朵），由 Caddy 自己申请证书。登录用主服务的管理员账号。
+eval.yourdomain.com {
+    reverse_proxy 127.0.0.1:8791 {
+        header_up X-Forwarded-Proto {scheme}
+        header_up X-Forwarded-Host {host}
+    }
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        X-Robots-Tag "noindex, nofollow"
+        -Server
+    }
+}

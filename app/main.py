@@ -42,6 +42,7 @@ from .db import (
     append_message,
     get_conn,
     get_db_path,
+    get_extraction_checkpoint,
     claim_chat_turn,
     claim_client_op,
     client_chat_session,
@@ -74,6 +75,8 @@ from .prompts import (
     build_interview_kickoff_prompts,
     parse_proposals_json,
 )
+from .jev_gate import classify_core_changes
+from .proposal_dedup import dedup_proposals
 from .providers import ProviderError, call_llm, normalize_usage, stream_llm
 from .search_index import (
     get_index_stats,
@@ -243,6 +246,11 @@ class ExtractRequest(BaseModel):
     provider_id: str | None = None
     allow_sensitive: bool = False
     session_id: str | None = None
+    dedup: bool = True
+    jev_gate: bool = True
+    # Ignore the session checkpoint and re-read the most recent messages (e.g. after the
+    # user dismissed the last batch of proposals by mistake).
+    reprocess: bool = False
 
 
 class CommitProposalItem(BaseModel):
@@ -341,6 +349,8 @@ class ImportExtractRequest(BaseModel):
     source_label: str = "外部 Agent 记忆"
     provider_id: str | None = None
     allow_sensitive: bool = False
+    dedup: bool = True
+    jev_gate: bool = True
 
 
 # ---------- Public Auth Check ----------
@@ -1090,9 +1100,92 @@ def _enrich_proposals(store: MemoryStore, raw_proposals: list[dict[str, Any]], *
                 "evidence": str(p.get("evidence") or ""),
                 "content": content,
                 "diff": diff,
+                "dedup": None,
+                "jev": None,
+                "source_message_ids": _int_ids(p.get("source_message_ids")),
             }
         )
     return enriched
+
+
+def _int_ids(value: Any) -> list[int]:
+    if not isinstance(value, list):
+        return []
+    out: list[int] = []
+    for v in value:
+        m = re.fullmatch(r"\s*#?(\d+)\s*", str(v))
+        if m and int(m.group(1)) not in out:
+            out.append(int(m.group(1)))
+    return out
+
+
+# Session extraction window: new (unprocessed) messages per run, oldest first, plus a few
+# already-processed messages before them as context only.
+EXTRACT_MAX_NEW = 30
+EXTRACT_BACKGROUND = 8
+EXTRACT_REPROCESS_WINDOW = 16
+
+
+def _extraction_window(req: ExtractRequest) -> dict[str, Any]:
+    """Pick which messages to extract from.
+
+    With a stored session, extraction is incremental: only messages after the session's
+    checkpoint are "new"; a few earlier ones are background. Without stored history (no
+    ``session_id`` or an unsaved conversation) the request's own messages are used as-is.
+    """
+    session = get_session(req.session_id) if req.session_id else None
+    stored = [
+        {"id": int(m["id"]), "role": m["role"], "content": m["content"]}
+        for m in (session or {}).get("messages", [])
+        if m.get("role") in {"user", "assistant"} and str(m.get("content", "")).strip()
+    ]
+    if not stored:
+        return {
+            "mode": "request",
+            "new": [{"role": m.role, "content": m.content} for m in req.messages],
+            "background": [],
+            "checkpoint": None,
+            "last_message_id": None,
+            "remaining": 0,
+        }
+
+    checkpoint = get_extraction_checkpoint(req.session_id)
+    if req.reprocess:
+        new = stored[-EXTRACT_REPROCESS_WINDOW:]
+        remaining = 0
+    else:
+        pending = [m for m in stored if m["id"] > checkpoint]
+        new = pending[:EXTRACT_MAX_NEW]
+        remaining = len(pending) - len(new)
+    first_new = new[0]["id"] if new else None
+    background = [m for m in stored if first_new is not None and m["id"] < first_new][-EXTRACT_BACKGROUND:]
+    return {
+        "mode": "session",
+        "new": new,
+        "background": background,
+        "checkpoint": checkpoint,
+        "last_message_id": max(new[-1]["id"], checkpoint) if new else checkpoint,
+        "remaining": remaining,
+    }
+
+
+def _keep_new_sources(raw: list[dict[str, Any]], new_ids: set[int]) -> tuple[list[dict[str, Any]], int]:
+    """Drop proposals whose cited sources are all outside the new messages.
+
+    A proposal that cites ids but none of them is a new message was extracted from the
+    background (already processed) context, so it is a repeat. Proposals that cite nothing
+    are kept: the model omitting the field is no evidence that the content is old.
+    """
+    kept: list[dict[str, Any]] = []
+    dropped = 0
+    for p in raw:
+        ids = _int_ids(p.get("source_message_ids"))
+        valid = [i for i in ids if i in new_ids]
+        if ids and not valid:
+            dropped += 1
+            continue
+        kept.append({**p, "source_message_ids": valid})
+    return kept, dropped
 
 
 @app.post("/api/proposals/extract", dependencies=[Depends(require_auth)])
@@ -1100,13 +1193,27 @@ async def extract_proposals(req: ExtractRequest) -> dict[str, Any]:
     init_db()
     store = _get_store()
     provider = _select_provider(req.provider_id)
-    existing_paths = [d.rel_path for d in store.scan_all(include_system=False)]
+    window = _extraction_window(req)
+    checkpoint_info = {
+        "mode": window["mode"],
+        "from_message_id": window["checkpoint"],
+        "last_message_id": window["last_message_id"],
+        "new_messages": len(window["new"]),
+        "background_messages": len(window["background"]),
+        "remaining_messages": window["remaining"],
+        "up_to_date": window["mode"] == "session" and not window["new"],
+        "dropped_from_background": 0,
+    }
+    if not window["new"]:
+        return {"proposals": [], "provider_name": provider.name, "dedup": None, "jev": None, "checkpoint": checkpoint_info}
 
+    existing_paths = [d.rel_path for d in store.scan_all(include_system=False)]
     sys_prompt, user_msgs = build_extraction_prompts(
         store,
-        [{"role": m.role, "content": m.content} for m in req.messages],
+        window["new"],
         existing_paths,
         allow_sensitive=req.allow_sensitive,
+        background=window["background"],
     )
 
     try:
@@ -1122,11 +1229,37 @@ async def extract_proposals(req: ExtractRequest) -> dict[str, Any]:
             detail=f"模型返回的提案无法解析为 JSON，请重试。原始返回片段：{result.content[:240]}",
         ) from exc
 
-    enriched = _enrich_proposals(store, raw_proposals, id_prefix="prop")
-    if enriched:
-        log_proposals(req.session_id, enriched, status="pending")
+    if window["mode"] == "session":
+        raw_proposals, dropped = _keep_new_sources(raw_proposals, {m["id"] for m in window["new"]})
+        checkpoint_info["dropped_from_background"] = dropped
 
-    return {"proposals": enriched, "provider_name": provider.name}
+    enriched = _enrich_proposals(store, raw_proposals, id_prefix="prop")
+    dedup_summary = None
+    if enriched and req.dedup:
+        enriched, dedup_summary = await dedup_proposals(
+            store, enriched, provider=provider, llm=call_llm, allow_sensitive=req.allow_sensitive
+        )
+    jev_summary = None
+    if enriched and req.jev_gate:
+        enriched, jev_summary = await classify_core_changes(
+            store, enriched, provider=provider, llm=call_llm, allow_sensitive=req.allow_sensitive
+        )
+    if enriched or window["mode"] == "session":
+        # In session mode the log also advances the checkpoint, even when nothing was worth saving.
+        log_proposals(
+            req.session_id,
+            enriched,
+            status="pending" if enriched else "empty",
+            last_message_id=window["last_message_id"],
+        )
+
+    return {
+        "proposals": enriched,
+        "provider_name": provider.name,
+        "dedup": dedup_summary,
+        "jev": jev_summary,
+        "checkpoint": checkpoint_info,
+    }
 
 
 @app.post("/api/proposals/commit", dependencies=[Depends(require_auth)])
@@ -1372,6 +1505,16 @@ async def extract_imported_memories(req: ImportExtractRequest) -> dict[str, Any]
                 ordered_raw.append(item)
 
     enriched = _enrich_proposals(store, ordered_raw, id_prefix="impprop")
+    dedup_summary = None
+    if enriched and req.dedup:
+        enriched, dedup_summary = await dedup_proposals(
+            store, enriched, provider=provider, llm=call_llm, allow_sensitive=req.allow_sensitive
+        )
+    jev_summary = None
+    if enriched and req.jev_gate:
+        enriched, jev_summary = await classify_core_changes(
+            store, enriched, provider=provider, llm=call_llm, allow_sensitive=req.allow_sensitive
+        )
     if enriched:
         log_proposals(None, enriched, status="pending")
 
@@ -1379,6 +1522,8 @@ async def extract_imported_memories(req: ImportExtractRequest) -> dict[str, Any]
         "proposals": enriched,
         "provider_name": provider.name,
         "batches_processed": len(batches),
+        "dedup": dedup_summary,
+        "jev": jev_summary,
     }
 
 

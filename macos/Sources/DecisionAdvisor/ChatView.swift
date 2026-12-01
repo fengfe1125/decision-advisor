@@ -418,7 +418,13 @@ struct ChatView: View {
                         Task { await state.extractProposals() }
                     }
                     .disabled(state.isExtractingProposals || state.isStreaming)
-                    .help("从当前对话提炼记忆提案（半自动确认写入）")
+                    .help("从当前对话提炼记忆提案（只读上次提炼之后的新消息，半自动确认写入）")
+                    .contextMenu {
+                        Button("重新提炼最近消息") {
+                            Task { await state.extractProposals(reprocess: true) }
+                        }
+                        .disabled(state.isExtractingProposals || state.isStreaming)
+                    }
                 }
 
                 Spacer(minLength: 6)
@@ -1253,8 +1259,14 @@ struct ProposalConfirmationSheet: View {
     @Environment(AppState.self) private var state
     @Environment(\.dismiss) private var dismiss
 
+    @State private var showFolded = false
+
     private var selectedCount: Int {
         state.proposals.filter(\.selected).count
+    }
+
+    private var foldedCount: Int {
+        state.proposals.filter(\.isFolded).count
     }
 
     var body: some View {
@@ -1301,7 +1313,34 @@ struct ProposalConfirmationSheet: View {
             ScrollView {
                 VStack(spacing: 14) {
                     ForEach($state.proposals) { $prop in
-                        ProposalCardView(proposal: $prop)
+                        if !prop.isFolded {
+                            ProposalCardView(proposal: $prop)
+                        }
+                    }
+
+                    if foldedCount > 0 {
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.16)) { showFolded.toggle() }
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: showFolded ? "chevron.down" : "chevron.right")
+                                    .font(.system(size: 9.5, weight: .semibold))
+                                Text("\(foldedCount) 条核心自我只是重复确认，默认不写入")
+                                Spacer()
+                            }
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Theme.textSecondary)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+
+                        if showFolded {
+                            ForEach($state.proposals) { $prop in
+                                if prop.isFolded {
+                                    ProposalCardView(proposal: $prop)
+                                }
+                            }
+                        }
                     }
                 }
                 .padding(20)
@@ -1343,6 +1382,147 @@ struct ProposalConfirmationSheet: View {
         .frame(width: 740, height: 610)
         .background(Theme.canvasBg)
         .tint(Theme.accent)
+    }
+}
+
+/// 写入前去重检查的结论：重复建议跳过，或已改写为更新 / 合并进已有文档。
+private struct ProposalDedupNotice: View {
+    let dedup: ProposalDedupInfo
+
+    private var headline: String {
+        if dedup.blindUpdate == true {
+            return dedup.action == "skip"
+                ? String(localized: "原文已包含这些信息，建议跳过")
+                : String(localized: "已与原文合并，避免覆盖原有内容")
+        }
+        switch dedup.action {
+        case "skip": return String(localized: "已有相似记忆，建议跳过：\(dedup.targetPath)")
+        case "update": return String(localized: "已改为更新已有记忆（原计划新建 \(dedup.originalPath)）")
+        default: return String(localized: "已合并进已有记忆（原计划新建 \(dedup.originalPath)）")
+        }
+    }
+
+    private var tint: Color { dedup.action == "skip" ? Theme.warning : Theme.accent }
+    private var fill: Color { dedup.action == "skip" ? Theme.warningSoft : Theme.accentSoft }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: dedup.action == "skip" ? "doc.on.doc" : "arrow.triangle.merge")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(tint)
+                .padding(.top, 1)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    Text(headline)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                    if dedup.backfill {
+                        Text("补录旧信息")
+                            .font(.system(size: 10.5, weight: .semibold))
+                            .foregroundStyle(Theme.textSecondary)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 1.5)
+                            .background(Theme.surfaceSubtle, in: Capsule())
+                    }
+                }
+                if !dedup.reason.isEmpty {
+                    Text(dedup.reason)
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(10)
+        .background(fill.opacity(0.7), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+}
+
+/// 核心自我变化分类（JEV gate）：冲突高亮并引用原文，重复确认则弱化显示。
+private struct ProposalJevNotice: View {
+    let jev: ProposalJevInfo
+
+    private var headline: String {
+        switch jev.changeType {
+        case "conflict": return String(localized: "与现有画像冲突")
+        case "boundary_change": return String(localized: "规则适用范围变化")
+        case "new_rule": return String(localized: "新增规则")
+        case "reinforcement": return String(localized: "只是重复确认已有画像，默认不写入")
+        case "none": return String(localized: "对核心自我没有实质变化，默认不写入")
+        default: return String(localized: "未能自动判断变化类型，请人工核对")
+        }
+    }
+
+    private var icon: String {
+        switch jev.changeType {
+        case "conflict": return "exclamationmark.triangle.fill"
+        case "boundary_change": return "arrow.left.and.right.square"
+        case "new_rule": return "plus.square"
+        case "reinforcement", "none": return "checkmark.seal"
+        default: return "questionmark.square"
+        }
+    }
+
+    private var tint: Color {
+        switch jev.changeType {
+        case "conflict": return Theme.danger
+        case "boundary_change", "unclassified": return Theme.warning
+        case "new_rule": return Theme.accent
+        default: return Theme.textSecondary
+        }
+    }
+
+    private var fill: Color {
+        switch jev.changeType {
+        case "conflict": return Theme.dangerSoft
+        case "boundary_change", "unclassified": return Theme.warningSoft
+        case "new_rule": return Theme.accentSoft
+        default: return Theme.surfaceSubtle
+        }
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: icon)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(tint)
+                .padding(.top, 1)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(headline)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                if !jev.conflictQuote.isEmpty {
+                    HStack(alignment: .top, spacing: 6) {
+                        Rectangle().fill(tint).frame(width: 2)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("原文：\(jev.conflictQuote)")
+                                .foregroundStyle(Theme.textPrimary)
+                            if !jev.newStatement.isEmpty {
+                                Text("现在：\(jev.newStatement)")
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                        }
+                        .font(.system(size: 12))
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                } else if jev.quoteVerified == false {
+                    Text("模型引用的原文在文件中找不到，已隐藏，请打开 Diff 核对")
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                if !jev.reason.isEmpty {
+                    Text(jev.reason)
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(10)
+        .background(fill.opacity(0.7), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }
 
@@ -1403,6 +1583,14 @@ private struct ProposalCardView: View {
                 .font(.system(size: 13))
                 .lineSpacing(4)
                 .foregroundStyle(Theme.textSecondary)
+
+            if let jev = proposal.jev {
+                ProposalJevNotice(jev: jev)
+            }
+
+            if let dedup = proposal.dedup, dedup.action != "store" {
+                ProposalDedupNotice(dedup: dedup)
+            }
 
             HStack(spacing: 10) {
                 HStack(spacing: 4) {

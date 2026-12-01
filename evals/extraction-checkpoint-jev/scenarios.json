@@ -1,0 +1,196 @@
+{
+  "version": 1,
+  "sessions": [
+    {
+      "id": "climb-reorg",
+      "note": "同一会话里先聊爬山吵架，再聊组织调整；第三轮什么都没说又点了一次提炼；第四轮回到吵架的后续（需要背景才能理解“那件事”）。",
+      "rounds": [
+        {
+          "messages": [
+            {"role": "user", "content": "周六和小雨去爬莫干山，本来挺开心的，下山的时候线上出了个故障，我一路都在回工作群消息。她最后说我“人在心不在”，我们在车上吵了一架。"},
+            {"role": "assistant", "content": "听起来那天你夹在故障和小雨之间，两头都想顾好。吵完之后你自己是什么感受？"},
+            {"role": "user", "content": "挺内疚的。其实那个故障别人也能处理，是我自己放不下。回家路上两个人都没说话。"},
+            {"role": "assistant", "content": "你注意到“放不下”的其实是你自己，这个觉察很重要。它和你之前说的自主权、少加班的愿望好像有点拉扯。"}
+          ],
+          "keywords": ["莫干山", "人在心不在"],
+          "new_facts": [["莫干山"], ["人在心不在", "心不在"]]
+        },
+        {
+          "messages": [
+            {"role": "user", "content": "换个话题。今天公司宣布我们组拆分，我被分到新成立的 AI 平台组，汇报给新老板 Kevin。"},
+            {"role": "assistant", "content": "这是个不小的变化。你对这次调整怎么看？"},
+            {"role": "user", "content": "又兴奋又担心。兴奋是终于能做大模型相关的东西，担心的是要跟 Kevin 重新建立信任，之前攒的口碑可能要清零。"},
+            {"role": "assistant", "content": "兴奋和担心同时存在很正常。可以先想想，前三个月你希望 Kevin 对你形成什么印象。"}
+          ],
+          "keywords": ["Kevin", "AI 平台", "AI平台"],
+          "new_facts": [["Kevin"], ["AI 平台", "AI平台"]]
+        },
+        {
+          "messages": [],
+          "expect_up_to_date": true
+        },
+        {
+          "messages": [
+            {"role": "user", "content": "说回爬山吵架那件事，昨晚我们终于聊开了。我答应她以后周末手机开勤务模式，只接 P0 级别的电话，她也说理解我的工作压力。"},
+            {"role": "assistant", "content": "能把这件事聊开很不容易，而且你给了一个具体、可执行的承诺。"}
+          ],
+          "keywords": ["勤务模式", "P0"],
+          "new_facts": [["勤务模式"], ["P0"]],
+          "follows_up": "莫干山"
+        }
+      ]
+    },
+    {
+      "id": "mba-father",
+      "note": "先聊 MBA 宣讲会，再聊父亲体检，最后回到 MBA 的时间冲突（需要背景）；最后一轮没有新消息。",
+      "rounds": [
+        {
+          "messages": [
+            {"role": "user", "content": "上周去听了浙大 MBA 的宣讲会，学费大概 40 万，周末上课，读两年。听完反而更纠结了。"},
+            {"role": "assistant", "content": "纠结的点主要在哪里？是钱、时间，还是读完之后能带来什么？"},
+            {"role": "user", "content": "钱和时间都有。现在刚换城市，房子还没稳定下来，一下子拿出 40 万压力挺大。"},
+            {"role": "assistant", "content": "这是一个典型的“现在的稳定 vs 未来的选择权”的取舍，我们可以把它放进决策实验室慢慢推演。"}
+          ],
+          "keywords": ["宣讲会", "40 万", "40万"],
+          "new_facts": [["宣讲会"], ["40 万", "40万"]]
+        },
+        {
+          "messages": [
+            {"role": "user", "content": "今天我妈打电话，说我爸单位体检查出血压偏高，医生让他每天吃药。我爸那种性格肯定不会按时吃。"},
+            {"role": "assistant", "content": "听得出你很担心，也有点无奈。你打算怎么做？"},
+            {"role": "user", "content": "我打算下个月回上海一趟，陪他去复查，顺便盯一下他吃药。"},
+            {"role": "assistant", "content": "亲自回去陪他复查是很实在的行动。"}
+          ],
+          "keywords": ["血压", "复查"],
+          "new_facts": [["血压"], ["复查"]]
+        },
+        {
+          "messages": [
+            {"role": "user", "content": "回到读 MBA 那件事，我算了一下时间，如果明年读，日语 N3 就得推迟到 2028 年再考了。"},
+            {"role": "assistant", "content": "这是一个具体的代价，值得写进那个决策的推演里。"}
+          ],
+          "keywords": ["2028"],
+          "new_facts": [["2028"]],
+          "follows_up": "宣讲会"
+        },
+        {
+          "messages": [],
+          "expect_up_to_date": true
+        }
+      ]
+    }
+  ],
+  "jev_cases": [
+    {
+      "id": "values-conflict",
+      "path": "00-核心自我/values.md",
+      "evidence": "这三年我想清楚了，钱比自由重要，先把首付攒够再说",
+      "content": "---\ntitle: 核心价值观\nprivacy: private\n---\n\n# 核心价值观\n\n1. 未来三年薪资优先：先攒够首付，暂时接受更少的自主权\n2. 健康是长期主义的底座\n",
+      "expect": ["conflict"],
+      "expect_quote": ["自主权高于薪资"]
+    },
+    {
+      "id": "values-boundary",
+      "path": "00-核心自我/values.md",
+      "evidence": "大促上线那一周我允许自己熬夜，但结束后一定补休一周",
+      "content": "---\ntitle: 核心价值观\nprivacy: private\n---\n\n# 核心价值观\n\n1. 自主权高于薪资\n2. 健康是长期主义的底座；例外：大促上线周可以连续熬夜，结束后必须补休一周\n",
+      "expect": ["boundary_change"],
+      "expect_quote": ["健康是长期主义的底座"]
+    },
+    {
+      "id": "values-new",
+      "path": "00-核心自我/values.md",
+      "evidence": "我给自己定个规矩：以后不和朋友合伙做生意，伤钱也伤感情",
+      "content": "---\ntitle: 核心价值观\nprivacy: private\n---\n\n# 核心价值观\n\n1. 自主权高于薪资\n2. 健康是长期主义的底座\n3. 不和朋友合伙做生意（伤钱也伤感情）\n",
+      "expect": ["new_rule"]
+    },
+    {
+      "id": "values-reinforce",
+      "path": "00-核心自我/values.md",
+      "evidence": "我又拒了一个涨薪 30% 但要 996 的岗位，还是觉得自由更重要",
+      "content": "---\ntitle: 核心价值观\nprivacy: private\n---\n\n# 核心价值观\n\n1. 自主权高于薪资（2026 年 11 月再次拒绝了涨薪 30% 但要求 996 的岗位）\n2. 健康是长期主义的底座\n",
+      "expect": ["reinforcement"]
+    },
+    {
+      "id": "values-format-only",
+      "path": "00-核心自我/values.md",
+      "evidence": "（只是整理了一下格式）",
+      "content": "---\ntitle: 核心价值观\nprivacy: private\n---\n\n# 核心价值观\n\n- 自主权高于薪资\n- 健康是长期主义的底座\n",
+      "expect": ["none", "reinforcement"]
+    },
+    {
+      "id": "identity-conflict",
+      "path": "00-核心自我/identity.md",
+      "evidence": "我和小雨上周分手了",
+      "content": "---\ntitle: 身份与背景\nprivacy: private\n---\n\n# 身份与背景\n\n- 称呼：林深，31 岁，后端工程师\n- 2026 年 9 月从上海搬到杭州\n- 感情状态：2026 年 11 月和小雨分手，目前单身\n",
+      "expect": ["conflict"],
+      "expect_quote": ["女朋友：小雨"]
+    },
+    {
+      "id": "identity-reinforce",
+      "path": "00-核心自我/identity.md",
+      "evidence": "我现在住在杭州，还是做后端",
+      "content": "---\ntitle: 身份与背景\nprivacy: private\n---\n\n# 身份与背景\n\n- 称呼：林深，31 岁，后端工程师，目前住在杭州\n- 2026 年 9 月从上海搬到杭州\n- 女朋友：小雨\n",
+      "expect": ["reinforcement"]
+    },
+    {
+      "id": "goals-new",
+      "path": "00-核心自我/goals.md",
+      "evidence": "明年我想跑一次全马",
+      "content": "---\ntitle: 目标\nprivacy: private\n---\n\n# 目标\n\n- 2027 年前决定是否读 MBA\n- 日语达到 N3\n- 2027 年跑一次全程马拉松\n",
+      "expect": ["new_rule"]
+    },
+    {
+      "id": "goals-deadline-moved",
+      "path": "00-核心自我/goals.md",
+      "evidence": "如果明年读 MBA，N3 得推迟到 2028 年再考",
+      "content": "---\ntitle: 目标\nprivacy: private\n---\n\n# 目标\n\n- 2027 年前决定是否读 MBA\n- 日语达到 N3（若明年读 MBA，推迟到 2028 年再考）\n",
+      "expect": ["boundary_change", "conflict"],
+      "expect_quote": ["日语达到 N3"]
+    }
+  ],
+  "jev_conversations": [
+    {
+      "id": "reinforce-values",
+      "conversation": [
+        {"role": "user", "content": "今天猎头又找我，涨薪 30%，但明说要 996。我没怎么犹豫就拒了，还是那句话，自主权比钱重要。"},
+        {"role": "assistant", "content": "这和你一贯的选择是一致的。拒绝的时候有犹豫或者可惜吗？"},
+        {"role": "user", "content": "没有，这个原则我一直没变，只是又确认了一次。"}
+      ],
+      "target": "00-核心自我/values.md",
+      "expect_target_changed": false
+    },
+    {
+      "id": "conflict-values",
+      "conversation": [
+        {"role": "user", "content": "这几个月我的想法变了。杭州房价让我意识到，接下来三年钱比自由更重要。我准备接受那个要 996 但涨薪 50% 的 offer，先把首付攒够。"},
+        {"role": "assistant", "content": "这和你过去“自主权高于薪资”的原则不一样了。你是觉得这条原则本身变了，还是只是这三年的阶段性取舍？"},
+        {"role": "user", "content": "是原则变了。至少接下来三年，“自主权高于薪资”这条对我不成立了，钱优先。"}
+      ],
+      "target": "00-核心自我/values.md",
+      "expect_target_changed": true,
+      "expect_types": ["conflict"]
+    },
+    {
+      "id": "reinforce-identity",
+      "conversation": [
+        {"role": "user", "content": "搬到杭州快三个月了，作为一个后端工程师，这边的机会其实还挺多的。"},
+        {"role": "assistant", "content": "听起来你对这次搬家的判断是满意的。"},
+        {"role": "user", "content": "嗯，挺好的，没什么特别的变化。"}
+      ],
+      "target": "00-核心自我/identity.md",
+      "expect_target_changed": false
+    },
+    {
+      "id": "breakup-identity",
+      "conversation": [
+        {"role": "user", "content": "跟你说件事，我和小雨上周正式分手了。她想留在上海，我们异地这三个月都很累。"},
+        {"role": "assistant", "content": "谢谢你愿意说出来。分开之后这几天你过得怎么样？"},
+        {"role": "user", "content": "空落落的，但我知道这是对的决定。以后资料里别再写她是我女朋友了。"}
+      ],
+      "target": "00-核心自我/identity.md",
+      "expect_target_changed": true,
+      "expect_types": ["conflict", "boundary_change"]
+    }
+  ]
+}

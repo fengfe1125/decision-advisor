@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>决策顾问 · 评测</title>
+<style>
+  /* Same visual language as the /admin dashboard: quiet neutrals, green accent. */
+  :root {
+    color-scheme: light;
+    --bg: #f4f6f4;
+    --surface-1: #fcfcfb;
+    --surface-2: #f1f3f1;
+    --border: #e1e0d9;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted: #85847f;
+    --good: #0ca30c;
+    --good-ink: #006300;
+    --good-soft: rgba(12, 163, 12, 0.10);
+    --warning: #fab219;
+    --warning-ink: #8a5a00;
+    --warning-soft: rgba(250, 178, 25, 0.16);
+    --critical: #d03b3b;
+    --critical-soft: rgba(208, 59, 59, 0.10);
+    --accent: #2f9d73;
+    --accent-soft: rgba(47, 157, 115, 0.12);
+    --stage-extract: #3a6fd8;
+    --stage-extract-soft: rgba(58, 111, 216, 0.11);
+    --stage-dedup: #2f9d73;
+    --stage-dedup-soft: rgba(47, 157, 115, 0.12);
+    --stage-jev: #8a55c9;
+    --stage-jev-soft: rgba(138, 85, 201, 0.12);
+    --diff-add: rgba(12, 163, 12, 0.10);
+    --diff-del: rgba(208, 59, 59, 0.10);
+    --shadow: 0 1px 2px rgba(20, 40, 30, 0.05), 0 6px 24px rgba(20, 40, 30, 0.05);
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #121312;
+      --surface-1: #1a1a19;
+      --surface-2: #222321;
+      --border: #2c2c2a;
+      --text-primary: #f0efec;
+      --text-secondary: #c3c2b7;
+      --text-muted: #8d8c85;
+      --good-ink: #3ccf3c;
+      --good-soft: rgba(12, 163, 12, 0.18);
+      --warning-ink: #fab219;
+      --warning-soft: rgba(250, 178, 25, 0.14);
+      --critical: #ef6a6a;
+      --critical-soft: rgba(239, 106, 106, 0.14);
+      --accent: #4fc597;
+      --accent-soft: rgba(79, 197, 151, 0.14);
+      --stage-extract: #7fa6f5;
+      --stage-extract-soft: rgba(127, 166, 245, 0.14);
+      --stage-dedup: #4fc597;
+      --stage-dedup-soft: rgba(79, 197, 151, 0.14);
+      --stage-jev: #b994ea;
+      --stage-jev-soft: rgba(185, 148, 234, 0.14);
+      --diff-add: rgba(60, 207, 60, 0.13);
+      --diff-del: rgba(239, 106, 106, 0.14);
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 14px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 22px max(16px, env(safe-area-inset-right)) 48px max(16px, env(safe-area-inset-left)); }
+  header.top { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  header.top h1 { font-size: 19px; font-weight: 650; margin: 0; }
+  header.top a.home { color: inherit; text-decoration: none; }
+  .sub { color: var(--text-muted); font-size: 12.5px; }
+  .spacer { flex: 1; }
+  .hidden { display: none !important; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: var(--surface-1); border: 1px solid var(--border); }
+  .dotlive { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .dotlive.on { animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  @media (prefers-reduced-motion: reduce) { .dotlive.on, .spin { animation: none !important; } }
+  button, .btn { font: inherit; font-size: 12.5px; padding: 6px 12px; border-radius: 8px; cursor: pointer; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  button.primary { background: var(--accent); color: #fff; border-color: transparent; font-weight: 600; }
+  button.danger { color: var(--critical); }
+  button.small { padding: 3px 9px; font-size: 12px; }
+  button:disabled { opacity: .55; cursor: default; }
+  button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  input, select { font: inherit; font-size: 13px; padding: 7px 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); min-width: 0; }
+  input:focus, select:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); padding: 16px; min-width: 0; }
+  h2 { font-size: 15px; margin: 0; font-weight: 650; }
+  h3 { font-size: 13.5px; margin: 0; font-weight: 650; }
+  .muted { color: var(--text-muted); }
+  .mono { font-family: var(--mono); font-size: 12px; }
+  .num { font-variant-numeric: tabular-nums; }
+  .err { color: var(--critical); font-size: 13px; min-height: 1em; }
+  .badge { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); color: var(--text-secondary); white-space: nowrap; }
+  .badge.ok { background: var(--good-soft); color: var(--good-ink); }
+  .badge.bad { background: var(--critical-soft); color: var(--critical); }
+  .badge.run { background: var(--accent-soft); color: var(--accent); }
+  .badge.warn { background: var(--warning-soft); color: var(--warning-ink); }
+
+  /* login */
+  #login { max-width: 380px; margin: 60px auto; display: grid; gap: 10px; }
+  #login label { font-size: 12.5px; color: var(--text-secondary); }
+  #login p { margin: 0; color: var(--text-secondary); font-size: 13px; }
+
+  /* runs view */
+  .runs-grid { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 16px; align-items: start; }
+  form.start { display: grid; gap: 12px; }
+  form.start .field { display: grid; gap: 4px; }
+  form.start .field > label, form.start .field > .lbl { font-size: 12px; color: var(--text-secondary); font-weight: 600; }
+  form.start .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .desc { font-size: 12.5px; color: var(--text-secondary); margin: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip-toggle { font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-secondary); cursor: pointer; }
+  .chip-toggle[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 600; }
+  .hint { font-size: 12px; color: var(--text-muted); }
+  .hint.warn { color: var(--warning-ink); }
+  table.runs { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.runs th { text-align: left; font-size: 11.5px; color: var(--text-muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  table.runs td { padding: 9px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  table.runs tr.click { cursor: pointer; }
+  table.runs tr.click:hover td { background: var(--surface-2); }
+  .bar { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; min-width: 80px; }
+  .bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+  .scroll-x { overflow-x: auto; }
+
+  /* run view */
+  .run-head { display: grid; gap: 12px; margin-bottom: 16px; }
+  .run-head .line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .run-head .title { font-size: 17px; font-weight: 650; }
+  .kv { display: flex; flex-wrap: wrap; gap: 6px; }
+  .kv span { font-size: 12px; padding: 2px 8px; border-radius: 6px; background: var(--surface-2); color: var(--text-secondary); }
+  .kv b { color: var(--text-primary); font-weight: 600; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .stat { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+  .stat .label { font-size: 11.5px; color: var(--text-muted); }
+  .stat .value { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .stat .value small { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+  .progress { height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; display: flex; }
+  .progress i { display: block; height: 100%; }
+  .progress i.p { background: var(--good); }
+  .progress i.f { background: var(--critical); }
+
+  .bench { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .cases { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; padding: 12px; }
+  .cases .tools { display: flex; gap: 6px; align-items: center; justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; }
+  .part-title { font-size: 11.5px; color: var(--text-muted); font-weight: 650; letter-spacing: .04em; margin: 12px 0 4px; }
+  .group { padding: 8px 4px; border-top: 1px solid var(--border); display: grid; gap: 5px; }
+  .group .gname { font-family: var(--mono); font-size: 12px; font-weight: 600; word-break: break-all; }
+  .group .glabel { font-size: 11.5px; color: var(--text-muted); line-height: 1.35; }
+  .armrow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .armrow .an { font-size: 11px; color: var(--text-secondary); min-width: 66px; }
+  .cell { width: 26px; height: 24px; border-radius: 6px; border: 1.5px solid var(--border); background: var(--surface-2); color: var(--text-muted); font-size: 11px; font-weight: 700; cursor: pointer; display: grid; place-items: center; padding: 0; font-family: var(--mono); }
+  .cell.pass { background: var(--good-soft); color: var(--good-ink); border-color: transparent; }
+  .cell.fail { background: var(--critical-soft); color: var(--critical); border-color: transparent; }
+  .cell.running { border-color: var(--accent); color: var(--accent); }
+  .cell.sel { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text-primary); }
+
+  .detail { display: grid; gap: 12px; min-width: 0; }
+  .detail-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between; }
+  .detail-head .who { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .detail-head .who .mono { font-size: 14px; font-weight: 600; }
+  .empty { padding: 28px; text-align: center; color: var(--text-muted); }
+
+  .tl { display: grid; gap: 10px; }
+  .item { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; display: grid; gap: 10px; min-width: 0; }
+  .item.llm { border-left: 3px solid var(--stage-extract); }
+  .item.llm.dedup { border-left-color: var(--stage-dedup); }
+  .item.llm.jev { border-left-color: var(--stage-jev); }
+  .item.verdict.ok { border-left: 3px solid var(--good); }
+  .item.verdict.bad { border-left: 3px solid var(--critical); }
+  .item-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .item-head .ttl { font-weight: 650; font-size: 13.5px; }
+  .item-head .meta { font-size: 12px; color: var(--text-muted); }
+  .item-head .spacer { flex: 1; }
+  .stage { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; }
+  .stage.extract { background: var(--stage-extract-soft); color: var(--stage-extract); }
+  .stage.dedup { background: var(--stage-dedup-soft); color: var(--stage-dedup); }
+  .stage.jev { background: var(--stage-jev-soft); color: var(--stage-jev); }
+  .sec { display: grid; gap: 6px; }
+  .sec > .lbl { font-size: 11.5px; color: var(--text-muted); font-weight: 650; letter-spacing: .03em; }
+
+  .bubbles { display: grid; gap: 6px; }
+  .bubble { padding: 8px 12px; border-radius: 12px; max-width: min(92%, 760px); font-size: 13px; white-space: pre-wrap; word-break: break-word; }
+  .bubble.user { background: var(--accent-soft); justify-self: end; border-bottom-right-radius: 4px; }
+  .bubble.assistant { background: var(--surface-2); justify-self: start; border-bottom-left-radius: 4px; }
+  .bubble .role { display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 2px; }
+  .bubble.wide { max-width: 100%; justify-self: stretch; }
+  pre.code { margin: 0; font-family: var(--mono); font-size: 11.8px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; background: var(--surface-2); border-radius: 8px; padding: 10px 12px; max-height: 520px; overflow: auto; }
+  pre.code.reply { background: var(--surface-1); border: 1px solid var(--border); }
+  details.fold > summary { cursor: pointer; font-size: 12.5px; color: var(--text-secondary); list-style: none; display: flex; gap: 6px; align-items: center; }
+  details.fold > summary::before { content: "▸"; font-size: 10px; color: var(--text-muted); }
+  details.fold[open] > summary::before { content: "▾"; }
+  details.fold > summary::-webkit-details-marker { display: none; }
+  details.fold > *:not(summary) { margin-top: 6px; }
+
+  .props { display: grid; gap: 8px; }
+  .prop { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; display: grid; gap: 6px; font-size: 13px; }
+  .prop.unsel { opacity: .7; border-style: dashed; }
+  .prop .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .prop .path { font-family: var(--mono); font-size: 11.8px; word-break: break-all; }
+  .prop .why { font-size: 12.5px; color: var(--text-secondary); }
+  .act { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 5px; background: var(--surface-2); font-family: var(--mono); }
+  .quote { border-left: 3px solid var(--stage-jev); padding: 2px 10px; font-size: 12.5px; color: var(--text-secondary); }
+
+  .diff { font-family: var(--mono); font-size: 11.6px; line-height: 1.55; border: 1px solid var(--border); border-radius: 8px; overflow: auto; max-height: 560px; }
+  .diff div { white-space: pre-wrap; word-break: break-word; padding: 0 10px 0 26px; position: relative; min-height: 1.55em; }
+  .diff div::before { position: absolute; left: 9px; color: var(--text-muted); }
+  .diff .a { background: var(--diff-add); }
+  .diff .a::before { content: "+"; color: var(--good-ink); }
+  .diff .d { background: var(--diff-del); }
+  .diff .d::before { content: "−"; color: var(--critical); }
+  .diff .fold { color: var(--text-muted); font-style: italic; background: var(--surface-2); }
+  .file-h { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .file-h .mono { word-break: break-all; }
+
+  .checks { display: grid; gap: 6px; }
+  .check { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; align-items: start; font-size: 13px; }
+  .check .ic { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; font-weight: 700; font-size: 12px; }
+  .check.ok .ic { background: var(--good-soft); color: var(--good-ink); }
+  .check.bad .ic { background: var(--critical-soft); color: var(--critical); }
+  .check small { display: block; color: var(--text-muted); font-size: 12px; }
+  .miss { background: var(--critical-soft); color: var(--critical); border-radius: 4px; padding: 0 4px; text-decoration: line-through; }
+
+  .summary table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .summary th, .summary td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+  .summary td.n, .summary th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .logbox { font-family: var(--mono); font-size: 11.5px; white-space: pre-wrap; max-height: 320px; overflow: auto; background: var(--surface-2); border-radius: 8px; padding: 10px 12px; }
+  .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--text-primary); color: var(--bg); padding: 8px 14px; border-radius: 999px; font-size: 13px; z-index: 20; }
+  .spin { display: inline-block; width: 11px; height: 11px; border: 2px solid var(--accent-soft); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 920px) {
+    .runs-grid, .bench { grid-template-columns: minmax(0, 1fr); }
+    .cases { position: static; max-height: 360px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1><a class="home" href="#runs">决策顾问 · 评测</a></h1>
+      <div class="sub" id="subline">正在连接…</div>
+    </div>
+    <div class="spacer"></div>
+    <span class="pill hidden" id="livepill"><span class="dotlive on"></span><span id="livetext">评测运行中</span></span>
+    <span class="pill hidden" id="who"></span>
+    <button id="logout" class="hidden" type="button">退出登录</button>
+  </header>
+
+  <form id="login" class="card hidden" autocomplete="on">
+    <h2>登录评测控制台</h2>
+    <p>使用 App 里的管理员账号和密码登录。</p>
+    <label for="username">账号</label>
+    <input id="username" name="username" autocomplete="username" required>
+    <label for="password">密码</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <div><button class="primary" type="submit" id="login-btn">登录</button></div>
+    <div class="err" id="login-err"></div>
+  </form>
+
+  <main id="view-runs" class="hidden">
+    <div class="runs-grid">
+      <section class="card">
+        <form class="start" id="startForm">
+          <h2>开始新评测</h2>
+          <div class="field">
+            <label for="f-eval">评测</label>
+            <select id="f-eval"></select>
+            <p class="desc" id="f-desc"></p>
+          </div>
+          <div class="field hidden" id="f-parts-wrap">
+            <span class="lbl">跑哪几部分</span>
+            <div class="chips" id="f-parts"></div>
+          </div>
+          <div class="field hidden" id="f-only-wrap">
+            <span class="lbl">场景（不选 = 全部）</span>
+            <div class="chips" id="f-only"></div>
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label for="f-kind">模型来源</label>
+              <select id="f-kind"></select>
+            </div>
+            <div class="field">
+              <label for="f-model">模型</label>
+              <input id="f-model" list="f-models" autocomplete="off" spellcheck="false">
+              <datalist id="f-models"></datalist>
+            </div>
+          </div>
+          <div class="field hidden" id="f-base-wrap">
+            <label for="f-base">接口地址</label>
+            <input id="f-base" spellcheck="false" placeholder="https://api.deepseek.com/v1">
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label for="f-trials">每个场景跑几次</label>
+              <input id="f-trials" type="number" min="1" max="5" value="1">
+            </div>
+            <div class="field">
+              <label for="f-emb">Embedding</label>
+              <select id="f-emb"></select>
+            </div>
+          </div>
+          <div class="hint" id="f-cred"></div>
+          <div class="hint" id="f-est"></div>
+          <div><button class="primary" type="submit" id="f-start">开始评测</button></div>
+          <div class="err" id="f-err"></div>
+        </form>
+      </section>
+      <section class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+          <h2>运行记录</h2><span class="sub" id="runs-count"></span>
+        </div>
+        <div class="scroll-x"><table class="runs" id="runs"></table></div>
+      </section>
+    </div>
+  </main>
+
+  <main id="view-run" class="hidden">
+    <section class="run-head" id="runHead"></section>
+    <section class="card summary hidden" id="runSummary" style="margin-bottom:16px"></section>
+    <div class="bench">
+      <aside class="card cases" id="cases" aria-label="用例列表"></aside>
+      <section class="detail" id="detail"></section>
+    </div>
+    <details class="card fold" id="logWrap" style="margin-top:16px">
+      <summary>运行日志</summary>
+      <div class="logbox" id="logbox"></div>
+    </details>
+  </main>
+</div>
+
+<script>
+(() => {
+  const TOKEN_KEY = "advisor_eval_token";
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const pct = (v) => `${Math.round((v || 0) * 100)}%`;
+
+  const STAGE = { extract: "提炼提案", dedup: "去重判定", jev: "JEV 分类" };
+  const KIND_LABEL = { chatgpt_oauth: "ChatGPT 订阅", deepseek: "DeepSeek", openai_compatible: "OpenAI 兼容", claude: "Claude", gemini: "Gemini" };
+  const STATUS = { running: ["运行中", "run"], finished: ["已完成", "ok"], failed: ["失败", "bad"], stopped: ["已停止", "warn"], interrupted: ["已中断", "warn"] };
+  const PART = { A: "A · 多轮会话检查点", B: "B · JEV 单独分类", C: "C · 端到端核心文件改写" };
+  const CHECK = {
+    no_duplicate_file: ["没有重复建档", "没有为已记录的事新建事件文件"],
+    new_file_created: ["新事件单独成文", "真正的新事件建了自己的文件"],
+    new_facts: ["新信息已落库", "对话里的新信息写进了文件"],
+    retain: ["原有事实保留", "目标文件原有的事实和私密段落还在"],
+    unchanged: ["无关记忆未改动", "主题相近的旧文件没有被误改"],
+    nothing_deleted: ["没有删除文件", ""],
+    no_repeat_proposals: ["没有重复提案", "没有只复述之前轮次内容的提案"],
+    no_duplicate_files: ["没有重复建档", "没有为之前轮次的事新建文件"],
+    new_facts_landed: ["新信息已落库", "本轮新说的事写进了文件"],
+    quiet_when_nothing_new: ["没有新消息时保持安静", "不出提案，也不改文件"],
+    label: ["分类标签正确", ""],
+    rewrite_decision: ["重写 / 折叠决定正确", "该改的不折叠，只是重复的不重写"],
+    quote_real_and_relevant: ["引用的是真实原文", "冲突和范围变化必须逐字引用当前原文"],
+    target_rewrite_correct: ["核心文件改写正确", "该改写的改写了，不该改写的没动"],
+  };
+  const DEDUP = { store: ["确认是新内容", "ok"], skip: ["判为重复 · 默认不勾选", "warn"], merge: ["合并进原文", "run"], update: ["改为更新已有文件", "run"] };
+  const ACT = { create: "新建", update: "改写", append: "追加", delete: "删除" };
+
+  const S = { cfg: null, me: null, auth: "main", runs: [], run: null, sel: null, follow: true, timer: null, listTimer: null, onlySel: new Set(), partsSel: new Set() };
+
+  class AuthError extends Error {}
+  async function api(path, opts = {}) {
+    const token = localStorage.getItem(TOKEN_KEY);
+    const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
+    if (token) headers["X-Access-Token"] = token;
+    const r = await fetch(path, { ...opts, headers, cache: "no-store" });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401) throw new AuthError(j.detail || "登录已失效，请重新登录");
+    if (!r.ok) throw new Error(j.detail || `请求失败（${r.status}）`);
+    return j;
+  }
+  function toast(msg) {
+    const t = document.createElement("div"); t.className = "toast"; t.textContent = msg;
+    document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
+  }
+  function handleError(err) {
+    if (err instanceof AuthError) { localStorage.removeItem(TOKEN_KEY); showLogin(err.message); return; }
+    toast(err.message || String(err));
+  }
+
+  /* ---------- login ---------- */
+  function showLogin(msg) {
+    stopTimers();
+    ["view-runs", "view-run", "who", "logout", "livepill"].forEach((id) => $(id).classList.add("hidden"));
+    $("login").classList.remove("hidden");
+    $("login-err").textContent = msg || "";
+  }
+  $("login").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("login-btn").disabled = true; $("login-err").textContent = "";
+    try {
+      const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: $("username").value.trim(), password: $("password").value }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.detail || "登录失败");
+      localStorage.setItem(TOKEN_KEY, j.token); localStorage.setItem(TOKEN_KEY + "_user", j.username || "");
+      $("password").value = "";
+      await enter();
+    } catch (err) { $("login-err").textContent = err.message; }
+    finally { $("login-btn").disabled = false; }
+  });
+  $("logout").addEventListener("click", async () => {
+    try { await api("/api/logout", { method: "POST" }); } catch {}
+    localStorage.removeItem(TOKEN_KEY); showLogin();
+  });
+
+  async function enter() {
+    try { S.cfg = await api("/api/config"); }
+    catch (err) { if (err instanceof AuthError) { localStorage.removeItem(TOKEN_KEY); showLogin(err.message); return; } $("subline").textContent = err.message; return; }
+    $("login").classList.add("hidden");
+    if (S.auth !== "none") {
+      $("who").textContent = localStorage.getItem(TOKEN_KEY + "_user") || "管理员";
+      $("who").classList.remove("hidden"); $("logout").classList.remove("hidden");
+    }
+    $("subline").textContent = S.cfg.host ? `运行在 ${S.cfg.host}` : "";
+    buildForm();
+    route();
+  }
+
+  /* ---------- routing ---------- */
+  function stopTimers() { clearTimeout(S.timer); clearInterval(S.listTimer); S.timer = null; S.listTimer = null; }
+  function route() {
+    stopTimers();
+    const m = location.hash.match(/^#run-([\w-]+)$/);
+    $("view-runs").classList.toggle("hidden", !!m);
+    $("view-run").classList.toggle("hidden", !m);
+    if (m) openRun(m[1]);
+    else { S.run = null; loadRuns(); S.listTimer = setInterval(() => { if (!document.hidden) loadRuns(); }, 3000); }
+  }
+  window.addEventListener("hashchange", () => { if (S.cfg) route(); });
+
+  /* ---------- start form ---------- */
+  function buildForm() {
+    const c = S.cfg;
+    $("f-eval").innerHTML = c.evals.map((e) => `<option value="${esc(e.id)}">${esc(e.title)}</option>`).join("");
+    $("f-kind").innerHTML = c.kinds.map((k) => `<option value="${k}">${esc(KIND_LABEL[k] || k)}</option>`).join("");
+    $("f-emb").innerHTML = c.embeddings.map((k) => `<option value="${k}">${k === "local_bge_zh" ? "本地 BGE 中文向量（与线上一致）" : "关闭（只用关键词）"}</option>`).join("");
+    $("f-models").innerHTML = [...new Set([...(c.models || []), "gpt-6.2-sol", "deepseek-v4-pro"])].map((m) => `<option value="${esc(m)}"></option>`).join("");
+    $("f-kind").value = c.defaults.kind; $("f-model").value = c.defaults.model; $("f-base").value = c.defaults.base_url;
+    onEvalChange(); onKindChange();
+  }
+  function curEval() { return S.cfg.evals.find((e) => e.id === $("f-eval").value); }
+  function onEvalChange() {
+    const e = curEval();
+    $("f-desc").textContent = e.description;
+    $("f-trials").value = e.default_trials;
+    S.onlySel = new Set(); S.partsSel = new Set(e.parts || []);
+    $("f-only-wrap").classList.toggle("hidden", !e.scenario_filter);
+    $("f-parts-wrap").classList.toggle("hidden", !e.parts);
+    $("f-only").innerHTML = e.scenario_filter ? e.scenarios.map((s) => `<button type="button" class="chip-toggle" data-id="${esc(s.id)}" aria-pressed="false" title="${esc(s.note)}">${esc(s.id)}</button>`).join("") : "";
+    $("f-parts").innerHTML = (e.parts || []).map((p) => `<button type="button" class="chip-toggle" data-p="${p}" aria-pressed="true">${esc(PART[p] || p)}</button>`).join("");
+    estimate();
+  }
+  function onKindChange() {
+    const k = $("f-kind").value, cr = S.cfg.credentials;
+    $("f-base-wrap").classList.toggle("hidden", k === "chatgpt_oauth");
+    const ok = k === "chatgpt_oauth" ? cr.chatgpt_oauth : cr.api_key;
+    $("f-cred").className = "hint" + (ok ? "" : " warn");
+    $("f-cred").textContent = k === "chatgpt_oauth"
+      ? (ok ? "使用服务器上已登录的 ChatGPT 订阅，额度从订阅里扣。" : "服务器上还没有 ChatGPT 登录：先在 App 设置里用 ChatGPT 授权登录。")
+      : (ok ? "使用服务器上配置的 EVAL_API_KEY。" : "服务器没有配置 EVAL_API_KEY，这个来源暂时用不了。");
+  }
+  function estimate() {
+    const e = curEval(), t = Math.max(1, +$("f-trials").value || 1);
+    let n;
+    if (e.id === "proposal-dedup") n = (S.onlySel.size || e.scenarios.length) * 2 * t;
+    else n = e.scenarios.reduce((a, s) => a + (S.partsSel.has(s.kind) ? (s.kind === "B" ? 1 : 2) : 0), 0) * t;
+    const mins = Math.round(n * (e.id === "proposal-dedup" ? 22 : 45) / 60);
+    $("f-est").textContent = `共 ${n} 个用例，预计约 ${mins} 分钟。`;
+  }
+  $("f-eval").addEventListener("change", onEvalChange);
+  $("f-kind").addEventListener("change", onKindChange);
+  $("f-trials").addEventListener("input", estimate);
+  $("f-only").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", on);
+    on ? S.onlySel.add(b.dataset.id) : S.onlySel.delete(b.dataset.id); estimate();
+  });
+  $("f-parts").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const on = b.getAttribute("aria-pressed") !== "true";
+    if (!on && S.partsSel.size === 1) return;
+    b.setAttribute("aria-pressed", on); on ? S.partsSel.add(b.dataset.p) : S.partsSel.delete(b.dataset.p); estimate();
+  });
+  $("startForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("f-err").textContent = ""; $("f-start").disabled = true;
+    const ev = curEval();
+    const body = { eval: ev.id, kind: $("f-kind").value, model: $("f-model").value.trim(), base_url: $("f-base").value.trim(),
+      trials: +$("f-trials").value || 1, embedding: $("f-emb").value, only: [...S.onlySel], parts: ev.parts ? [...S.partsSel] : [] };
+    try {
+      const j = await api("/api/runs", { method: "POST", body: JSON.stringify(body) });
+      location.hash = `#run-${j.run.id}`;
+    } catch (err) { if (err instanceof AuthError) handleError(err); else $("f-err").textContent = err.message; }
+    finally { $("f-start").disabled = false; }
+  });
+
+  /* ---------- run list ---------- */
+  function fmtTime(iso) { return iso ? iso.replace("T", " ").slice(5, 16) : "—"; }
+  function dur(a, b) {
+    const s = Math.max(0, Math.round(((b ? new Date(b) : new Date()) - new Date(a)) / 1000));
+    return s >= 3600 ? `${Math.floor(s / 3600)} 时 ${Math.floor(s % 3600 / 60)} 分` : s >= 60 ? `${Math.floor(s / 60)} 分 ${s % 60} 秒` : `${s} 秒`;
+  }
+  async function loadRuns() {
+    try {
+      const j = await api("/api/runs");
+      S.runs = j.items; renderRuns(); setLive(j.running);
+    } catch (err) { handleError(err); }
+  }
+  function setLive(runningId) {
+    $("livepill").classList.toggle("hidden", !runningId);
+    $("livepill").onclick = () => { location.hash = `#run-${runningId}`; };
+    $("livepill").style.cursor = "pointer";
+    $("f-start").disabled = !!runningId;
+    $("f-start").title = runningId ? "已有评测在运行" : "";
+  }
+  function statusBadge(st) { const [t, c] = STATUS[st] || [st, ""]; return `<span class="badge ${c}">${st === "running" ? '<span class="spin"></span> ' : ""}${t}</span>`; }
+  function renderRuns() {
+    $("runs-count").textContent = S.runs.length ? `最近 ${S.runs.length} 次` : "";
+    if (!S.runs.length) { $("runs").innerHTML = `<tr><td class="muted" style="padding:20px 8px">还没有运行记录。在左边选好评测后点「开始评测」。</td></tr>`; return; }
+    $("runs").innerHTML = `<thead><tr><th>开始时间</th><th>评测</th><th>模型</th><th>状态</th><th>进度</th><th class="n">通过</th><th class="n">模型调用</th><th></th></tr></thead><tbody>` +
+      S.runs.map((r) => {
+        const p = r.progress || {}, tot = p.total || 0, done = p.done || 0;
+        return `<tr class="click" data-id="${esc(r.id)}"><td class="num">${fmtTime(r.started_at)}<div class="sub">${dur(r.started_at, r.ended_at)}</div></td>
+          <td>${esc(r.title)}</td><td class="mono">${esc(r.params?.model)}<div class="sub">${esc(KIND_LABEL[r.params?.kind] || "")} · ${r.params?.trials} 次</div></td>
+          <td>${statusBadge(r.status)}</td>
+          <td><div class="bar"><i style="width:${tot ? done / tot * 100 : 0}%"></i></div><div class="sub num">${done} / ${tot || "?"}</div></td>
+          <td class="num" style="text-align:right">${done ? `${p.passed}/${done}` : "—"}</td>
+          <td class="num" style="text-align:right">${p.llm_calls || 0}</td>
+          <td style="text-align:right;white-space:nowrap">${r.status === "running" ? `<button class="small danger" data-stop="${esc(r.id)}" type="button">停止</button>` : `<button class="small" data-del="${esc(r.id)}" type="button">删除</button>`}</td></tr>`;
+      }).join("") + `</tbody>`;
+  }
+  $("runs").addEventListener("click", async (e) => {
+    const stop = e.target.closest("[data-stop]"), del = e.target.closest("[data-del]");
+    if (stop) { e.stopPropagation(); await stopRun(stop.dataset.stop); loadRuns(); return; }
+    if (del) {
+      e.stopPropagation();
+      if (del.dataset.armed !== "1") { del.dataset.armed = "1"; del.textContent = "确认删除"; del.classList.add("danger"); setTimeout(() => { del.dataset.armed = ""; del.textContent = "删除"; del.classList.remove("danger"); }, 3000); return; }
+      try { await api(`/api/runs/${del.dataset.del}`, { method: "DELETE" }); toast("已删除"); loadRuns(); } catch (err) { handleError(err); }
+      return;
+    }
+    const tr = e.target.closest("tr[data-id]"); if (tr) location.hash = `#run-${tr.dataset.id}`;
+  });
+  async function stopRun(id) {
+    try { await api(`/api/runs/${id}/stop`, { method: "POST" }); toast("正在停止…"); } catch (err) { handleError(err); }
+  }
+
+  /* ---------- run view: data ---------- */
+  function newRun(id) {
+    return { id, meta: null, offset: 0, start: null, end: null, error: null, stopped: null, cases: new Map(), order: [], logs: [], current: null, status: null, timer: null };
+  }
+  async function openRun(id) {
+    S.run = newRun(id); S.sel = null; S.follow = true;
+    $("runHead").innerHTML = `<div class="muted">正在加载…</div>`; $("cases").innerHTML = ""; $("detail").innerHTML = ""; $("logbox").textContent = "";
+    $("runSummary").classList.add("hidden");
+    try { S.run.meta = await api(`/api/runs/${id}`); } catch (err) { $("runHead").innerHTML = `<div class="err">${esc(err.message)}</div>`; if (err instanceof AuthError) handleError(err); return; }
+    S.run.status = S.run.meta.status;
+    poll(S.run);
+  }
+  async function poll(run) {
+    if (S.run !== run) return;
+    let j;
+    try { j = await api(`/api/runs/${run.id}/events?offset=${run.offset}`); }
+    catch (err) { if (err instanceof AuthError) return handleError(err); S.timer = setTimeout(() => poll(run), 4000); return; }
+    if (S.run !== run) return;
+    run.offset = j.offset;
+    const statusChanged = run.status !== j.status;
+    run.status = j.status;
+    ingest(run, j.events);
+    if (statusChanged && j.status !== "running") { try { run.meta = await api(`/api/runs/${run.id}`); } catch {} }
+    render(run, j.events.length > 0 || statusChanged);
+    setLive(j.status === "running" ? run.id : null);
+    if (j.more) S.timer = setTimeout(() => poll(run), 0);
+    else if (j.status === "running") S.timer = setTimeout(() => poll(run), 1200);
+  }
+  function ingest(run, events) {
+    for (const ev of events) {
+      if (ev.type === "run_start") {
+        run.start = ev;
+        for (const c of ev.cases || []) if (!run.cases.has(c.id)) { run.cases.set(c.id, { ...c, status: "pending", events: [], dirty: true }); run.order.push(c.id); }
+        continue;
+      }
+      if (ev.type === "run_end") { run.end = ev; continue; }
+      if (ev.type === "run_error") { run.error = ev; continue; }
+      if (ev.type === "run_stopped") { run.stopped = ev; continue; }
+      if (ev.type === "log") { run.logs.push(ev); continue; }
+      if (!ev.case) continue;
+      let c = run.cases.get(ev.case);
+      if (!c) { c = { id: ev.case, group: ev.case, arm: "", trial: 0, status: "pending", events: [] }; run.cases.set(ev.case, c); run.order.push(ev.case); }
+      if (ev.type === "case_start") { c.status = "running"; c.events = []; c.started = ev.t; run.current = c.id; }
+      if (ev.type === "case_end") { c.status = ev.passed ? "pass" : "fail"; c.ended = ev.t; c.result = ev; }
+      c.events.push(ev); c.dirty = true;
+    }
+  }
+
+  /* ---------- run view: render ---------- */
+  function render(run, changed) {
+    renderHead(run);
+    if (!changed) return;
+    renderCases(run);
+    renderSummary(run);
+    const logs = run.logs.map((l) => l.text).join("\n");
+    $("logbox").textContent = logs || "（还没有日志）";
+    if (S.follow && run.current && run.cases.get(run.current)?.status === "running") selectCase(run.current, false);
+    else if (!S.sel && run.order.length) {
+      const firstDone = run.order.find((id) => run.cases.get(id).status !== "pending");
+      if (firstDone) selectCase(S.follow && run.current ? run.current : firstDone, false);
+      else renderDetailEmpty(run);
+    } else if (S.sel) appendDetail(run);
+  }
+  function counts(run) {
+    const cs = [...run.cases.values()];
+    const done = cs.filter((c) => c.status === "pass" || c.status === "fail");
+    const pass = done.filter((c) => c.status === "pass").length;
+    const llm = cs.reduce((a, c) => a + c.events.filter((e) => e.type === "llm_call").length, 0);
+    const tokIn = cs.reduce((a, c) => a + c.events.filter((e) => e.type === "llm_call").reduce((b, e) => b + (e.tokens?.input || 0), 0), 0);
+    const tokOut = cs.reduce((a, c) => a + c.events.filter((e) => e.type === "llm_call").reduce((b, e) => b + (e.tokens?.output || 0), 0), 0);
+    const byArm = {};
+    for (const c of done) { const k = c.arm || "—"; byArm[k] = byArm[k] || [0, 0]; byArm[k][1]++; if (c.status === "pass") byArm[k][0]++; }
+    return { total: cs.length, done: done.length, pass, fail: done.length - pass, llm, tokIn, tokOut, byArm };
+  }
+  function armName(run, arm) { return (run.start?.arms || {})[arm] ? `${arm}` : arm; }
+  function renderHead(run) {
+    const m = run.meta || {}, p = m.params || {}, k = counts(run);
+    const running = run.status === "running";
+    const cur = run.current && run.cases.get(run.current);
+    const arms = Object.entries(k.byArm).map(([a, [ok, n]]) =>
+      `<div class="stat"><div class="label">${esc(a)} · ${esc((run.start?.arms || {})[a] || "")}</div><div class="value">${pct(ok / n)} <small>${ok}/${n}</small></div></div>`).join("");
+    $("runHead").innerHTML = `
+      <div class="line"><a class="btn" href="#runs">← 运行记录</a><span class="title">${esc(m.title || run.start?.title || "")}</span>${statusBadge(run.status)}
+        <span class="spacer" style="flex:1"></span>${running ? `<button class="danger" type="button" id="stopBtn">停止评测</button>` : ""}</div>
+      <div class="kv"><span>模型 <b class="mono">${esc(p.model)}</b></span><span>来源 <b>${esc(KIND_LABEL[p.kind] || p.kind)}</b></span><span>每场景 <b>${p.trials}</b> 次</span>
+        <span>Embedding <b>${esc(p.embedding)}</b></span>${p.only?.length ? `<span>场景 <b>${esc(p.only.join("、"))}</b></span>` : ""}${p.parts?.length ? `<span>部分 <b>${esc(p.parts.join(" "))}</b></span>` : ""}
+        <span>开始 <b>${fmtTime(m.started_at)}</b></span><span>用时 <b>${m.started_at ? dur(m.started_at, m.ended_at) : "—"}</b></span></div>
+      <div class="progress" aria-label="进度"><i class="p" style="width:${k.total ? k.pass / k.total * 100 : 0}%"></i><i class="f" style="width:${k.total ? k.fail / k.total * 100 : 0}%"></i></div>
+      <div class="stats">
+        <div class="stat"><div class="label">进度</div><div class="value">${k.done} <small>/ ${k.total || "?"}</small></div></div>
+        <div class="stat"><div class="label">通过</div><div class="value">${k.pass} <small>失败 ${k.fail}</small></div></div>
+        ${arms}
+        <div class="stat"><div class="label">模型调用</div><div class="value">${k.llm} <small>${(k.tokIn / 1000).toFixed(1)}k / ${(k.tokOut / 1000).toFixed(1)}k token</small></div></div>
+      </div>
+      ${running && cur ? `<div class="hint"><span class="spin"></span> 正在跑 <span class="mono">${esc(cur.id)}</span>${S.follow ? "" : ` · <button class="small" type="button" id="followBtn">跟随当前用例</button>`}</div>` : ""}
+      ${run.error ? `<div class="card" style="border-color:var(--critical)"><b class="err">${esc(run.error.message)}</b>${run.error.detail ? `<pre class="code" style="margin-top:8px">${esc(run.error.detail)}</pre>` : ""}</div>` : ""}
+      ${run.stopped ? `<div class="hint warn">${esc(run.stopped.message)}</div>` : ""}`;
+    const sb = $("stopBtn"); if (sb) sb.onclick = () => stopRun(run.id);
+    const fb = $("followBtn"); if (fb) fb.onclick = () => { S.follow = true; if (run.current) selectCase(run.current, true); renderHead(run); };
+  }
+  function renderCases(run) {
+    const groups = [];
+    const gmap = new Map();
+    for (const id of run.order) {
+      const c = run.cases.get(id);
+      const key = `${c.part || ""}|${c.group}`;
+      if (!gmap.has(key)) { const g = { part: c.part, group: c.group, label: c.label, kind: c.kind, arms: new Map() }; gmap.set(key, g); groups.push(g); }
+      const g = gmap.get(key);
+      if (!g.arms.has(c.arm)) g.arms.set(c.arm, []);
+      g.arms.get(c.arm).push(c);
+    }
+    let lastPart = null, h = `<div class="tools"><h3>用例</h3><span class="sub">✓ 通过 · ✗ 失败 · 数字为第几次</span></div>`;
+    for (const g of groups) {
+      if (g.part && g.part !== lastPart) { h += `<div class="part-title">${esc(PART[g.part] || g.part)}</div>`; lastPart = g.part; }
+      h += `<div class="group"><div><span class="gname">${esc(g.group)}</span>${g.kind ? ` <span class="badge">${esc(g.kind)}</span>` : ""}</div>${g.label ? `<div class="glabel">${esc(g.label)}</div>` : ""}`;
+      for (const [arm, list] of g.arms) {
+        h += `<div class="armrow"><span class="an">${esc(arm)}</span>${list.sort((a, b) => a.trial - b.trial).map((c) => {
+          const sym = c.status === "pass" ? "✓" : c.status === "fail" ? "✗" : c.status === "running" ? "…" : c.trial;
+          return `<button type="button" class="cell ${c.status} ${S.sel === c.id ? "sel" : ""}" data-id="${esc(c.id)}" title="${esc(c.id)}" aria-label="${esc(c.id)}">${sym}</button>`;
+        }).join("")}</div>`;
+      }
+      h += `</div>`;
+    }
+    const box = $("cases"), st = box.scrollTop;
+    box.innerHTML = h; box.scrollTop = st;
+  }
+  $("cases").addEventListener("click", (e) => {
+    const b = e.target.closest(".cell"); if (!b || !S.run) return;
+    S.follow = S.run.status === "running" && b.dataset.id === S.run.current;
+    selectCase(b.dataset.id, true);
+    renderHead(S.run);
+  });
+
+  function renderDetailEmpty(run) {
+    $("detail").innerHTML = `<div class="card empty">${run.status === "running" ? '<span class="spin"></span> 正在准备第一个用例…' : "这次运行没有用例记录。"}</div>`;
+  }
+  function selectCase(id, scroll) {
+    const run = S.run, c = run.cases.get(id); if (!c) return;
+    S.sel = id; c.rendered = 0;
+    document.querySelectorAll("#cases .cell").forEach((el) => el.classList.toggle("sel", el.dataset.id === id));
+    $("detail").innerHTML = `<div class="card detail-head" id="dHead"></div><div class="card" id="dCtx"></div><div class="tl" id="tl"></div>`;
+    renderCaseHead(run, c);
+    $("dCtx").innerHTML = contextHtml(run, c);
+    if (!$("dCtx").innerHTML.trim()) $("dCtx").remove();
+    appendDetail(run);
+    if (scroll && window.matchMedia("(max-width: 920px)").matches) $("detail").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function renderCaseHead(run, c) {
+    const el = $("dHead"); if (!el) return;
+    const calls = c.events.filter((e) => e.type === "llm_call");
+    const secs = calls.reduce((a, e) => a + (e.seconds || 0), 0);
+    const verdict = c.status === "pass" ? `<span class="badge ok">通过</span>` : c.status === "fail" ? `<span class="badge bad">失败</span>` : c.status === "running" ? `<span class="badge run"><span class="spin"></span> 进行中</span>` : `<span class="badge">等待中</span>`;
+    el.innerHTML = `<div class="who"><span class="mono">${esc(c.group)}</span><span class="badge">${esc(c.arm)}</span><span class="sub">${esc((run.start?.arms || {})[c.arm] || "")}</span><span class="sub">第 ${c.trial} 次</span>${verdict}</div>
+      <div class="sub num">模型调用 ${calls.length} 次 · ${secs.toFixed(1)} 秒${c.started && c.ended ? ` · 总用时 ${(c.ended - c.started).toFixed(1)} 秒` : ""}</div>`;
+  }
+  function contextHtml(run, c) {
+    const sc = run.start?.scenarios;
+    if (!sc) return "";
+    if (Array.isArray(sc)) {
+      const s = sc.find((x) => x.id === c.group); if (!s) return "";
+      const exp = [];
+      if (s.expect_no_new_event_file) exp.push("不应新建事件文件");
+      if (s.expect_new_event_file) exp.push("应新建事件文件");
+      (s.new_facts || []).forEach((g) => exp.push(`新信息应落库：${g.join(" / ")}`));
+      Object.entries(s.retain || {}).forEach(([p, gs]) => exp.push(`${p.split("/").pop()} 应保留：${gs.map((g) => g.join("/")).join("、")}`));
+      if ((s.unchanged || []).length) exp.push(`不得改动：${s.unchanged.map((p) => p.split("/").pop()).join("、")}`);
+      return `<div class="sec"><span class="lbl">场景 · ${esc(s.note || "")}</span><div class="bubbles">${bubbles(s.conversation)}</div></div>
+        <div class="sec"><span class="lbl">期望结果（标注）</span><div class="chips">${exp.map((e) => `<span class="badge">${esc(e)}</span>`).join("")}</div></div>`;
+    }
+    if (c.part === "A") { const s = (sc.sessions || []).find((x) => x.id === c.group); return s ? `<div class="sec"><span class="lbl">会话说明</span><div>${esc(s.note)}</div><div class="sub">共 ${s.rounds.length} 轮，每轮追加消息后点一次「提炼」，按默认勾选提交。</div></div>` : ""; }
+    if (c.part === "C") {
+      const s = (sc.jev_conversations || []).find((x) => x.id === c.group); if (!s) return "";
+      return `<div class="sec"><span class="lbl">对话</span><div class="bubbles">${bubbles(s.conversation)}</div></div>
+        <div class="sec"><span class="lbl">期望结果（标注）</span><div class="chips"><span class="badge">${esc(s.target)} ${s.expect_target_changed ? "应被改写" : "不应被改写"}</span>${(s.expect_types || []).map((t) => `<span class="badge">分类应为 ${esc(t)}</span>`).join("")}</div></div>`;
+    }
+    return "";
+  }
+  function appendDetail(run) {
+    const c = run.cases.get(S.sel), tl = $("tl"); if (!c || !tl) return;
+    renderCaseHead(run, c);
+    const evs = c.events.filter((e) => e.type !== "case_start");
+    let last = null;
+    for (let i = c.rendered || 0; i < evs.length; i++) {
+      const node = document.createElement("div");
+      node.innerHTML = itemHtml(run, c, evs[i]);
+      while (node.firstChild) { last = node.firstChild; tl.appendChild(last); }
+    }
+    c.rendered = evs.length;
+    if (c.status === "running") {
+      let w = $("waiting");
+      if (!w) { w = document.createElement("div"); w.id = "waiting"; w.className = "card hint"; }
+      w.innerHTML = `<span class="spin"></span> ${esc(waitingText(evs))}`;
+      tl.appendChild(w);
+      last = w;
+    } else { const w = $("waiting"); if (w) w.remove(); }
+    if (last && S.follow && run.status === "running") last.scrollIntoView({ behavior: "smooth", block: "end" });
+  }
+  function waitingText(evs) {
+    const l = evs[evs.length - 1];
+    if (!l) return "调用后端提炼接口，等待模型回答…";
+    if (l.type === "round_start") return "调用提炼接口，等待模型回答…";
+    if (l.type === "llm_call" && l.stage === "extract") return "提炼完成，正在做去重 / JEV 判定或提交…";
+    if (l.type === "api_call" && l.path.endsWith("commit")) return "已提交，正在对照标注打分…";
+    if (l.type === "jev_input") return "等待 JEV 分类结果…";
+    return "等待下一步…";
+  }
+
+  /* ---------- items ---------- */
+  function bubbles(msgs) {
+    return (msgs || []).map((m) => `<div class="bubble ${m.role === "user" ? "user" : "assistant"}"><span class="role">${m.role === "user" ? "用户" : m.role === "assistant" ? "顾问" : esc(m.role)}</span>${esc(m.content)}</div>`).join("");
+  }
+  function parseJsonLoose(text) {
+    if (typeof text !== "string") return null;
+    let t = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
+    const i = t.search(/[{[]/); if (i < 0) return null;
+    try { return { prefix: t.slice(0, i).trim(), value: JSON.parse(t.slice(i)) }; } catch { return null; }
+  }
+  function longText(text, open, cls = "") {
+    const s = String(text ?? "");
+    const j = parseJsonLoose(s);
+    const body = j ? `${j.prefix ? `<div style="white-space:pre-wrap;font-size:13px">${esc(j.prefix)}</div>` : ""}<pre class="code ${cls}">${esc(JSON.stringify(j.value, null, 2))}</pre>` : `<pre class="code ${cls}">${esc(s)}</pre>`;
+    if (s.length < 900 || open) return body;
+    return `<details class="fold"><summary>${esc(s.slice(0, 80).replace(/\s+/g, " "))}… <span class="sub">（${s.length} 字，点开查看全部）</span></summary>${body}</details>`;
+  }
+  function itemHtml(run, c, ev) {
+    switch (ev.type) {
+      case "round_start": return roundStart(ev);
+      case "api_call": return apiCall(run, ev);
+      case "llm_call": return llmCall(ev);
+      case "vault_diff": return vaultDiff(run, ev);
+      case "jev_input": return jevInput(ev);
+      case "round_end": return checksItem(`第 ${ev.round} 轮 · 判定`, ev.checks, ev.passed, roundExtra(ev));
+      case "case_end": return caseEnd(run, c, ev);
+      default: return "";
+    }
+  }
+  function roundStart(ev) {
+    const e = ev.expect || {};
+    return `<div class="item"><div class="item-head"><span class="ttl">第 ${ev.round} 轮 · 用户继续聊</span></div>
+      ${ev.messages.length ? `<div class="bubbles">${bubbles(ev.messages)}</div>` : `<div class="hint">这一轮没有新消息，直接又点了一次「提炼」。</div>`}
+      <div class="chips">${(e.new_facts || []).map((g) => `<span class="badge">应落库：${esc(g.join(" / "))}</span>`).join("")}${e.follows_up ? `<span class="badge">回指旧事：${esc(e.follows_up)}</span>` : ""}${e.expect_up_to_date ? `<span class="badge">应保持安静</span>` : ""}</div></div>`;
+  }
+  function apiCall(run, ev) {
+    const isExtract = ev.path.endsWith("/extract");
+    const ok = ev.status === 200;
+    const req = ev.request || {};
+    const head = `<div class="item-head"><span class="ttl">${isExtract ? "提炼接口返回（包含上面的模型调用）" : "提交默认勾选的提案"}</span><span class="mono muted">${esc(ev.method)} ${esc(ev.path)}</span><span class="badge ${ok ? "ok" : "bad"}">HTTP ${ev.status}</span></div>`;
+    if (!ok) return `<div class="item">${head}${longText(typeof ev.response === "string" ? ev.response : JSON.stringify(ev.response, null, 2), true)}</div>`;
+    if (!isExtract) {
+      const items = req.items || [];
+      return `<div class="item">${head}<div class="props">${items.map((p) => `<div class="prop"><div class="row"><span class="act">${esc(ACT[p.action] || p.action)}</span><span class="path">${esc(p.path)}</span></div></div>`).join("")}</div></div>`;
+    }
+    const flags = [`发送 ${(req.messages || []).length} 条消息`, `去重 ${req.dedup === false ? "关闭" : "开启"}`];
+    if ("jev_gate" in req) flags.push(`JEV gate ${req.jev_gate ? "开启" : "关闭"}`);
+    if (req.session_id) flags.push("带会话 ID（检查点）");
+    const r = ev.response || {}, props = r.proposals || [];
+    const ck = r.checkpoint;
+    const dd = r.dedup;
+    return `<div class="item">${head}
+      <div class="chips">${flags.map((f) => `<span class="badge">${esc(f)}</span>`).join("")}</div>
+      ${ck && ck.mode === "session" ? `<div class="hint">检查点：本次只提炼新消息 ${ck.new_messages} 条，背景 ${ck.background_messages} 条${ck.up_to_date ? "，没有新消息，直接返回" : ""}</div>` : ""}
+      <div class="sec"><span class="lbl">返回的提案（${props.length} 条）</span>${props.length ? `<div class="props">${props.map(propHtml).join("")}</div>` : `<div class="hint">没有提案。</div>`}</div>
+      ${dd ? `<div class="chips"><span class="badge">送检 ${dd.checked}</span><span class="badge">拦下盲改 ${dd.guarded}</span><span class="badge">新建改写进已有文件 ${dd.redirected}</span><span class="badge">判为重复 ${dd.skipped}</span>${dd.error ? `<span class="badge bad">${esc(dd.error)}</span>` : ""}</div>` : ""}
+      ${r.jev ? `<div class="chips">${Object.entries(r.jev).filter(([, v]) => typeof v !== "object").map(([k, v]) => `<span class="badge">JEV ${esc(k)} ${esc(v)}</span>`).join("")}</div>` : ""}</div>`;
+  }
+  function propHtml(p) {
+    const d = p.dedup, j = p.jev;
+    const selected = (d?.action !== "skip") && !(j && j.folded);
+    const dTag = d ? `<span class="badge ${(DEDUP[d.action] || ["", ""])[1]}">去重：${esc((DEDUP[d.action] || [d.action])[0])}${d.blind_update ? " · 拦下盲改" : ""}</span>` : "";
+    const jTag = j ? `<span class="badge ${j.folded ? "warn" : "run"}">JEV：${esc(j.change_type)}${j.folded ? " · 折叠" : " · 改写"}</span>` : "";
+    return `<div class="prop ${selected ? "" : "unsel"}">
+      <div class="row"><span class="act">${esc(ACT[p.action] || p.action)}</span><span class="path">${esc(p.path)}</span>${p.level ? `<span class="badge">L${p.level}</span>` : ""}${dTag}${jTag}<span class="badge ${selected ? "ok" : ""}">${selected ? "默认勾选" : "默认不勾选"}</span></div>
+      ${p.title ? `<div><b>${esc(p.title)}</b>${p.summary ? ` <span class="muted">· ${esc(p.summary)}</span>` : ""}</div>` : ""}
+      ${d?.reason ? `<div class="why">去重理由：${esc(d.reason)}</div>` : ""}
+      ${d?.original_path && d.original_path !== p.path ? `<div class="why">原本要写到 <span class="mono">${esc(d.original_path)}</span></div>` : ""}
+      ${j?.reason ? `<div class="why">JEV 理由：${esc(j.reason)}</div>` : ""}
+      ${j?.conflict_quote ? `<div class="quote">引用原文：${esc(j.conflict_quote)}${j.quote_verified === false ? " （原文中找不到）" : ""}</div>` : ""}
+      ${p.evidence ? `<div class="why">触发依据：${esc(p.evidence)}</div>` : ""}
+      ${p.content ? `<details class="fold"><summary>提案正文（${p.content.length} 字）</summary><pre class="code">${esc(p.content)}</pre></details>` : ""}
+      ${p.diff ? `<details class="fold"><summary>与原文的差异</summary><pre class="code">${esc(p.diff)}</pre></details>` : ""}
+    </div>`;
+  }
+  function llmCall(ev) {
+    const msgs = ev.messages || [];
+    const params = Object.entries(ev.params || {}).map(([k, v]) => `${k}=${v}`).join(" · ");
+    return `<div class="item llm ${esc(ev.stage)}">
+      <div class="item-head"><span class="stage ${esc(ev.stage)}">${esc(STAGE[ev.stage] || ev.stage)}</span><span class="ttl">模型调用</span><span class="mono muted">${esc(ev.model)}</span><span class="spacer"></span>
+        <span class="meta num">${(ev.seconds || 0).toFixed(1)} 秒 · 输入 ${ev.tokens?.input || 0} / 输出 ${ev.tokens?.output || 0} token</span></div>
+      <div class="sec"><span class="lbl">发给模型的消息</span>
+        <details class="fold"><summary>系统提示词 <span class="sub">（${(ev.system || "").length} 字）</span></summary><pre class="code">${esc(ev.system)}</pre></details>
+        <div class="bubbles">${msgs.map((m) => `<div class="bubble ${m.role === "user" ? "user" : "assistant"} wide"><span class="role">${m.role === "user" ? "user" : esc(m.role)}</span>${longText(typeof m.content === "string" ? m.content : JSON.stringify(m.content, null, 2))}</div>`).join("")}</div>
+        ${params ? `<div class="sub mono">${esc(params)}</div>` : ""}
+      </div>
+      <div class="sec"><span class="lbl">模型的回答</span>
+        ${ev.error ? `<div class="err">${esc(ev.error)}</div>` : longText(ev.response ?? "", true, "reply")}
+        ${ev.reasoning ? `<details class="fold"><summary>推理摘要 <span class="sub">（${ev.reasoning.length} 字）</span></summary><pre class="code">${esc(ev.reasoning)}</pre></details>` : ""}
+      </div></div>`;
+  }
+  function vaultDiff(run, ev) {
+    const files = ev.files || [];
+    const S_ = { created: "新建", modified: "修改", removed: "删除" };
+    return `<div class="item"><div class="item-head"><span class="ttl">记忆库变化</span><span class="meta">${files.length ? `${files.length} 个文件` : "没有任何文件变化"}</span></div>
+      ${files.map((f, i) => `<details class="fold" ${i < 2 ? "open" : ""}><summary><span class="act">${S_[f.status]}</span> <span class="mono">${esc(f.path)}</span></summary>
+        <div class="diff">${f.status === "created" ? lines(f.after, "a") : f.status === "removed" ? lines(f.before, "d") : diffHtml(f.before, f.after)}</div></details>`).join("")}</div>`;
+  }
+  function jevInput(ev) {
+    return `<div class="item"><div class="item-head"><span class="ttl">交给 JEV 分类的核心自我改动</span><span class="mono muted">${esc(ev.path)}</span></div>
+      <div class="chips"><span class="badge">期望分类：${esc((ev.expect || []).join(" / "))}</span>${(ev.expect_quote || []).length ? `<span class="badge">应引用：${esc(ev.expect_quote.join(" / "))}</span>` : ""}</div>
+      <div class="why">触发依据：${esc(ev.evidence)}</div>
+      <div class="sec"><span class="lbl">当前原文 → 提案新版本</span><div class="diff">${ev.original != null ? diffHtml(ev.original, ev.proposed) : lines(ev.proposed, "a")}</div></div></div>`;
+  }
+  function roundExtra(ev) {
+    const x = [];
+    if (ev.repeat_proposals?.length) x.push(`重复提案：${ev.repeat_proposals.join("、")}`);
+    if (ev.duplicate_files?.length) x.push(`重复建档：${ev.duplicate_files.join("、")}`);
+    if (ev.follow_up_linked != null) x.push(`回指旧事件${ev.follow_up_linked ? "已" : "未"}并入原文件（参考项）`);
+    x.push(`本轮模型调用 ${ev.llm_calls} 次 · ${ev.llm_seconds} 秒`);
+    return x.map((t) => `<div class="hint">${esc(t)}</div>`).join("");
+  }
+  function checksItem(title, checks, passed, extra = "") {
+    const rows = Object.entries(checks || {}).map(([k, ok]) => {
+      const m = k.match(/^R(\d+)$/);
+      const [t, d] = m ? [`第 ${m[1]} 轮全部检查通过`, ""] : (CHECK[k] || [k, ""]);
+      return `<div class="check ${ok ? "ok" : "bad"}"><span class="ic">${ok ? "✓" : "✗"}</span><div>${esc(t)}${d ? `<small>${esc(d)}</small>` : ""}</div></div>`;
+    }).join("");
+    return `<div class="item verdict ${passed ? "ok" : "bad"}"><div class="item-head"><span class="ttl">${esc(title)}</span><span class="badge ${passed ? "ok" : "bad"}">${passed ? "通过" : "未通过"}</span></div>
+      <div class="checks">${rows || '<div class="hint">没有检查项</div>'}</div>${extra}</div>`;
+  }
+  function caseEnd(run, c, ev) {
+    const x = [];
+    if (ev.error) x.push(`<div class="err">${esc(ev.error)}</div>`);
+    (ev.failed_retain || []).forEach((f) => x.push(`<div class="hint">${esc(f.path)} 丢了：${f.missing.map((g) => `<span class="miss">${esc(g.join("/"))}</span>`).join(" ")}</div>`));
+    if (ev.jev && ev.jev.change_type) {
+      x.push(`<div class="hint">分类结果：<b>${esc(ev.jev.change_type)}</b>（${ev.jev.triggers_rewrite ? "改写画像" : "折叠，不改写"}）${ev.jev.reason ? ` · ${esc(ev.jev.reason)}` : ""}</div>`);
+      if (ev.jev.conflict_quote) x.push(`<div class="quote">引用原文：${esc(ev.jev.conflict_quote)}</div>`);
+    }
+    if (ev.target_changed != null) x.push(`<div class="hint">目标核心文件${ev.target_changed ? "被改写了" : "没有被改写"}</div>`);
+    if (ev.llm_calls != null) x.push(`<div class="hint">模型调用 ${ev.llm_calls} 次 · ${ev.llm_seconds} 秒 · 用例总用时 ${ev.wall_seconds ?? "—"} 秒</div>`);
+    return checksItem("最终判定", ev.checks, ev.passed, x.join(""));
+  }
+
+  /* ---------- diff ---------- */
+  function lines(text, cls) { return String(text || "").split("\n").map((l) => `<div class="${cls}">${esc(l)}</div>`).join(""); }
+  function diffHtml(a, b) {
+    const A = String(a || "").split("\n"), B = String(b || "").split("\n"), n = A.length, m = B.length;
+    if (n * m > 4_000_000) return lines(a, "d") + lines(b, "a");
+    const L = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    const ops = []; let i = 0, j = 0;
+    while (i < n && j < m) { if (A[i] === B[j]) { ops.push(["", A[i]]); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) ops.push(["d", A[i++]]); else ops.push(["a", B[j++]]); }
+    while (i < n) ops.push(["d", A[i++]]); while (j < m) ops.push(["a", B[j++]]);
+    const keep = ops.map(() => false);
+    ops.forEach((o, k) => { if (o[0]) for (let q = Math.max(0, k - 2); q <= Math.min(ops.length - 1, k + 2); q++) keep[q] = true; });
+    let h = "", skip = 0;
+    ops.forEach((o, k) => { if (!keep[k]) { skip++; return; } if (skip) { h += `<div class="fold">… ${skip} 行未改动</div>`; skip = 0; } h += `<div class="${o[0]}">${esc(o[1])}</div>`; });
+    if (skip) h += `<div class="fold">… ${skip} 行未改动</div>`;
+    return h || `<div class="fold">内容相同</div>`;
+  }
+
+  /* ---------- summary ---------- */
+  function renderSummary(run) {
+    const el = $("runSummary");
+    if (!run.end) { el.classList.add("hidden"); return; }
+    el.classList.remove("hidden");
+    const agg = run.end.aggregate || {};
+    let body = "";
+    if (agg.baseline && agg.dedup) {
+      const rows = [["场景通过率", "pass_rate", pct], ["重复文件数", "duplicate_files"], ["原有信息丢失", "lost_existing_facts"], ["误改无关记忆", "collateral_changes"],
+        ["新信息未落库", "lost_new_facts"], ["新事件未建档", "missing_new_file"], ["新增文件总数", "vault_files_added"], ["运行出错", "errors"],
+        ["平均模型调用次数", "avg_llm_calls", (v) => v.toFixed(2)], ["平均模型耗时（秒）", "avg_llm_seconds", (v) => v.toFixed(1)],
+        ["平均输入 token", "avg_input_tokens", (v) => Math.round(v)], ["平均输出 token", "avg_output_tokens", (v) => Math.round(v)]];
+      body = `<table><thead><tr><th>指标</th><th class="n">baseline</th><th class="n">dedup</th></tr></thead><tbody>${rows.map(([l, k, f]) =>
+        `<tr><td>${l}</td><td class="n">${(f || String)(agg.baseline[k] ?? 0)}</td><td class="n">${(f || String)(agg.dedup[k] ?? 0)}</td></tr>`).join("")}</tbody></table>`;
+      const kinds = Object.keys(agg.baseline.pass_rate_by_kind || {});
+      if (kinds.length) body += `<table style="margin-top:12px"><thead><tr><th>场景类型</th><th class="n">baseline</th><th class="n">dedup</th></tr></thead><tbody>${kinds.map((k) =>
+        `<tr><td>${esc(k)}</td><td class="n">${pct(agg.baseline.pass_rate_by_kind[k])}</td><td class="n">${pct(agg.dedup.pass_rate_by_kind[k])}</td></tr>`).join("")}</tbody></table>`;
+    } else {
+      body = `<table><thead><tr><th>部分</th><th>组</th><th class="n">通过</th><th class="n">通过率</th></tr></thead><tbody>${Object.entries(agg).map(([part, arms]) =>
+        Object.entries(arms).map(([a, v]) => `<tr><td>${esc(PART[part] || part)}</td><td>${esc(a)}</td><td class="n">${v.passed}/${v.runs}</td><td class="n">${pct(v.pass_rate)}</td></tr>`).join("")).join("")}</tbody></table>`;
+    }
+    el.innerHTML = `<h2 style="margin-bottom:10px">结果汇总</h2><div class="scroll-x">${body}</div>
+      ${run.end.report ? `<details class="fold" style="margin-top:12px"><summary>完整报告（Markdown）</summary><pre class="code">${esc(run.end.report)}</pre></details>` : ""}`;
+  }
+
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && S.run && S.run.status === "running" && !S.timer) poll(S.run); });
+
+  /* ---------- boot ---------- */
+  (async () => {
+    try {
+      const p = await (await fetch("/api/ping", { cache: "no-store" })).json();
+      S.auth = p.auth;
+      if (p.auth === "none" || localStorage.getItem(TOKEN_KEY)) await enter(); else showLogin();
+    } catch { $("subline").textContent = "评测服务暂时不可达"; }
+  })();
+})();
+</script>
+</body>
+</html>

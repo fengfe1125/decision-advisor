@@ -592,6 +592,12 @@ struct AdvisorComposer: View {
         }
         .buttonStyle(.plain)
         .disabled(!model.canExtractMemories)
+        .contextMenu {
+            Button("重新提炼最近消息", systemImage: "arrow.counterclockwise") {
+                Task { await model.extract(reprocess: true) }
+            }
+            .disabled(!model.canExtractMemories)
+        }
         .accessibilityLabel("从当前对话提炼记忆")
     }
 

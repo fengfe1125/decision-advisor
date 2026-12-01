@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import contextlib
 import hashlib
 import json
 import os
@@ -10,7 +11,7 @@ import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, AsyncIterator
 from urllib.parse import parse_qs, urlencode, urlparse
 
 import httpx
@@ -48,6 +49,43 @@ def _get_refresh_lock() -> asyncio.Lock:
     if _REFRESH_LOCK is None:
         _REFRESH_LOCK = asyncio.Lock()
     return _REFRESH_LOCK
+
+
+@contextlib.asynccontextmanager
+async def _store_file_lock(timeout: float = 40.0) -> AsyncIterator[None]:
+    """Serialize token refreshes across processes sharing one OAuth store.
+
+    The eval console runs evals in a separate process that uses the same ChatGPT
+    sign-in as the backend. Refresh tokens rotate, so two processes refreshing at
+    once could leave one holding a revoked token. The in-process asyncio lock does
+    not cover that; this advisory file lock does (no-op where fcntl is missing).
+    """
+    try:
+        import fcntl
+    except ImportError:  # pragma: no cover - Windows
+        yield
+        return
+    path = get_oauth_store_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(f"{path}.lock", os.O_RDWR | os.O_CREAT, 0o600)
+    locked = False
+    try:
+        deadline = time.monotonic() + timeout
+        while True:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                locked = True
+                break
+            except BlockingIOError:
+                if time.monotonic() > deadline:
+                    break  # a stuck holder must not block sign-in forever
+                await asyncio.sleep(0.05)
+        yield
+    finally:
+        if locked:
+            with contextlib.suppress(OSError):
+                fcntl.flock(fd, fcntl.LOCK_UN)
+        os.close(fd)
 
 
 def _now_iso() -> str:
@@ -568,7 +606,7 @@ def parse_callback_url_params(callback_url: str) -> dict[str, str]:
 async def get_valid_access_token(*, force_refresh: bool = False) -> str:
     """Return a valid Bearer access_token, refreshing via serialized Lock when needed."""
     lock = _get_refresh_lock()
-    async with lock:
+    async with lock, _store_file_lock():
         store = _load_store_raw()
         access_token = str(store.get("access_token") or "").strip()
         refresh_token = str(store.get("refresh_token") or "").strip()

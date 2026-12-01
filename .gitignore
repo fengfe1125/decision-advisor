@@ -11,3 +11,6 @@ macos/.build/
 macos/dist/
 *.log
 .DS_Store
+evals/*/results/raw-*.json
+evals/.runs/
+*.local.json.lock

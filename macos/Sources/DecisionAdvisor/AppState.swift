@@ -654,7 +654,8 @@ final class AppState {
 
     // MARK: - Semi-Auto Proposals
 
-    func extractProposals() async {
+    /// - Parameter reprocess: 忽略会话检查点，重新提炼最近的消息（例如上次的提案被误关掉）。
+    func extractProposals(reprocess: Bool = false) async {
         guard !messages.isEmpty, !isExtractingProposals else { return }
         isExtractingProposals = true
         defer { isExtractingProposals = false }
@@ -663,17 +664,54 @@ final class AppState {
                 sessionId: currentSessionId,
                 messages: messages,
                 providerId: selectedProviderId.isEmpty ? nil : selectedProviderId,
-                allowSensitive: allowSensitive
+                allowSensitive: allowSensitive,
+                reprocess: reprocess
             )
+            if res.checkpoint?.upToDate == true {
+                showBanner(String(localized: "这段对话的新消息都已提炼过；如需重来，可右键「提炼记忆」选择重新提炼最近消息"))
+                return
+            }
+            let remaining = res.checkpoint?.remainingMessages ?? 0
             if res.proposals.isEmpty {
-                showBanner(String(localized: "本轮对话暂无需要新沉淀的正式记忆"))
+                showBanner(remaining > 0
+                    ? String(localized: "这批消息暂无需要沉淀的记忆，还有 \(remaining) 条新消息未提炼，可再次点击提炼")
+                    : String(localized: "本轮对话暂无需要新沉淀的正式记忆"))
                 return
             }
             self.proposals = res.proposals
             self.showProposalSheet = true
+            let notes = [
+                dedupBannerText(res.dedup),
+                jevBannerText(res.jev),
+                remaining > 0 ? String(localized: "还有 \(remaining) 条新消息未提炼，写入后可再次提炼") : nil,
+            ].compactMap { $0 }
+            if !notes.isEmpty { showBanner(notes.joined(separator: "；")) }
         } catch {
             showBanner(String(localized: "提炼失败：\(error.localizedDescription)"))
         }
+    }
+
+    /// 核心自我变化分类的提示：有冲突或折叠了重复确认时才提示。
+    private func jevBannerText(_ summary: ProposalJevSummary?) -> String? {
+        guard let summary else { return nil }
+        if let err = summary.error, !err.isEmpty { return err }
+        var parts: [String] = []
+        if summary.conflict > 0 { parts.append(String(localized: "\(summary.conflict) 条核心自我更新与现有画像冲突，请重点核对")) }
+        if summary.folded > 0 { parts.append(String(localized: "\(summary.folded) 条只是重复确认已有画像，已折叠且默认不写入")) }
+        return parts.isEmpty ? nil : parts.joined(separator: "；")
+    }
+
+    /// 去重检查有结果（或失败）时给出一句提示；没有命中相似记忆时返回 nil。
+    private func dedupBannerText(_ summary: ProposalDedupSummary?) -> String? {
+        guard let summary else { return nil }
+        if let err = summary.error, !err.isEmpty { return err }
+        let guarded = summary.guarded ?? 0
+        guard summary.skipped > 0 || summary.redirected > 0 || guarded > 0 else { return nil }
+        var note = String(localized: "已核对相似记忆：\(summary.skipped) 条与已有记忆重复（默认不勾选），\(summary.redirected) 条改为更新已有文档")
+        if guarded > 0 {
+            note += String(localized: "；\(guarded) 条对已有文件的改写已与原文合并")
+        }
+        return note
     }
 
     func commitSelectedProposals() async {
@@ -834,7 +872,7 @@ final class AppState {
             showOnboardingSheet = false
             showImportSheet = false
             showProposalSheet = true
-            showBanner(String(localized: "✅ 已提炼 \(res.proposals.count) 条记忆提案，请审阅 Diff 后确认写入"))
+            showBanner(dedupBannerText(res.dedup) ?? String(localized: "✅ 已提炼 \(res.proposals.count) 条记忆提案，请审阅 Diff 后确认写入"))
             return true
         } catch {
             showBanner(String(localized: "❌ 记忆提炼失败：\(error.localizedDescription)"))

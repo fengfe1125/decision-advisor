@@ -332,7 +332,7 @@ final class APIClient: Sendable {
         let _: InboxResp = try await perform("/api/inbox", method: "POST", body: data)
     }
 
-    func extractProposals(sessionId: String?, messages: [ChatMessageItem], providerId: String?, allowSensitive: Bool) async throws -> ExtractProposalsResponse {
+    func extractProposals(sessionId: String?, messages: [ChatMessageItem], providerId: String?, allowSensitive: Bool, reprocess: Bool = false) async throws -> ExtractProposalsResponse {
         var obj: [String: Any] = [
             "messages": messages.map { msg -> [String: Any] in
                 var item: [String: Any] = ["role": msg.role, "content": msg.content]
@@ -345,6 +345,7 @@ final class APIClient: Sendable {
         ]
         if let sid = sessionId { obj["session_id"] = sid }
         if let pid = providerId { obj["provider_id"] = pid }
+        if reprocess { obj["reprocess"] = true }
         let data = try JSONSerialization.data(withJSONObject: obj)
         return try await perform("/api/proposals/extract", method: "POST", body: data)
     }

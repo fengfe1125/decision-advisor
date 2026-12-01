@@ -690,19 +690,141 @@ struct MemoryProposal: Codable, Identifiable, Sendable {
     let evidence: String
     var content: String
     let diff: String
+    let dedup: ProposalDedupInfo?
+    /// 核心自我（Level 3）提案的变化分类；其他提案为 nil。
+    let jev: ProposalJevInfo?
+    /// 支撑这条提案的新消息 id（会话增量提炼时由后端校验）。
+    let sourceMessageIds: [Int]
     var selected: Bool = true
 
+    /// 只是重复确认 / 无实质变化的核心自我提案：默认折叠、不勾选。
+    var isFolded: Bool { jev?.folded == true }
+
     enum CodingKeys: String, CodingKey {
-        case id, action, path, exists, level, title, summary, importance, emotions, relations, privacy, evidence, content, diff
+        case id, action, path, exists, level, title, summary, importance, emotions, relations, privacy, evidence, content, diff, dedup, jev
+        case sourceMessageIds = "source_message_ids"
     }
+}
+
+extension MemoryProposal {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        action = try c.decode(String.self, forKey: .action)
+        path = try c.decode(String.self, forKey: .path)
+        exists = try c.decode(Bool.self, forKey: .exists)
+        level = try c.decode(Int.self, forKey: .level)
+        title = try c.decode(String.self, forKey: .title)
+        summary = try c.decode(String.self, forKey: .summary)
+        importance = try c.decode(Int.self, forKey: .importance)
+        emotions = try c.decode([String].self, forKey: .emotions)
+        relations = try c.decode([String].self, forKey: .relations)
+        privacy = try c.decode(String.self, forKey: .privacy)
+        evidence = try c.decode(String.self, forKey: .evidence)
+        content = try c.decode(String.self, forKey: .content)
+        diff = try c.decode(String.self, forKey: .diff)
+        dedup = try c.decodeIfPresent(ProposalDedupInfo.self, forKey: .dedup)
+        jev = try c.decodeIfPresent(ProposalJevInfo.self, forKey: .jev)
+        sourceMessageIds = try c.decodeIfPresent([Int].self, forKey: .sourceMessageIds) ?? []
+        // 去重判定为「已有记忆覆盖」、或核心自我只是重复确认的提案默认不勾选，仍可手动勾回。
+        selected = dedup?.action != "skip" && jev?.folded != true
+    }
+}
+
+/// JEV gate：核心自我更新前先给变化分类。
+/// conflict / boundary_change / new_rule 才触发画像重写；reinforcement / none 默认折叠。
+struct ProposalJevInfo: Codable, Sendable {
+    let changeType: String
+    let triggersRewrite: Bool
+    let folded: Bool
+    let reason: String
+    /// 与新信息冲突（或被改变适用范围）的原文句子，已在后端核对确实出现在原文中。
+    let conflictQuote: String
+    /// nil：该类型无需引用；false：模型给出的引用在原文中找不到，已丢弃。
+    let quoteVerified: Bool?
+    let newStatement: String
+
+    enum CodingKeys: String, CodingKey {
+        case folded, reason
+        case changeType = "change_type"
+        case triggersRewrite = "triggers_rewrite"
+        case conflictQuote = "conflict_quote"
+        case quoteVerified = "quote_verified"
+        case newStatement = "new_statement"
+    }
+}
+
+struct ProposalJevSummary: Codable, Sendable {
+    let checked: Int
+    let folded: Int
+    let conflict: Int
+    let error: String?
+}
+
+/// 会话增量提炼的检查点：本次只读了检查点之后的新消息。
+struct ExtractCheckpointInfo: Codable, Sendable {
+    let mode: String
+    let newMessages: Int
+    let remainingMessages: Int
+    let upToDate: Bool
+    let droppedFromBackground: Int
+
+    enum CodingKeys: String, CodingKey {
+        case mode
+        case newMessages = "new_messages"
+        case remainingMessages = "remaining_messages"
+        case upToDate = "up_to_date"
+        case droppedFromBackground = "dropped_from_background"
+    }
+}
+
+/// 后端写入前去重检查的结果：召回相似旧记忆后由模型判定 store / skip / update / merge。
+struct ProposalDedupInfo: Codable, Sendable {
+    let action: String
+    let reason: String
+    let originalPath: String
+    let targetPath: String
+    let backfill: Bool
+    let candidates: [ProposalDedupCandidate]
+    /// 提炼时想直接改写一篇没读过原文的已有文件，已改为与原文合并（或追加）。
+    let blindUpdate: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case action, reason, backfill, candidates
+        case originalPath = "original_path"
+        case targetPath = "target_path"
+        case blindUpdate = "blind_update"
+    }
+}
+
+struct ProposalDedupCandidate: Codable, Sendable {
+    let path: String
+    let title: String
+    let eventTime: String
+
+    enum CodingKeys: String, CodingKey {
+        case path, title
+        case eventTime = "event_time"
+    }
+}
+
+struct ProposalDedupSummary: Codable, Sendable {
+    let checked: Int
+    let skipped: Int
+    let redirected: Int
+    let guarded: Int?
+    let error: String?
 }
 
 struct ExtractProposalsResponse: Codable, Sendable {
     let proposals: [MemoryProposal]
     let providerName: String?
+    let dedup: ProposalDedupSummary?
+    let jev: ProposalJevSummary?
+    let checkpoint: ExtractCheckpointInfo?
 
     enum CodingKeys: String, CodingKey {
-        case proposals
+        case proposals, dedup, jev, checkpoint
         case providerName = "provider_name"
     }
 }
@@ -1139,9 +1261,10 @@ struct ImportExtractResponse: Codable, Sendable {
     let proposals: [MemoryProposal]
     let providerName: String?
     let batchesProcessed: Int?
+    let dedup: ProposalDedupSummary?
 
     enum CodingKeys: String, CodingKey {
-        case proposals
+        case proposals, dedup
         case providerName = "provider_name"
         case batchesProcessed = "batches_processed"
     }

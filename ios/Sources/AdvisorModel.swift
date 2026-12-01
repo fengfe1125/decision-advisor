@@ -858,7 +858,8 @@ final class AdvisorModel: ObservableObject {
 
     // MARK: - 记忆提案
 
-    func extract() async {
+    /// - Parameter reprocess: 忽略会话检查点，重新提炼最近的消息。
+    func extract(reprocess: Bool = false) async {
         guard let active, !active.messages.isEmpty, !extracting else { return }
         guard !active.isLocal else {
             notice = String(localized: "这段对话还没同步完成，同步后再提炼记忆。")
@@ -869,16 +870,30 @@ final class AdvisorModel: ObservableObject {
         await perform {
             let recent = active.messages.filter { $0.state == .sent }.suffix(16)
                 .map { ["role": $0.role, "content": $0.content] }
-            let result: AdvisorAPI.ProposalList = try await api().request(
+            let result: AdvisorAPI.ExtractResult = try await api().request(
                 "api/proposals/extract", method: "POST",
                 body: [
                     "session_id": active.id,
                     "messages": Array(recent),
                     "allow_sensitive": allowSensitive,
+                    "reprocess": reprocess,
                 ]
             )
+            if result.checkpoint?.upToDate == true {
+                notice = String(localized: "这段对话的新消息都已提炼过；长按「提炼」可重新提炼最近消息。")
+                return
+            }
+            let remaining = result.checkpoint?.remainingMessages ?? 0
             proposals = result.proposals
-            if proposals.isEmpty { notice = String(localized: "这段对话暂时没有记忆提案。") }
+            if proposals.isEmpty {
+                notice = remaining > 0
+                    ? String(localized: "这批消息暂无记忆提案，还有 \(remaining) 条新消息未提炼，可再次提炼。")
+                    : String(localized: "这段对话暂时没有记忆提案。")
+            } else if let jev = result.jev, jev.conflict > 0 {
+                notice = String(localized: "\(jev.conflict) 条核心自我更新与现有画像冲突，请重点核对。")
+            } else if remaining > 0 {
+                notice = String(localized: "还有 \(remaining) 条新消息未提炼，写入后可再次提炼。")
+            }
         }
     }
 

@@ -8,6 +8,11 @@ from typing import Any
 from .memory_store import MemoryDoc, MemoryStore, strip_private_blocks
 from .onboarding import build_interview_slot_guidance
 
+# Messages taken from an ad-hoc extraction request that has no stored session history.
+EXTRACTION_LEGACY_WINDOW = 16
+# Background (already processed) messages are context only; long replies are cut to this.
+EXTRACTION_BACKGROUND_CHARS = 600
+
 MODE_INSTRUCTIONS: dict[str, str] = {
     "chat": (
         "【当前激活模式：💬 日常倾诉与情绪陪伴】\n"
@@ -85,19 +90,37 @@ def build_chat_system_prompt(
 
 def build_extraction_prompts(
     store: MemoryStore,
-    messages: list[dict[str, str]],
+    messages: list[dict[str, Any]],
     existing_paths: list[str],
     allow_sensitive: bool = False,
+    *,
+    background: list[dict[str, Any]] | None = None,
 ) -> tuple[str, list[dict[str, str]]]:
+    """Build the extraction prompt.
+
+    ``messages`` are the **new** messages to extract from; each may carry an ``id`` (the
+    stored message id, or a positional id for ad-hoc requests). ``background`` are earlier,
+    already-processed messages shown only so the model understands the context.
+    """
     today = datetime.now().strftime("%Y-%m-%d")
     core_docs = store.load_core_self(allow_sensitive=allow_sensitive)
     core_preview = "\n\n".join(
         f"### {d.rel_path}\n{store.sanitize_for_llm(d, allow_sensitive=allow_sensitive)[:1200]}"
         for d in core_docs
     )
+    if all(m.get("id") for m in messages):
+        numbered = list(messages)
+    else:  # ad-hoc request without stored ids: keep the legacy recent window, number by position
+        numbered = [dict(m, id=idx + 1) for idx, m in enumerate(messages[-EXTRACTION_LEGACY_WINDOW:])]
+    background = background or []
 
     system_prompt = f"""你是个人成长记忆库的「结构化记忆整理引擎」。当前日期是 {today}。
 你的任务是阅读用户的最近对话，提炼出**真正值得长期保存的记忆变更提案**（供用户半自动审核确认后写入 Markdown 文件）。
+
+对话分为两部分，每条消息前都有消息编号 `[#编号]`：
+- 【背景消息】：之前已经提炼过的旧消息，**只用来帮助理解上下文**，严禁从中提取新的记忆提案（其中的内容已经处理过）。
+- 【新消息】：本次需要提炼的消息，**只能从这里提取**。
+每条提案必须给出 `source_message_ids`：支撑这条提案的【新消息】编号数组（整数）。如果某条信息只出现在背景消息里、新消息没有新增内容，就不要为它生成提案。
 
 严格遵守以下规则：
 1. 只提取有实质价值的经历、真实情绪感受、重要人物、人生章节、重大决策推演或核心认知变化；闲聊废话不要硬凑提案（如果没有值得保存的内容，返回空数组 `[]`）。
@@ -122,6 +145,7 @@ def build_extraction_prompts(
       "relations": ["00-核心自我/values"],
       "privacy": "private",
       "evidence": "触发本条记录的用户原话要点",
+      "source_message_ids": [12, 14],
       "content": "完整规范的 Markdown 内容（含 YAML frontmatter）"
     }}
   ]
@@ -134,14 +158,23 @@ def build_extraction_prompts(
 {core_preview}
 """
 
-    convo_text = "\n\n".join(
-        f"【{'我' if m.get('role') == 'user' else '顾问'}】：{m.get('content', '')}"
-        for m in messages[-16:]
-    )
+    def render(m: dict[str, Any], limit: int | None = None) -> str:
+        content = str(m.get("content", ""))
+        if limit and len(content) > limit:
+            content = content[:limit] + "……（已截断）"
+        return f"[#{m['id']}]【{'我' if m.get('role') == 'user' else '顾问'}】：{content}"
+
+    parts = []
+    if background:
+        parts.append(
+            "【背景消息】（已提炼过，仅供理解上下文，不要从中提取）\n\n"
+            + "\n\n".join(render(m, EXTRACTION_BACKGROUND_CHARS) for m in background)
+        )
+    parts.append("【新消息】（只从这里提取）\n\n" + "\n\n".join(render(m) for m in numbered))
     user_messages = [
         {
             "role": "user",
-            "content": f"请从下面这段对话中提炼值得保存的记忆提案，并严格返回 JSON：\n\n{convo_text}",
+            "content": "请从下面对话的【新消息】中提炼值得保存的记忆提案，并严格返回 JSON：\n\n" + "\n\n".join(parts),
         }
     ]
     return system_prompt, user_messages

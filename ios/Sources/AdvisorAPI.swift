@@ -30,6 +30,27 @@ struct AdvisorAPI: Sendable {
     struct ChatReply: Decodable { let reply: String }
     struct ProposalList: Decodable { let proposals: [Proposal] }
 
+    /// /api/proposals/extract 的返回：提案 + 核心自我变化分类汇总 + 会话增量检查点。
+    struct ExtractResult: Decodable {
+        let proposals: [Proposal]
+        let jev: JevSummary?
+        let checkpoint: Checkpoint?
+
+        struct JevSummary: Decodable {
+            let checked: Int
+            let folded: Int
+            let conflict: Int
+            let error: String?
+        }
+
+        struct Checkpoint: Decodable {
+            let mode: String
+            let newMessages: Int
+            let remainingMessages: Int
+            let upToDate: Bool
+        }
+    }
+
     struct Session: Decodable, Identifiable {
         let id: String
         let title: String
@@ -78,6 +99,38 @@ struct AdvisorAPI: Sendable {
         let evidence: String
         let diff: String
         let level: Int
+        let dedup: Dedup?
+        /// 核心自我（Level 3）提案的变化分类；其他提案为 nil。
+        let jev: Jev?
+        let sourceMessageIds: [Int]?
+
+        /// 写入前去重检查结论：store / skip / update / merge。
+        /// 解码器使用 convertFromSnakeCase，属性名直接对应 camelCase，不能再写 snake_case 的 CodingKeys。
+        struct Dedup: Decodable, Sendable {
+            let action: String
+            let reason: String
+            let originalPath: String
+            let targetPath: String
+            let backfill: Bool
+            let blindUpdate: Bool?
+        }
+
+        /// JEV gate：conflict / boundary_change / new_rule 才触发画像重写；
+        /// reinforcement / none 默认折叠、不勾选。
+        struct Jev: Decodable, Sendable {
+            let changeType: String
+            let triggersRewrite: Bool
+            let folded: Bool
+            let reason: String
+            let conflictQuote: String
+            let quoteVerified: Bool?
+            let newStatement: String
+        }
+
+        var isFolded: Bool { jev?.folded == true }
+
+        /// 去重判定为与已有记忆重复、或核心自我只是重复确认的提案默认不勾选。
+        var selectedByDefault: Bool { dedup?.action != "skip" && !isFolded }
 
         var writeParameters: [String: String] {
             ["action": action, "path": path, "title": title, "privacy": privacy, "content": content]

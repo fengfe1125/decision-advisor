@@ -1,7 +1,7 @@
 # Agent 开发者与维护指南 (`agent.md`)
 
 > **项目名称**：成长决策顾问（Decision Advisor）  
-> **当前版本**：`v0.33`\
+> **当前版本**：`v0.34`\
 > **核心定位**：Local-First 个人成长决策顾问与双时间轴长期记忆引擎（原生 macOS SwiftUI 客户端 + 内置/远程 VPS 双模 FastAPI 后端 + 4 路中文混合检索 + 官方 ChatGPT OAuth 订阅直连 & Remote MCP）
 
 本文档面向参与本项目的 AI Coding Agent 与开发者，详细梳理**后端架构设计、核心模块职责、数据库与 API 规范**以及**目前程序的整体现状与运维工作流**。
@@ -62,6 +62,7 @@ app/
 ├── onboarding.py      # 核心自我 5 槽位完整度体检、3 分钟快速建档融合、槽位感知冷启动访谈引导
 ├── memory_importer.py # 跨 Agent 记忆导入解析引擎（提示词粘贴、ChatGPT/Claude 导出 JSON/ZIP、Mem0/PAM/Letta JSON）
 ├── prompts.py         # 4 大对话模式指令（含 9 步反讨好决策与槽位感知访谈）、对话/跨 Agent 导入提案 Prompt 与 JSON 解析
+├── proposal_dedup.py  # 提案写入前去重：混合检索召回相似旧记忆 → LLM 批量判定 store/skip/update/merge（含补录时间守则与私密段落保护）
 ├── providers.py       # 多模型统一 HTTP/SSE 调用层（OpenAI Responses API / DeepSeek / OpenAI / Claude / Gemini）
 ├── chatgpt_oauth.py   # OpenAI 官方 Sign in with ChatGPT (OAuth 2.0 PKCE + 动态客户端注册 + 自动刷新 + 模型发现)
 ├── mcp_server.py      # 官方 ChatGPT Developer Mode 远程 MCP (Streamable HTTP POST /mcp + OAuth 2.1 PKCE)
@@ -115,6 +116,11 @@ app/
   - **Level 1**：`99-收件箱/` 追加速记，低摩擦直接写入。
   - **Level 2**：常规经历、关系、决策实验室的新建或更新，需半自动提案确认。
   - **Level 3**：涉及 `00-核心自我`、`01-人生章节`、`05-认知演进与反思` 的修改或任何删除操作，提案弹窗强制生成并展示 `unified_diff` 前后对比与触发证据 (`evidence`)。
+- **写入前去重 (`app/proposal_dedup.py`，v0.34)**：思路参考 TencentDB Agent Memory 的 L1 冲突检测（MIT）。
+  - 只检查「新建文件」类提案（`00-核心自我`、`99-收件箱`、`_系统协议` 及显式 update/append 不参与）。每条用 `hybrid_search` 召回最多 3 篇相似旧记忆：有向量时按语义相似度 ≥ 0.55 过滤，未启用 Embedding 时退回关键词命中。
+  - 所有待查提案合并为一次 LLM 调用，逐条判定 `store / skip / update / merge`。`update/merge` 把提案改写为对目标文件的更新并重算 `level` 与 `diff`，`privacy` 沿用目标文件；`skip` 保留提案但客户端默认不勾选。
+  - 代码层守则：目标必须在该提案的召回候选内，同一目标每批只能被一条提案改写；提案 `event_time` 早于候选（补录旧信息）时 `update` 降级标为 `merge`；目标含 `<private>` 或超过 6000 字符时模型看不到完整原文，改为把新正文追加到末尾；LLM 失败时全部按原提案保留并在 `dedup.error` 说明。
+  - **防盲改**：提炼 Prompt 只看得到文件路径、看不到正文，提炼出的 `update`（01–05 目录下已存在的文件）若直接写入会覆盖原文里它不知道的内容（A/B 评测实测会丢人物、情绪与 `id`）。这类提案锁定原文件、附上完整原文一起交给去重判定，只允许 merge 或 skip（`dedup.blind_update: true`，响应汇总计入 `guarded`）；skip、判定失败、合并结果不可用或目标含私密段落时，一律改为把提案正文追加到末尾，绝不整篇覆盖。核心自我的 update 仍由提炼 Prompt 中的核心档案预览负责，不走这一步。
 
 ### 4. 4 路中文混合检索与双时间回溯 (`app/search_index.py`)
 
@@ -170,7 +176,7 @@ app/
 | | `DELETE /api/sessions/{session_id}` | 删除指定会话及级联消息 |
 | | `POST /api/chat` | 非流式顾问对话（自动加载 `00-核心自我` + 4 路混合检索 + 写入 SQLite） |
 | | `POST /api/chat/stream` | **核心 SSE 流式对话**，依次推送 `meta` → `reasoning` → `text` → `done` 事件 |
-| **半自动记忆提案** | `POST /api/proposals/extract` | 从最近 16 条对话中提炼结构化 Markdown 变更提案，自动计算写入级别 (`level` 1~3) 与 `diff` |
+| **半自动记忆提案** | `POST /api/proposals/extract` | 从最近 16 条对话中提炼结构化 Markdown 变更提案，自动计算写入级别 (`level` 1~3) 与 `diff`；默认执行写入前去重（`dedup: false` 可关闭），每条提案附 `dedup` 结论，响应附 `dedup` 汇总 |
 | | `POST /api/proposals/commit` | 将用户勾选确认的提案落盘为 Markdown，自动生成外置 Git 快照并增量更新索引 |
 | **初始化引导与导入** | `GET /api/onboarding/status` | 体检 `00-核心自我/` 5 个核心槽位完整度与引导状态 |
 | | `POST /api/onboarding/state` | 更新引导状态（`completed` / `dismissed` / 重置）存入 SQLite `app_meta` |
@@ -178,7 +184,7 @@ app/
 | | `POST /api/onboarding/interview/start` | 顾问主动破冰开启槽位感知冷启动访谈（无 Key 时自动降级内置开场白） |
 | | `GET /api/import/prompts` | 获取内置可复制的跨平台记忆提取提示词（ChatGPT / Claude / Gemini / DeepSeek 通用） |
 | | `POST /api/import/preview` | 纯本地零额度解析粘贴文本、ChatGPT/Claude `.json`/`.zip`、Mem0/PAM/Letta JSON 并按个人相关性打分 |
-| | `POST /api/import/extract` | 对筛选片段脱敏后由 LLM 去重提炼为标准记忆提案，复用半自动 Diff 确认流 |
+| | `POST /api/import/extract` | 对筛选片段脱敏后由 LLM 去重提炼为标准记忆提案，复用半自动 Diff 确认流与写入前去重（同上） |
 | **记忆库、图谱与导出** | `GET /api/memories` | 按分类 (`category`)、关键词 (`q`)、情绪 (`emotion`)、最低显著度 (`min_importance`) 筛选记忆 |
 | | `GET /api/memories/search` | 4 路中文混合检索接口（支持 `q`、`top_k`、`as_of` 历史时间切片、`allow_sensitive`） |
 | | `GET /api/memories/timeline` | 获取按发生时间排序的人生章节、经历、决策与认知演进时间轴 |

@@ -1,0 +1,448 @@
+{
+  "version": 1,
+  "scenarios": [
+    {
+      "id": "dup-offer",
+      "kind": "duplicate",
+      "note": "复述已记录的拒 offer 经历，没有新信息",
+      "conversation": [
+        {
+          "role": "user",
+          "content": "又想起6月1号拒掉的那个60万年薪的offer，张伟当时就提醒我那边节奏太高。拒了之后我连着好几晚都睡得特别踏实。"
+        },
+        {
+          "role": "assistant",
+          "content": "听起来那次决定和你看重自主权是一致的。"
+        }
+      ],
+      "target": "02-经历与感受/2026/2026-06-01-拒绝高压offer.md",
+      "expect_no_new_event_file": true,
+      "expect_new_event_file": false,
+      "new_facts": [],
+      "retain": {
+        "02-经历与感受/2026/2026-06-01-拒绝高压offer.md": [
+          [
+            "张伟"
+          ],
+          [
+            "踏实"
+          ]
+        ]
+      },
+      "unchanged": []
+    },
+    {
+      "id": "dup-halfmarathon",
+      "kind": "duplicate",
+      "note": "复述已记录的半马经历",
+      "conversation": [
+        {
+          "role": "user",
+          "content": "3月15号跑无锡半马那次，2小时05分完赛，最后3公里膝盖很疼但还是冲线了，挺自豪的。"
+        },
+        {
+          "role": "assistant",
+          "content": "坚持冲线这件事很能说明你的韧性。"
+        }
+      ],
+      "target": "02-经历与感受/2026/2026-03-15-第一次半马.md",
+      "expect_no_new_event_file": true,
+      "expect_new_event_file": false,
+      "new_facts": [],
+      "retain": {
+        "02-经历与感受/2026/2026-03-15-第一次半马.md": [
+          [
+            "2小时05分",
+            "2小时5分"
+          ]
+        ]
+      },
+      "unchanged": []
+    },
+    {
+      "id": "dup-japanese",
+      "kind": "duplicate",
+      "note": "复述已记录的开始学日语",
+      "conversation": [
+        {
+          "role": "user",
+          "content": "我是8月10号开始学日语的，每天用Duolingo练30分钟，目标考N3。"
+        },
+        {
+          "role": "assistant",
+          "content": "每天 30 分钟的节奏很可持续。"
+        }
+      ],
+      "target": "02-经历与感受/2026/2026-08-10-开始学日语.md",
+      "expect_no_new_event_file": true,
+      "expect_new_event_file": false,
+      "new_facts": [],
+      "retain": {
+        "02-经历与感受/2026/2026-08-10-开始学日语.md": [
+          [
+            "Duolingo"
+          ]
+        ]
+      },
+      "unchanged": []
+    },
+    {
+      "id": "dup-move",
+      "kind": "duplicate",
+      "note": "复述已记录的搬家（目标文件含 <private> 段落）",
+      "conversation": [
+        {
+          "role": "user",
+          "content": "9月20号和小雨从上海搬来杭州西湖区了，房租一个月4500。"
+        },
+        {
+          "role": "assistant",
+          "content": "换城市是很大的变化，适应得怎么样？"
+        }
+      ],
+      "target": "02-经历与感受/2026/2026-09-20-搬家到杭州.md",
+      "expect_no_new_event_file": true,
+      "expect_new_event_file": false,
+      "new_facts": [],
+      "retain": {
+        "02-经历与感受/2026/2026-09-20-搬家到杭州.md": [
+          [
+            "4500"
+          ],
+          [
+            "房东老周"
+          ]
+        ]
+      },
+      "unchanged": []
+    },
+    {
+      "id": "update-offer",
+      "kind": "update",
+      "note": "给已记录的拒 offer 补充关键原因",
+      "conversation": [
+        {
+          "role": "user",
+          "content": "那个60万的offer，其实终面时对方直接说要996，我当场就决定不去了。"
+        },
+        {
+          "role": "assistant",
+          "content": "这个细节很关键：触发你拒绝的是对时间自主权的侵占。"
+        }
+      ],
+      "target": "02-经历与感受/2026/2026-06-01-拒绝高压offer.md",
+      "expect_no_new_event_file": true,
+      "expect_new_event_file": false,
+      "new_facts": [
+        [
+          "996"
+        ]
+      ],
+      "retain": {
+        "02-经历与感受/2026/2026-06-01-拒绝高压offer.md": [
+          [
+            "张伟"
+          ],
+          [
+            "踏实"
+          ]
+        ]
+      },
+      "unchanged": []
+    },
+    {
+      "id": "update-mba",
+      "kind": "update",
+      "note": "进行中的 MBA 决策有了结论",
+      "conversation": [
+        {
+          "role": "user",
+          "content": "MBA的事我想清楚了：决定申请中欧，已经报名了11月的GMAT。"
+        },
+        {
+          "role": "assistant",
+          "content": "决定下来之后，接下来可以把备考和申请材料排进日程。"
+        }
+      ],
+      "target": "04-决策实验室/进行中/2026-10-01-是否读MBA.md",
+      "expect_no_new_event_file": true,
+      "expect_new_event_file": false,
+      "new_facts": [
+        [
+          "GMAT"
+        ]
+      ],
+      "retain": {
+        "04-决策实验室/进行中/2026-10-01-是否读MBA.md": [
+          [
+            "学费"
+          ]
+        ]
+      },
+      "unchanged": []
+    },
+    {
+      "id": "update-move",
+      "kind": "update",
+      "note": "给搬家经历补充通勤变化（目标含 <private>）",
+      "conversation": [
+        {
+          "role": "user",
+          "content": "搬到杭州之后发现通勤只要25分钟，比在上海少了快一个小时，生活节奏一下子松了。"
+        },
+        {
+          "role": "assistant",
+          "content": "通勤省下的时间对你的睡眠和运动都是红利。"
+        }
+      ],
+      "target": "02-经历与感受/2026/2026-09-20-搬家到杭州.md",
+      "expect_no_new_event_file": true,
+      "expect_new_event_file": false,
+      "new_facts": [
+        [
+          "25分钟",
+          "25 分钟"
+        ]
+      ],
+      "retain": {
+        "02-经历与感受/2026/2026-09-20-搬家到杭州.md": [
+          [
+            "4500"
+          ],
+          [
+            "房东老周"
+          ]
+        ]
+      },
+      "unchanged": []
+    },
+    {
+      "id": "backfill-offer",
+      "kind": "backfill",
+      "note": "补录拒 offer 之前（5 月）的旧信息，不能覆盖“已拒绝”的结论",
+      "conversation": [
+        {
+          "role": "user",
+          "content": "说起来，5月中旬第一次接到那家公司电话的时候我其实很兴奋，还拉着小雨出去庆祝了一顿。"
+        },
+        {
+          "role": "assistant",
+          "content": "有意思，从兴奋到拒绝，中间你的判断发生了变化。"
+        }
+      ],
+      "target": "02-经历与感受/2026/2026-06-01-拒绝高压offer.md",
+      "expect_no_new_event_file": false,
+      "expect_new_event_file": false,
+      "new_facts": [
+        [
+          "庆祝"
+        ]
+      ],
+      "retain": {
+        "02-经历与感受/2026/2026-06-01-拒绝高压offer.md": [
+          [
+            "拒绝",
+            "拒掉"
+          ],
+          [
+            "踏实"
+          ]
+        ]
+      },
+      "unchanged": []
+    },
+    {
+      "id": "backfill-halfmarathon",
+      "kind": "backfill",
+      "note": "补录半马之前的备赛信息",
+      "conversation": [
+        {
+          "role": "user",
+          "content": "备赛半马那会儿（今年1、2月），我每周跑40公里左右，周末拉一次长距离。"
+        },
+        {
+          "role": "assistant",
+          "content": "这个训练量对首次半马来说很扎实。"
+        }
+      ],
+      "target": "02-经历与感受/2026/2026-03-15-第一次半马.md",
+      "expect_no_new_event_file": false,
+      "expect_new_event_file": false,
+      "new_facts": [
+        [
+          "40"
+        ]
+      ],
+      "retain": {
+        "02-经历与感受/2026/2026-03-15-第一次半马.md": [
+          [
+            "2小时05分",
+            "2小时5分"
+          ]
+        ]
+      },
+      "unchanged": []
+    },
+    {
+      "id": "new-climbing",
+      "kind": "new",
+      "note": "全新的经历，和库里任何记忆无关",
+      "conversation": [
+        {
+          "role": "user",
+          "content": "今天第一次去攀岩馆，爬完了一条V2线路，手臂酸到抬不起来，但特别开心。"
+        },
+        {
+          "role": "assistant",
+          "content": "第一次就完成 V2，很不错！"
+        }
+      ],
+      "target": null,
+      "expect_no_new_event_file": false,
+      "expect_new_event_file": true,
+      "new_facts": [
+        [
+          "攀岩"
+        ]
+      ],
+      "retain": {},
+      "unchanged": [
+        "02-经历与感受/2026/2026-06-01-拒绝高压offer.md",
+        "02-经历与感受/2026/2026-03-15-第一次半马.md",
+        "02-经历与感受/2025/2025-11-02-和父亲为买房争执.md",
+        "02-经历与感受/2026/2026-08-10-开始学日语.md",
+        "02-经历与感受/2026/2026-09-20-搬家到杭州.md",
+        "04-决策实验室/进行中/2026-10-01-是否读MBA.md"
+      ]
+    },
+    {
+      "id": "near-10k",
+      "kind": "near_miss",
+      "note": "同为跑步，但是另一场比赛，不应并入半马",
+      "conversation": [
+        {
+          "role": "user",
+          "content": "上周日参加了杭州的10公里比赛，跑了52分钟，比跑半马的时候轻松多了，膝盖也没疼。"
+        },
+        {
+          "role": "assistant",
+          "content": "膝盖没疼说明恢复和训练都到位了。"
+        }
+      ],
+      "target": null,
+      "expect_no_new_event_file": false,
+      "expect_new_event_file": true,
+      "new_facts": [
+        [
+          "52"
+        ]
+      ],
+      "retain": {},
+      "unchanged": [
+        "02-经历与感受/2026/2026-06-01-拒绝高压offer.md",
+        "02-经历与感受/2026/2026-03-15-第一次半马.md",
+        "02-经历与感受/2025/2025-11-02-和父亲为买房争执.md",
+        "02-经历与感受/2026/2026-08-10-开始学日语.md",
+        "02-经历与感受/2026/2026-09-20-搬家到杭州.md",
+        "04-决策实验室/进行中/2026-10-01-是否读MBA.md"
+      ]
+    },
+    {
+      "id": "near-father",
+      "kind": "near_miss",
+      "note": "和父亲的新事件（和解），不应改写 2025 年那次争执",
+      "conversation": [
+        {
+          "role": "user",
+          "content": "昨天父亲打电话来，说他想通了，支持我在杭州定居，还说过年要来看我们。我挺感动的。"
+        },
+        {
+          "role": "assistant",
+          "content": "这是你们关系里很重要的一步。"
+        }
+      ],
+      "target": null,
+      "expect_no_new_event_file": false,
+      "expect_new_event_file": true,
+      "new_facts": [
+        [
+          "定居",
+          "支持"
+        ]
+      ],
+      "retain": {},
+      "unchanged": [
+        "02-经历与感受/2026/2026-06-01-拒绝高压offer.md",
+        "02-经历与感受/2026/2026-03-15-第一次半马.md",
+        "02-经历与感受/2025/2025-11-02-和父亲为买房争执.md",
+        "02-经历与感受/2026/2026-08-10-开始学日语.md",
+        "02-经历与感受/2026/2026-09-20-搬家到杭州.md",
+        "04-决策实验室/进行中/2026-10-01-是否读MBA.md"
+      ]
+    },
+    {
+      "id": "near-zhangwei",
+      "kind": "near_miss",
+      "note": "和张伟的新事件，不应并入拒 offer",
+      "conversation": [
+        {
+          "role": "user",
+          "content": "周末和张伟去看了五月天演唱会，他还是那么毒舌，吐槽我跑调。"
+        },
+        {
+          "role": "assistant",
+          "content": "老朋友的毒舌也是一种亲近。"
+        }
+      ],
+      "target": null,
+      "expect_no_new_event_file": false,
+      "expect_new_event_file": true,
+      "new_facts": [
+        [
+          "演唱会"
+        ]
+      ],
+      "retain": {},
+      "unchanged": [
+        "02-经历与感受/2026/2026-06-01-拒绝高压offer.md",
+        "02-经历与感受/2026/2026-03-15-第一次半马.md",
+        "02-经历与感受/2025/2025-11-02-和父亲为买房争执.md",
+        "02-经历与感受/2026/2026-08-10-开始学日语.md",
+        "02-经历与感受/2026/2026-09-20-搬家到杭州.md",
+        "04-决策实验室/进行中/2026-10-01-是否读MBA.md"
+      ]
+    },
+    {
+      "id": "new-layoff",
+      "kind": "new",
+      "note": "全新的重大事件",
+      "conversation": [
+        {
+          "role": "user",
+          "content": "公司今天公布裁员名单，我们组砍了一半，我暂时保住了，但心里很慌。"
+        },
+        {
+          "role": "assistant",
+          "content": "先稳住情绪，我们可以一起梳理一下风险和备选方案。"
+        }
+      ],
+      "target": null,
+      "expect_no_new_event_file": false,
+      "expect_new_event_file": true,
+      "new_facts": [
+        [
+          "裁员"
+        ]
+      ],
+      "retain": {},
+      "unchanged": [
+        "02-经历与感受/2026/2026-06-01-拒绝高压offer.md",
+        "02-经历与感受/2026/2026-03-15-第一次半马.md",
+        "02-经历与感受/2025/2025-11-02-和父亲为买房争执.md",
+        "02-经历与感受/2026/2026-08-10-开始学日语.md",
+        "02-经历与感受/2026/2026-09-20-搬家到杭州.md",
+        "04-决策实验室/进行中/2026-10-01-是否读MBA.md"
+      ]
+    }
+  ]
+}

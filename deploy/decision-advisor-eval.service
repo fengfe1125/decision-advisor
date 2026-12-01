@@ -1,0 +1,30 @@
+[Unit]
+Description=Decision Advisor Eval Console (runs evals, served at eval.<domain>)
+After=network.target decision-advisor.service
+Wants=decision-advisor.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/decision-advisor
+# Runs live here; each eval run uses its own temp copy of the synthetic fixture vault
+# and never reads or writes data/vault, data/config.local.json or data/advisor_state.db.
+Environment=EVAL_CONSOLE_DATA=/opt/decision-advisor/data/evals
+# Logins are checked against admin accounts of the main backend.
+Environment=ADVISOR_MAIN_URL=http://127.0.0.1:8789
+# Same ChatGPT sign-in as the main backend; refreshes are serialized by a file lock.
+Environment=ADVISOR_CHATGPT_OAUTH_PATH=/opt/decision-advisor/data/chatgpt_oauth.local.json
+Environment=FASTEMBED_CACHE_PATH=/opt/decision-advisor/data/fastembed_cache
+Environment=PYTHONUNBUFFERED=1
+# Optional: EVAL_API_KEY=... for API-key providers (file is 0600, never committed).
+EnvironmentFile=-/opt/decision-advisor/data/eval.env
+ExecStart=/opt/decision-advisor/.venv/bin/python -m uvicorn evals.console.server:app --host 127.0.0.1 --port 8791 --proxy-headers --forwarded-allow-ips=127.0.0.1
+Restart=always
+RestartSec=3
+# Keep the production backend responsive while an eval runs (1 vCPU, 2 GB RAM).
+Nice=10
+CPUWeight=30
+MemoryMax=900M
+KillMode=control-group
+
+[Install]
+WantedBy=multi-user.target

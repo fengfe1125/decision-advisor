@@ -1046,25 +1046,32 @@ private struct AdvisorProposals: View {
     @State private var selected = Set<String>()
     @Environment(\.dismiss) private var dismiss
 
+    @State private var showFolded = false
+
+    private var folded: [Proposal] { model.proposals.filter(\.isFolded) }
+
     var body: some View {
         NavigationStack {
-            List(model.proposals) { proposal in
-                Section {
-                    Toggle(proposal.title, isOn: Binding(
-                        get: { selected.contains(proposal.id) },
-                        set: { if $0 { selected.insert(proposal.id) } else { selected.remove(proposal.id) } }
-                    ))
-                    Text(proposal.summary)
-                    if !proposal.evidence.isEmpty {
-                        LabeledContent("提案依据", value: proposal.evidence)
+            List {
+                ForEach(model.proposals.filter { !$0.isFolded }) { proposal in
+                    Section {
+                        rows(for: proposal)
+                    } header: {
+                        Text(proposal.level == 3 ? String(localized: "核心记忆变更") : proposal.path)
                     }
-                    DisclosureGroup("查看要写入的内容") {
-                        Text(proposal.diff.isEmpty ? proposal.content : proposal.diff)
-                            .font(.footnote.monospaced())
-                            .textSelection(.enabled)
+                }
+                if !folded.isEmpty {
+                    Section {
+                        DisclosureGroup(isExpanded: $showFolded) {
+                            ForEach(folded) { proposal in
+                                rows(for: proposal)
+                            }
+                        } label: {
+                            Text("\(folded.count) 条核心自我只是重复确认，默认不写入")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
                     }
-                } header: {
-                    Text(proposal.level == 3 ? String(localized: "核心记忆变更") : proposal.path)
                 }
             }
             .navigationTitle("确认记忆提案")
@@ -1080,11 +1087,123 @@ private struct AdvisorProposals: View {
             .interactiveDismissDisabled(model.busy)
             .onAppear {
                 if selected.isEmpty {
-                    selected = Set(model.proposals.map(\.id))
+                    selected = Set(model.proposals.filter(\.selectedByDefault).map(\.id))
                 }
             }
         }
         .advisorErrorAlert(model)
+    }
+
+    @ViewBuilder
+    private func rows(for proposal: Proposal) -> some View {
+        Toggle(proposal.title, isOn: Binding(
+            get: { selected.contains(proposal.id) },
+            set: { if $0 { selected.insert(proposal.id) } else { selected.remove(proposal.id) } }
+        ))
+        Text(proposal.summary)
+        if let jev = proposal.jev {
+            ProposalJevRow(jev: jev)
+        }
+        if let dedup = proposal.dedup, dedup.action != "store" {
+            ProposalDedupRow(dedup: dedup)
+        }
+        if !proposal.evidence.isEmpty {
+            LabeledContent("提案依据", value: proposal.evidence)
+        }
+        DisclosureGroup("查看要写入的内容") {
+            Text(proposal.diff.isEmpty ? proposal.content : proposal.diff)
+                .font(.footnote.monospaced())
+                .textSelection(.enabled)
+        }
+    }
+}
+
+/// 核心自我变化分类（JEV gate）：冲突高亮并引用原文，重复确认则弱化显示。
+private struct ProposalJevRow: View {
+    let jev: AdvisorAPI.Proposal.Jev
+
+    private var headline: String {
+        switch jev.changeType {
+        case "conflict": return String(localized: "与现有画像冲突")
+        case "boundary_change": return String(localized: "规则适用范围变化")
+        case "new_rule": return String(localized: "新增规则")
+        case "reinforcement": return String(localized: "只是重复确认已有画像，默认不写入")
+        case "none": return String(localized: "对核心自我没有实质变化，默认不写入")
+        default: return String(localized: "未能自动判断变化类型，请人工核对")
+        }
+    }
+
+    private var icon: String {
+        switch jev.changeType {
+        case "conflict": return "exclamationmark.triangle.fill"
+        case "boundary_change": return "arrow.left.and.right.square"
+        case "new_rule": return "plus.square"
+        case "reinforcement", "none": return "checkmark.seal"
+        default: return "questionmark.square"
+        }
+    }
+
+    private var tint: Color {
+        switch jev.changeType {
+        case "conflict": return .red
+        case "boundary_change", "unclassified": return .orange
+        case "new_rule": return .accentColor
+        default: return .secondary
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Label(headline, systemImage: icon)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(tint)
+            if !jev.conflictQuote.isEmpty {
+                Text("原文：\(jev.conflictQuote)")
+                    .font(.footnote)
+                    .padding(.leading, 8)
+                    .overlay(alignment: .leading) { Rectangle().fill(tint).frame(width: 2) }
+                if !jev.newStatement.isEmpty {
+                    Text("现在：\(jev.newStatement)").font(.footnote).foregroundStyle(.secondary)
+                }
+            } else if jev.quoteVerified == false {
+                Text("模型引用的原文在文件中找不到，已隐藏，请打开 Diff 核对")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            if !jev.reason.isEmpty {
+                Text(jev.reason).font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+private struct ProposalDedupRow: View {
+    let dedup: AdvisorAPI.Proposal.Dedup
+
+    private var headline: String {
+        if dedup.blindUpdate == true {
+            return dedup.action == "skip"
+                ? String(localized: "原文已包含这些信息，建议跳过")
+                : String(localized: "已与原文合并，避免覆盖原有内容")
+        }
+        switch dedup.action {
+        case "skip": return String(localized: "已有相似记忆，建议跳过：\(dedup.targetPath)")
+        case "update": return String(localized: "已改为更新已有记忆（原计划新建 \(dedup.originalPath)）")
+        default: return String(localized: "已合并进已有记忆（原计划新建 \(dedup.originalPath)）")
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Label(headline, systemImage: dedup.action == "skip" ? "doc.on.doc" : "arrow.triangle.merge")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(dedup.action == "skip" ? Color.orange : Color.accentColor)
+            if dedup.backfill {
+                Text("补录旧信息").font(.caption).foregroundStyle(.secondary)
+            }
+            if !dedup.reason.isEmpty {
+                Text(dedup.reason).font(.footnote).foregroundStyle(.secondary)
+            }
+        }
     }
 }
 
