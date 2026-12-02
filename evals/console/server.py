@@ -23,6 +23,13 @@ on 127.0.0.1 with the persona's own vault, database and config, proxied by this
 console), and run its scripts as an eval. Personas live in ``<data>/personas/``.
 The phone-style page is served at ``/m``.
 
+Onboarding journey (``evals/persona-lab/journey.py``, page ``/j``): a persona that starts
+with an empty vault; a simulated user (the model, playing a hidden truth profile) fills
+it in a few facts per step through the sandbox, and a judge model grades every write,
+then a recall stress test (long / repeated / oblique / feelings-only messages) and a
+final report. The steps run inside the sandbox; state is read from
+``<data>/personas/<id>/journey/``.
+
 Local use (from apps/decision-advisor):
     EVAL_CONSOLE_AUTH=none uv run uvicorn evals.console.server:app --port 8791
 """
@@ -57,6 +64,7 @@ APP_ROOT = Path(__file__).resolve().parents[2]
 EVALS_DIR = APP_ROOT / "evals"
 PAGE_PATH = Path(__file__).resolve().parent / "index.html"
 MOBILE_PATH = Path(__file__).resolve().parent / "mobile.html"
+JOURNEY_PATH = Path(__file__).resolve().parent / "journey.html"
 LAB_DIR = EVALS_DIR / "persona-lab"
 
 KINDS = ("chatgpt_oauth", "deepseek", "openai_compatible", "claude", "gemini")
@@ -386,6 +394,19 @@ def page() -> HTMLResponse:
     )
 
 
+@app.get("/j", response_class=HTMLResponse, include_in_schema=False)
+def journey_page() -> HTMLResponse:
+    return HTMLResponse(
+        JOURNEY_PATH.read_text(encoding="utf-8"),
+        headers={
+            "Cache-Control": "no-store",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Frame-Options": "DENY",
+            "Referrer-Policy": "no-referrer",
+        },
+    )
+
+
 @app.get("/m", response_class=HTMLResponse, include_in_schema=False)
 def mobile_page() -> HTMLResponse:
     return HTMLResponse(
@@ -566,6 +587,8 @@ def start_run(req: StartRequest) -> dict[str, Any]:
     brief = re.sub(r"[\x00-\x1f\x7f]+", " ", req.brief).strip()
 
     # One heavy process at a time on a 2 GB VPS: a run replaces the chat sandbox.
+    if _booting_pids() or _journey_busy():
+        raise HTTPException(status_code=409, detail="建档旅程正在跑一步，等它结束或先暂停")
     _stop_sandbox()
     with _lock:
         if any(p.poll() is None for p in _procs.values()):
@@ -778,6 +801,8 @@ def get_persona(pid: str) -> dict[str, Any]:
 @app.delete("/api/personas/{pid}", dependencies=[Depends(require_admin)])
 def delete_persona(pid: str) -> dict[str, Any]:
     d = _persona_dir(pid)
+    if pid in _booting_pids():
+        raise HTTPException(status_code=409, detail="这个人物正在启动沙盒，请稍候")
     if _persona_running(pid):
         raise HTTPException(status_code=409, detail="这个人物的剧本测试还在运行，先停止它")
     if (_sb or {}).get("persona") == pid:
@@ -862,7 +887,11 @@ def export_persona(pid: str) -> Response:
 @app.post("/api/personas/{pid}/reset", dependencies=[Depends(require_admin)])
 def reset_persona(pid: str) -> dict[str, Any]:
     d = _persona_dir(pid)
+    if pid in _booting_pids():
+        raise HTTPException(status_code=409, detail="建档旅程正在启动沙盒，请稍候")
     if (_sb or {}).get("persona") == pid:
+        if _journey_busy():
+            raise HTTPException(status_code=409, detail="建档旅程正在跑一步，先暂停再重置")
         _stop_sandbox()
     _fresh_sandbox(d)
     return {"ok": True}
@@ -916,9 +945,24 @@ def _stop_sandbox() -> None:
                 os.killpg(proc.pid, signal.SIGKILL)
 
 
+def _journey_busy() -> bool:
+    """Is the running sandbox in the middle of an onboarding-journey action?"""
+    sb = _sb
+    if not sb or sb["proc"].poll() is not None or not (personas_dir() / sb["persona"] / "journey").is_dir():
+        return False
+    try:
+        r = httpx.get(f"http://127.0.0.1:{sb['port']}/lab/journey/busy", headers={"X-Access-Token": sb["token"]}, timeout=3.0)
+        return bool(r.json().get("busy"))
+    except (httpx.HTTPError, ValueError):
+        return False
+
+
 def _reap_sandbox(stop: threading.Event) -> None:
     while not stop.wait(30):
         sb = _sb
+        if sb and sb["proc"].poll() is None and time.time() - sb["last_used"] > _sandbox_idle() and _journey_busy():
+            sb["last_used"] = time.time()  # auto-play keeps going with the page closed
+            continue
         if sb and (sb["proc"].poll() is not None or time.time() - sb["last_used"] > _sandbox_idle()):
             _stop_sandbox()
 
@@ -936,18 +980,21 @@ class SandboxRequest(BaseModel):
     embedding: str = "local_bge_zh"
 
 
-@app.post("/api/personas/{pid}/sandbox", dependencies=[Depends(require_admin)])
-def start_sandbox(pid: str, req: SandboxRequest) -> dict[str, Any]:
+def _start_sandbox(pid: str, req: SandboxRequest, *, allow_boot_pid: str | None = None) -> dict[str, Any]:
     global _sb
     d = _persona_dir(pid)
     args = _provider_args(req.kind, req.model, req.base_url, req.embedding)
     if _running_id():
         raise HTTPException(status_code=409, detail="有评测正在运行，等它结束（或先停止）再开沙盒对话")
+    if any(p != allow_boot_pid for p in _booting_pids()):
+        raise HTTPException(status_code=409, detail="建档旅程正在启动沙盒，请稍候")
     params = req.model_dump()
     cur = _sb
     if cur and cur["proc"].poll() is None and cur["persona"] == pid and cur["params"] == params:
         cur["last_used"] = time.time()
         return _sandbox_status()
+    if cur and cur["proc"].poll() is None and _journey_busy():
+        raise HTTPException(status_code=409, detail="建档旅程正在沙盒里跑一步，等它结束或先在 /j 暂停")
     _stop_sandbox()
     sandbox = d / "sandbox"
     if not (sandbox / "vault").exists():
@@ -977,6 +1024,11 @@ def start_sandbox(pid: str, req: SandboxRequest) -> dict[str, Any]:
     with contextlib.suppress(OSError):
         tail = (sandbox / "server.log").read_text(encoding="utf-8", errors="replace")[-600:]
     raise HTTPException(status_code=502, detail=f"沙盒后端没有启动成功。{tail.strip()}"[:800])
+
+
+@app.post("/api/personas/{pid}/sandbox", dependencies=[Depends(require_admin)])
+def start_sandbox(pid: str, req: SandboxRequest) -> dict[str, Any]:
+    return _start_sandbox(pid, req)
 
 
 @app.get("/api/sandbox", dependencies=[Depends(require_admin)])
@@ -1109,3 +1161,221 @@ def sandbox_sessions(pid: str) -> Any:
 def sandbox_session(pid: str, sid: str) -> Any:
     _check_session(sid)
     return _sb_call(pid, "GET", f"/api/sessions/{sid}", timeout=30.0)
+
+
+# ---------- persona lab: onboarding journey ----------
+
+
+JOURNEY_PROTOCOL = """---
+title: 顾问人格与工作协议
+privacy: normal
+---
+
+# 顾问人格与工作协议
+
+反讨好、重证据，引用记忆时注明出处。这是一个评测用的虚构人物记忆库，从空白开始建档。
+"""
+
+
+class JourneyCreate(BaseModel):
+    brief: str = Field(default="", max_length=500)
+    kind: str = "chatgpt_oauth"
+    model: str = "gpt-6.2-sol"
+    base_url: str = ""
+    embedding: str = "local_bge_zh"
+
+
+class JourneyActionRequest(BaseModel):
+    action: str = Field(pattern="^(profile|step|plan|probe|report)$")
+    count: int = Field(default=1, ge=1, le=40)
+    per_style: int = Field(default=2, ge=1, le=4)
+    auto_run: bool = False
+    message: str = Field(default="", max_length=4000)
+
+
+_boot_lock = threading.Lock()
+_journey_booting: dict[str, dict[str, Any]] = {}
+
+
+def _booting_pids() -> set[str]:
+    with _boot_lock:
+        return set(_journey_booting)
+
+
+def _boot_state(pid: str) -> dict[str, Any] | None:
+    with _boot_lock:
+        b = _journey_booting.get(pid)
+        return dict(b) if b else None
+
+
+def _record_journey_error(d: Path, msg: str, action: str = "profile") -> None:
+    jdir = d / "journey"
+    if not jdir.is_dir():
+        return
+    st_path = jdir / "state.json"
+    st = _load_json(st_path, {})
+    if not isinstance(st, dict):
+        st = {}
+    st["busy"] = None
+    st["error"] = msg[:1200]
+    st["updated_at"] = datetime.now().isoformat(timespec="seconds")
+    tmp = jdir / f"state.json.tmp.{os.getpid()}.{threading.get_ident()}"
+    tmp.write_text(json.dumps(st, ensure_ascii=False, indent=1), encoding="utf-8")
+    os.replace(tmp, st_path)
+    with (jdir / "events.jsonl").open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps({"t": round(time.time(), 3), "type": "error", "message": msg[:1200], "action": action}, ensure_ascii=False) + "\n")
+
+
+def _journey_dir(pid: str) -> Path:
+    d = _persona_dir(pid)
+    if not (d / "journey").is_dir():
+        raise HTTPException(status_code=404, detail="这个人物不是建档旅程")
+    return d
+
+
+def _journey_sandbox(pid: str, d: Path, *, allow_boot_pid: str | None = None) -> None:
+    """Start (or reuse) the persona's sandbox with the model settings it was created with."""
+    params = _load_json(d / "persona.json", {}).get("params") or {}
+    _start_sandbox(
+        pid,
+        SandboxRequest(**{k: v for k, v in params.items() if k in SandboxRequest.model_fields}),
+        allow_boot_pid=allow_boot_pid,
+    )
+
+
+def _journey_call(pid: str, d: Path, path: str, body: Any, *, allow_boot_pid: str | None = None) -> Any:
+    _journey_sandbox(pid, d, allow_boot_pid=allow_boot_pid)
+    return _sb_call(pid, "POST", path, body, timeout=30.0)
+
+
+def _boot_journey(pid: str, d: Path, brief: str) -> None:
+    try:
+        _journey_call(pid, d, "/lab/journey/action", {"action": "profile", "brief": brief}, allow_boot_pid=pid)
+    except HTTPException as exc:
+        _record_journey_error(d, str(exc.detail or f"HTTP {exc.status_code}"))
+    except Exception as exc:  # noqa: BLE001 - recorded for the UI
+        _record_journey_error(d, f"{type(exc).__name__}: {exc}"[:1200])
+    finally:
+        with _boot_lock:
+            _journey_booting.pop(pid, None)
+
+
+@app.get("/api/journeys", dependencies=[Depends(require_admin)])
+def list_journeys() -> dict[str, Any]:
+    items = []
+    for d in sorted(personas_dir().iterdir(), key=lambda p: p.name, reverse=True):
+        if not (d.is_dir() and PERSONA_RE.match(d.name) and (d / "journey").is_dir()):
+            continue
+        meta = _load_json(d / "persona.json", None)
+        if not meta:
+            continue
+        st = _load_json(d / "journey" / "state.json", {})
+        prof = _load_json(d / "journey" / "profile.json", {})
+        phase = st.get("phase") or "new"
+        if phase == "new" and prof.get("facts"):
+            phase = "onboard"
+        items.append({**meta, "phase": phase, "step": st.get("step", 0), "facts": len(prof.get("facts") or []),
+                      "disclosed": len(st.get("facts") or {}), "probes": len(st.get("probes") or []),
+                      "overall": (st.get("report") or {}).get("overall")})
+    return {"items": items, "sandbox": _sandbox_status(), "running": _running_id()}
+
+
+@app.post("/api/journeys", dependencies=[Depends(require_admin)])
+def create_journey(req: JourneyCreate) -> dict[str, Any]:
+    _provider_args(req.kind, req.model, req.base_url, req.embedding)  # validates
+    if _running_id():
+        raise HTTPException(status_code=409, detail="有评测正在运行，等它结束（或先停止）再开始建档旅程")
+    if _journey_busy():
+        raise HTTPException(status_code=409, detail="建档旅程正在跑一步，等它结束或先暂停")
+    pid = f"p{datetime.now().strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(2)}"
+    with _boot_lock:
+        if _journey_booting:
+            raise HTTPException(status_code=409, detail="建档旅程正在启动沙盒，请稍候")
+        d = personas_dir() / pid
+        (d / "journey").mkdir(parents=True)
+        # An empty vault, like a brand-new user: only the advisor's system protocol.
+        proto = d / "seed" / "_系统协议" / "顾问人格与工作协议.md"
+        proto.parent.mkdir(parents=True)
+        proto.write_text(JOURNEY_PROTOCOL, encoding="utf-8")
+        brief = re.sub(r"[\x00-\x1f\x7f]+", " ", req.brief).strip()
+        meta = {
+            "id": pid, "name": "生成中…", "summary": brief[:80], "brief": brief, "created_at": datetime.now().isoformat(timespec="seconds"),
+            "kind": req.kind, "model": req.model, "files": 0, "scripts": 0, "sensitive": [], "lab": "journey",
+            "params": {"kind": req.kind, "model": req.model, "base_url": req.base_url, "embedding": req.embedding},
+        }
+        (d / "persona.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+        _fresh_sandbox(d)
+        _journey_booting[pid] = {
+            "action": "profile",
+            "label": "启动沙盒，准备生成人物真相档案…",
+            "since": datetime.now().isoformat(timespec="seconds"),
+        }
+    threading.Thread(target=_boot_journey, args=(pid, d, brief), daemon=True).start()
+    return {"ok": True, "id": pid}
+
+
+@app.get("/api/journeys/{pid}", dependencies=[Depends(require_admin)])
+def get_journey(pid: str) -> dict[str, Any]:
+    d = _journey_dir(pid)
+    st = _load_json(d / "journey" / "state.json", {})
+    sb = _sandbox_status()
+    live = sb.get("running") and sb.get("persona") == pid
+    st.pop("messages", None)
+    boot = _boot_state(pid)
+    if boot is not None:
+        if not st.get("busy"):
+            st["busy"] = boot
+    elif st.get("busy") and not live:
+        st["busy"] = None
+        st["error"] = st.get("error") or "沙盒已停止，上一步被中断，可以继续下一步"
+    return {"persona": _load_json(d / "persona.json", {}), "profile": _load_json(d / "journey" / "profile.json", {}),
+            "state": st, "sandbox": sb, "live": bool(live)}
+
+
+@app.get("/api/journeys/{pid}/events", dependencies=[Depends(require_admin)])
+def journey_events(pid: str, offset: int = 0) -> dict[str, Any]:
+    d = _journey_dir(pid)
+    events, new_offset, size = _read_jsonl(d / "journey" / "events.jsonl", offset)
+    sb = _sb
+    if sb and sb["persona"] == pid:
+        sb["last_used"] = time.time()  # the page is watching
+    return {"events": events, "offset": new_offset, "size": size, "more": new_offset < size}
+
+
+@app.post("/api/journeys/{pid}/action", dependencies=[Depends(require_admin)])
+def journey_action(pid: str, req: JourneyActionRequest) -> dict[str, Any]:
+    d = _journey_dir(pid)
+    if _boot_state(pid) is not None:
+        raise HTTPException(status_code=409, detail="建档旅程正在启动沙盒，请稍候")
+    body = req.model_dump()
+    if req.action == "profile":
+        body["brief"] = _load_json(d / "persona.json", {}).get("brief") or ""
+    return _journey_call(pid, d, "/lab/journey/action", body)
+
+
+@app.post("/api/journeys/{pid}/stop", dependencies=[Depends(require_admin)])
+def journey_stop(pid: str) -> dict[str, Any]:
+    _journey_dir(pid)
+    sb = _sb
+    if not sb or sb["persona"] != pid or sb["proc"].poll() is not None:
+        return {"ok": True, "busy": False}
+    return _sb_call(pid, "POST", "/lab/journey/stop", {}, timeout=10.0)
+
+
+@app.post("/api/journeys/{pid}/reset", dependencies=[Depends(require_admin)])
+def journey_reset(pid: str) -> dict[str, Any]:
+    """Back to an empty vault and step 0; the truth profile is kept so the run can be repeated."""
+    d = _journey_dir(pid)
+    if pid in _booting_pids():
+        raise HTTPException(status_code=409, detail="建档旅程正在启动沙盒，请稍候")
+    if (_sb or {}).get("persona") == pid:
+        if _journey_busy():
+            raise HTTPException(status_code=409, detail="正在跑一步，先暂停再重置")
+        _stop_sandbox()
+    for name in ("state.json", "events.jsonl"):
+        (d / "journey" / name).unlink(missing_ok=True)
+    _fresh_sandbox(d)
+    meta = _load_json(d / "persona.json", {})
+    meta["files"] = 0
+    (d / "persona.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+    return {"ok": True}

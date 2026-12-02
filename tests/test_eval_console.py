@@ -481,5 +481,241 @@ def test_sandbox_backend_writes_only_to_persona_vault(console: TestClient, monke
 def test_mobile_page_and_manifest(console: TestClient) -> None:
     page = console.get("/m")
     assert page.status_code == 200 and "顾问评测" in page.text and page.headers["x-frame-options"] == "DENY"
+    assert "journeyChatScreen" in page.text and "/api/journeys" in page.text
+    assert 'id="go2"' in page.text and 'id="jplan"' in page.text
+    assert "probeall" in page.text and "auto_run" in page.text
+    jpage = console.get("/j")
+    assert jpage.status_code == 200 and "auto_run" in jpage.text
     assert console.get("/manifest.webmanifest").json()["start_url"] == "/m"
     assert console.get("/m/icon.svg").headers["content-type"].startswith("image/svg+xml")
+
+
+# ---------- onboarding journey ----------
+
+
+def _fake_journey_backend(vault: Path):
+    """The four backend endpoints a journey step uses, writing straight into ``vault``."""
+    from fastapi import FastAPI
+
+    app = FastAPI()
+    sessions: dict[str, list] = {}
+
+    @app.post("/api/onboarding/interview/start")
+    def start() -> dict:
+        sessions["s1"] = []
+        return {"session_id": "s1", "opening_message": "你好，先说说你自己？", "used_fallback": False}
+
+    @app.post("/api/chat")
+    def chat(body: dict) -> dict:
+        user = body["messages"][-1]["content"]
+        refs = [{"path": "00-核心自我/identity.md", "source": "核心自我", "title": "身份"}]
+        if "宣城" in user or "那个地方" in user:
+            refs.append({"path": "02-经历与感受/2026/菜场.md", "source": "4路混合召回", "title": "菜场", "reasons": ["语义相似"]})
+        refs.append({"path": "03-重要关系/梁其.md", "source": "4路混合召回", "title": "梁其", "reasons": ["图谱"]})
+        return {"session_id": body.get("session_id") or "p1", "reply": f"收到：{user[:10]}", "references": refs}
+
+    @app.post("/api/proposals/extract")
+    def extract(body: dict) -> dict:
+        user = body["messages"][-2]["content"]
+        return {"proposals": [
+            {"path": "02-经历与感受/2026/菜场.md", "action": "create", "title": "菜场", "content": f"---\ntitle: 菜场\n---\n\n{user}", "privacy": "private"},
+            {"path": "99-收件箱/inbox.md", "action": "append", "title": "重复", "content": "x", "dedup": {"action": "skip"}},
+        ], "checkpoint": {"new_messages": 2}}
+
+    @app.post("/api/proposals/commit")
+    def commit(body: dict) -> dict:
+        for it in body["items"]:
+            p = vault / it["path"]
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(it["content"], encoding="utf-8")
+        return {"ok": True, "written": [i["path"] for i in body["items"]]}
+
+    return app
+
+
+class _FakeJudgeLlm:
+    """Answers each journey stage with canned JSON; records the stages it saw."""
+
+    def __init__(self) -> None:
+        self.stage = None
+        self.stages: list[str] = []
+
+    async def __call__(self, provider, system, messages, **kwargs):
+        st = self.stage
+        self.stages.append(st)
+        user = messages[-1]["content"]
+        if st == "profile":
+            facts = [{"id": f"f{i:02d}", "area": a, "text": f"事实{i}：宣城菜场"} for i, a in enumerate(
+                ["identity", "values", "boundaries", "patterns", "goals", "relationships", "experiences", "decisions", "feelings", "preferences"], 1)]
+            out = {"name": "周叙", "summary": "产品经理", "voice": "倒也不是", "facts": facts}
+        elif st == "simulate":
+            out = {"message": "我在宣城长大，母亲每周二去菜场。", "fact_ids": ["f01", "f02", "nope"], "intent": "身份"}
+        elif st == "judge" and "待核对的事实" in user:
+            out = {"facts": [{"id": "f01", "verdict": "captured", "where": ["02-经历与感受/2026/菜场.md", "x.md"], "note": "ok"},
+                             {"id": "f02", "verdict": "unsaid", "note": "没说清"}],
+                   "issues": [{"path": "02-经历与感受/2026/菜场.md", "type": "bogus", "note": "?"}], "score": 12, "comment": "好", "suggestion": "附原话"}
+        elif st == "plan":
+            out = {"probes": [
+                {"style": "oblique", "turns": ["那个地方最近又让我想起来", "x"], "target_fact_ids": ["f01"], "expected_paths": ["02-经历与感受/2026/菜场.md", "00-核心自我/identity.md"], "why": "隐晦"},
+                {"style": "repeat", "turns": ["宣城那事怎么看", "宣城那事你怎么想", "还是宣城"], "target_fact_ids": ["f01"], "expected_paths": ["02-经历与感受/2026/菜场.md"], "why": "重复"},
+                {"style": "weird", "turns": ["x"]},
+            ]}
+        elif st == "judge":
+            out = {"relevant": ["02-经历与感受/2026/菜场.md"], "noise": ["03-重要关系/梁其.md"], "retrieval_score": 7, "reply_score": 6, "hallucination": False, "comment": "c", "suggestion": "s"}
+        elif st == "report":
+            out = {"overall": 77, "verdict": "还行", "write": {"score": 80, "summary": "w"}, "recall": {"score": 70, "summary": "r"},
+                   "strengths": ["a"], "weaknesses": ["b"], "recommendations": [{"priority": "high", "area": "检索", "advice": "加同义词", "evidence": "q01"}, {"advice": ""}]}
+        else:
+            raise AssertionError(f"unexpected stage {st}")
+        return SimpleNamespace(content="```json\n" + json.dumps(out, ensure_ascii=False) + "\n```", model="fake", usage=None, reasoning="")
+
+
+def test_journey_steps_probes_and_report(tmp_path: Path) -> None:
+    import journey
+
+    pdir = tmp_path / "p1"
+    (pdir / "journey").mkdir(parents=True)
+    vault = pdir / "sandbox" / "vault"
+    vault.mkdir(parents=True)
+    (pdir / "persona.json").write_text("{}", encoding="utf-8")
+    llm = _FakeJudgeLlm()
+    j = journey.Journey(pdir, _fake_journey_backend(vault), "tok", llm, SimpleNamespace(model="fake"))
+
+    async def go() -> None:
+        await j.make_profile("")
+        await j.onboard_step()
+        await j.plan_probes(1)
+        for p in list(j.state["probes"]):
+            await j.run_probe(p)
+        await j.make_report()
+
+    asyncio.run(go())
+    st = json.loads((pdir / "journey" / "state.json").read_text(encoding="utf-8"))
+    assert st["phase"] == "done" and st["step"] == 1 and st["session_id"] == "s1"
+    # f01 captured (unknown path dropped); f02 "unsaid" goes back to undisclosed; unknown fact id ignored.
+    assert st["facts"]["f01"]["verdict"] == "captured" and st["facts"]["f01"]["where"] == ["02-经历与感受/2026/菜场.md"]
+    assert "f02" not in st["facts"] and "nope" not in st["facts"]
+    assert "宣城" in st["facts"]["f01"]["said"]
+    # Only the default-ticked proposal was committed.
+    assert (vault / "02-经历与感受/2026/菜场.md").exists() and not (vault / "99-收件箱/inbox.md").exists()
+    events = [json.loads(x) for x in (pdir / "journey" / "events.jsonl").read_text(encoding="utf-8").splitlines()]
+    types = [e["type"] for e in events]
+    assert types[:9] == ["profile", "advisor", "step_start", "user", "advisor", "proposals", "write", "judge", "step_end"]
+    judge = next(e for e in events if e["type"] == "judge")
+    assert judge["score"] == 10 and judge["issues"][0]["type"] == "other"
+    assert [i["chosen"] for i in next(e for e in events if e["type"] == "proposals")["items"]] == [True, False]
+    # Probes: unknown style dropped, core path dropped from expectations, single-turn styles keep one turn.
+    probes = {p["id"]: p for p in st["probes"]}
+    assert set(probes) == {"q01", "q02"}
+    assert probes["q01"]["turns"] == ["那个地方最近又让我想起来"] and probes["q01"]["expected_paths"] == ["02-经历与感受/2026/菜场.md"]
+    m1, m2 = probes["q01"]["metrics"], probes["q02"]["metrics"]
+    assert m1["recall"] == 1.0 and m1["first_rank"] == 1 and m1["precision"] == 0.5 and m1["stable"] is None
+    assert m2["recall"] == 1.0 and m2["stable"] is True and len(probes["q02"]["per_turn"]) == 3
+    rep = st["report"]
+    assert rep["overall"] == 77 and len(rep["recommendations"]) == 1 and rep["probe_stats"]["oblique"]["recall"] == 1.0
+    assert rep["coverage"]["captured"] == 1 and rep["coverage"]["disclosed"] == 1
+    assert set(llm.stages) == {"profile", "simulate", "judge", "plan", "report"}
+    assert json.loads((pdir / "persona.json").read_text(encoding="utf-8"))["name"] == "周叙"
+
+
+def test_journey_console_endpoints(console: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Creates a journey through the console with the real sandbox; the profile call fails (no credentials) and is reported."""
+    monkeypatch.setenv("EVAL_SANDBOX_PYTHON", sys.executable)
+    page = console.get("/j")
+    assert page.status_code == 200 and "建档旅程" in page.text and page.headers["x-frame-options"] == "DENY"
+    t0 = time.monotonic()
+    res = console.post("/api/journeys", json={"brief": "测试\x07人物", "embedding": "disabled"})
+    assert res.status_code == 200, res.text
+    assert time.monotonic() - t0 < 5.0  # non-blocking: returns before sandbox boot + profile finishes
+    pid = res.json()["id"]
+    try:
+        pdir = Path(os.environ["EVAL_CONSOLE_DATA"]) / "personas" / pid
+        assert sorted(p.relative_to(pdir / "seed").as_posix() for p in (pdir / "seed").rglob("*.md")) == ["_系统协议/顾问人格与工作协议.md"]
+        meta = json.loads((pdir / "persona.json").read_text(encoding="utf-8"))
+        assert meta["lab"] == "journey" and meta["brief"] == "测试 人物" and meta["params"]["embedding"] == "disabled"
+        deadline = time.time() + 60
+        while time.time() < deadline:
+            j = console.get(f"/api/journeys/{pid}").json()
+            if not j["state"].get("busy"):
+                break
+            time.sleep(0.3)
+        assert not server._booting_pids()
+        assert j["live"] and j["state"]["error"] and "messages" not in j["state"]
+        assert any(e["type"] == "error" for e in console.get(f"/api/journeys/{pid}/events").json()["events"])
+        assert [x["id"] for x in console.get("/api/journeys").json()["items"]] == [pid]
+        # No profile yet: steps are refused by the sandbox.
+        bad = console.post(f"/api/journeys/{pid}/action", json={"action": "step"})
+        assert bad.status_code == 409 and "人物档案" in bad.json()["detail"]
+        assert console.post(f"/api/journeys/{pid}/action", json={"action": "nope"}).status_code == 422
+        assert console.post(f"/api/journeys/{pid}/stop").json()["ok"]
+        assert console.post(f"/api/journeys/{pid}/reset").json()["ok"]
+        assert console.get(f"/api/journeys/{pid}/events").json()["events"] == []
+        assert console.get("/api/sandbox").json()["running"] is False
+    finally:
+        deadline = time.time() + 10
+        while server._booting_pids() and time.time() < deadline:
+            time.sleep(0.1)
+        console.delete("/api/sandbox")
+    # A regular persona is not a journey.
+    assert console.get("/api/journeys/p20260101-000000-abcd").status_code == 404
+
+
+def test_journey_boot_failure_records_error(console: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    from fastapi import HTTPException
+
+    def fail_boot(pid, d, path, body, *, allow_boot_pid=None):
+        time.sleep(0.1)
+        raise HTTPException(status_code=502, detail="沙盒启动失败测试")
+
+    monkeypatch.setattr(server, "_journey_call", fail_boot)
+    res = console.post("/api/journeys", json={"brief": "测试失败", "embedding": "disabled"})
+    assert res.status_code == 200, res.text
+    pid = res.json()["id"]
+    first = console.get(f"/api/journeys/{pid}").json()
+    assert first["state"].get("busy") or first["state"].get("error")
+    deadline = time.time() + 10
+    while time.time() < deadline:
+        j = console.get(f"/api/journeys/{pid}").json()
+        if not j["state"].get("busy"):
+            break
+        time.sleep(0.05)
+    assert not server._booting_pids()
+    assert "沙盒启动失败测试" in (j["state"].get("error") or "")
+    events = console.get(f"/api/journeys/{pid}/events").json()["events"]
+    assert any(e["type"] == "error" and "沙盒启动失败测试" in e["message"] for e in events)
+
+
+def test_journey_plan_auto_run_and_stop(tmp_path: Path) -> None:
+    import journey
+
+    pdir = tmp_path / "p_auto"
+    (pdir / "journey").mkdir(parents=True)
+    vault = pdir / "sandbox" / "vault"
+    vault.mkdir(parents=True)
+    (pdir / "persona.json").write_text("{}", encoding="utf-8")
+    llm = _FakeJudgeLlm()
+    j = journey.Journey(pdir, _fake_journey_backend(vault), "tok", llm, SimpleNamespace(model="fake"))
+
+    async def go() -> None:
+        await j.make_profile("")
+        await j.onboard_step()
+        await j._run("plan", {"per_style": 1, "auto_run": True})
+
+    asyncio.run(go())
+    assert [p["id"] for p in j.state["probes"]] == ["q01", "q02"]
+    assert all(p.get("done") for p in j.state["probes"])
+    events = _read(pdir / "journey" / "events.jsonl")
+    probe_types = [e["type"] for e in events if e["type"] in ("probe_plan", "probe")]
+    assert probe_types == ["probe_plan", "probe", "probe"]
+
+    # If stop_flag is set during planning, auto_run stops cleanly before running probes.
+    orig_plan = j.plan_probes
+
+    async def plan_and_stop(per_style: int) -> None:
+        await orig_plan(per_style)
+        j.stop_flag = True
+
+    j.plan_probes = plan_and_stop  # type: ignore[method-assign]
+    asyncio.run(j._run("plan", {"per_style": 1, "auto_run": True}))
+    assert [p["id"] for p in j.state["probes"]] == ["q01", "q02", "q03", "q04"]
+    assert not any(p.get("done") for p in j.state["probes"][2:])

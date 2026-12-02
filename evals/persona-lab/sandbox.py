@@ -9,6 +9,10 @@ the token from ``SANDBOX_TOKEN``, and stops it when idle.
 Every model call (chat replies included, with the full system prompt that carries the
 memory files) is appended to ``<sandbox>/llm.jsonl`` for the page's "model calls" view.
 
+For an onboarding-journey persona (``<persona>/journey/`` exists) it also serves
+``/lab/journey/*`` from ``journey.py``: simulated onboarding steps, recall probes and
+the judge's report, all run in this process against the same vault.
+
 Usage: python evals/persona-lab/sandbox.py --dir <persona>/sandbox --port 8792 --kind ... --model ...
 """
 
@@ -112,6 +116,14 @@ def main() -> int:
             )
 
     main_mod.stream_llm = recorded_stream
+
+    # Onboarding journey (only for personas created as one: <persona>/journey exists).
+    if (sandbox.parent / "journey").is_dir():
+        import journey
+
+        jr = journey.Journey(sandbox.parent, main_mod.app, token, llm, provider)
+        main_mod.app.include_router(journey.make_router(jr, main_mod.require_auth))
+
     uvicorn.run(main_mod.app, host="127.0.0.1", port=args.port, log_level="warning", access_log=False)
     return 0
 

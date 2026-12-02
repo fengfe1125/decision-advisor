@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import asyncio
 import json
+import logging
+import math
 import re
 from dataclasses import dataclass
 from typing import Any, AsyncIterator
@@ -10,6 +13,8 @@ import httpx
 
 from .chatgpt_oauth import ChatGPTOAuthError, get_valid_access_token
 from .config import ProviderPreset, normalize_reasoning_effort
+
+logger = logging.getLogger(__name__)
 
 
 def _base_model_name(model: str) -> str:
@@ -564,6 +569,125 @@ def parse_provider_response(provider: ProviderPreset, data: dict[str, Any]) -> C
     raise ProviderError(f"未知的提供商类型: {provider.kind}")
 
 
+_TRANSIENT_HTTP_STATUSES = {408, 500, 502, 503, 504, 529}
+_TRANSIENT_RETRY_DELAYS: tuple[float, ...] = (2.0, 4.0, 8.0)
+_TRANSIENT_REQUEST_ERRORS = (
+    httpx.ConnectError,
+    httpx.ConnectTimeout,
+    httpx.RemoteProtocolError,
+    httpx.ReadError,
+    httpx.WriteError,
+)
+_NON_TRANSIENT_ERROR_CODES = {
+    "rate_limit_exceeded",
+    "insufficient_quota",
+    "usage_limit_reached",
+    "invalid_request_error",
+    "invalid_api_key",
+    "authentication_error",
+    "permission_error",
+    "model_not_found",
+    "context_length_exceeded",
+}
+_TRANSIENT_ERROR_CODES = {
+    "server_error",
+    "overloaded",
+    "overloaded_error",
+    "engine_overloaded_error",
+    "service_unavailable",
+    "internal_error",
+    "bad_gateway",
+    "gateway_timeout",
+}
+_NON_TRANSIENT_ERROR_PHRASES = (
+    "rate limit",
+    "quota",
+    "usage limit",
+    "weekly limit",
+    "billing",
+)
+_TRANSIENT_ERROR_PHRASES = (
+    "overloaded",
+    "temporarily unavailable",
+    "service unavailable",
+    "try again later",
+    "bad gateway",
+    "gateway timeout",
+    "internal server error",
+    "the server had an error while processing your request",
+)
+
+
+class _RetryableStreamError(Exception):
+    """Internal signal to retry an upstream call before any output was emitted."""
+
+    def __init__(self, reason: str, headers: httpx.Headers | None = None) -> None:
+        super().__init__(reason)
+        self.reason = reason
+        self.headers = headers
+
+
+def _is_transient_sse_error(err_obj: Any, err_msg: str) -> bool:
+    """Return True when an upstream SSE error represents a retryable transient fault."""
+    err_type = ""
+    err_code = ""
+    if isinstance(err_obj, dict):
+        err_type = str(err_obj.get("type") or "").strip().lower()
+        err_code = str(err_obj.get("code") or "").strip().lower()
+    msg = (err_msg or "").lower()
+
+    if (
+        err_type in _NON_TRANSIENT_ERROR_CODES
+        or err_code in _NON_TRANSIENT_ERROR_CODES
+        or any(phrase in msg for phrase in _NON_TRANSIENT_ERROR_PHRASES)
+    ):
+        return False
+
+    return (
+        err_type in _TRANSIENT_ERROR_CODES
+        or err_code in _TRANSIENT_ERROR_CODES
+        or any(phrase in msg for phrase in _TRANSIENT_ERROR_PHRASES)
+    )
+
+
+def _compute_retry_delay(retry_index: int, headers: httpx.Headers | None = None) -> float:
+    """Compute bounded exponential backoff delay, respecting numeric Retry-After."""
+    base = _TRANSIENT_RETRY_DELAYS[retry_index]
+    if base <= 0:
+        return 0.0
+    if headers is not None:
+        raw_retry_after = headers.get("retry-after")
+        if raw_retry_after is not None:
+            try:
+                parsed = float(raw_retry_after.strip())
+                if math.isfinite(parsed) and parsed >= 0:
+                    return min(max(base, parsed), 15.0)
+            except ValueError:
+                pass
+    return base
+
+
+async def _sleep_before_retry(
+    provider_name: str,
+    retry_index: int,
+    reason: str,
+    headers: httpx.Headers | None = None,
+) -> int:
+    """Wait with backoff before retrying a transient upstream error and return next retry count."""
+    delay = _compute_retry_delay(retry_index, headers)
+    next_retry = retry_index + 1
+    logger.warning(
+        "上游临时故障（%s），%.1fs 后第 %d/%d 次重试: %s",
+        provider_name,
+        delay,
+        next_retry,
+        len(_TRANSIENT_RETRY_DELAYS),
+        reason,
+    )
+    await asyncio.sleep(delay)
+    return next_retry
+
+
 def _format_chatgpt_http_error(status_code: int, raw_detail: str, provider_name: str) -> str:
     detail = raw_detail[:600]
     hint = ""
@@ -590,11 +714,16 @@ async def _iter_chatgpt_oauth_responses_stream(
     if not provider.model.strip():
         raise ProviderError(f"模型「{provider.name}」尚未填写模型名称。")
 
-    for attempt in range(2):
+    auth_refreshed = False
+    force_refresh = False
+    transient_retry = 0
+
+    while True:
         try:
-            access_token = await get_valid_access_token(force_refresh=(attempt == 1))
+            access_token = await get_valid_access_token(force_refresh=force_refresh)
         except ChatGPTOAuthError as exc:
             raise ProviderError(str(exc)) from exc
+        force_refresh = False
 
         url, headers, body = build_provider_request(
             provider,
@@ -612,11 +741,18 @@ async def _iter_chatgpt_oauth_responses_stream(
         try:
             async with httpx.AsyncClient(timeout=timeout) as client:
                 async with client.stream("POST", url, headers=headers, json=body) as resp:
-                    if resp.status_code == 401 and attempt == 0:
+                    if resp.status_code == 401 and not auth_refreshed:
                         await resp.aread()
+                        auth_refreshed = True
+                        force_refresh = True
                         continue
                     if resp.status_code >= 400:
                         err_bytes = await resp.aread()
+                        if (
+                            resp.status_code in _TRANSIENT_HTTP_STATUSES
+                            and transient_retry < len(_TRANSIENT_RETRY_DELAYS)
+                        ):
+                            raise _RetryableStreamError(f"HTTP {resp.status_code}", resp.headers)
                         raise ProviderError(
                             _format_chatgpt_http_error(
                                 resp.status_code,
@@ -668,10 +804,24 @@ async def _iter_chatgpt_oauth_responses_stream(
                         elif ev_type == "response.failed":
                             err_obj = (chunk.get("response") or {}).get("error") or chunk.get("error") or {}
                             err_msg = err_obj.get("message") if isinstance(err_obj, dict) else str(err_obj)
+                            if (
+                                not emitted_text
+                                and not emitted_reasoning
+                                and transient_retry < len(_TRANSIENT_RETRY_DELAYS)
+                                and _is_transient_sse_error(err_obj, str(err_msg or ""))
+                            ):
+                                raise _RetryableStreamError(str(err_msg or "response.failed"))
                             raise ProviderError(f"ChatGPT 响应失败（{provider.name}）: {err_msg or '未知错误'}")
                         elif ev_type == "error":
                             err_obj = chunk.get("error") if isinstance(chunk.get("error"), dict) else chunk
                             err_msg = err_obj.get("message") or str(err_obj)
+                            if (
+                                not emitted_text
+                                and not emitted_reasoning
+                                and transient_retry < len(_TRANSIENT_RETRY_DELAYS)
+                                and _is_transient_sse_error(err_obj, str(err_msg))
+                            ):
+                                raise _RetryableStreamError(str(err_msg))
                             raise ProviderError(f"ChatGPT 接口错误（{provider.name}）: {err_msg}")
                         elif ev_type in {"response.completed", "response.incomplete"}:
                             resp_obj = chunk.get("response") or {}
@@ -688,6 +838,27 @@ async def _iter_chatgpt_oauth_responses_stream(
                                         emitted_text = True
                                         yield {"type": "text", "delta": fallback_text}
                     return
+        except _RetryableStreamError as exc:
+            transient_retry = await _sleep_before_retry(
+                provider.name,
+                transient_retry,
+                exc.reason,
+                exc.headers,
+            )
+            continue
+        except _TRANSIENT_REQUEST_ERRORS as exc:
+            if (
+                not emitted_text
+                and not emitted_reasoning
+                and transient_retry < len(_TRANSIENT_RETRY_DELAYS)
+            ):
+                transient_retry = await _sleep_before_retry(
+                    provider.name,
+                    transient_retry,
+                    str(exc),
+                )
+                continue
+            raise ProviderError(f"流式网络请求失败（{provider.name}）: {exc}") from exc
         except httpx.RequestError as exc:
             raise ProviderError(f"流式网络请求失败（{provider.name}）: {exc}") from exc
 
@@ -743,22 +914,38 @@ async def call_llm(
         reasoning_effort=reasoning_effort,
     )
 
-    try:
-        async with httpx.AsyncClient(timeout=timeout) as client:
-            resp = await client.post(url, headers=headers, json=body)
-    except httpx.RequestError as exc:
-        raise ProviderError(f"网络请求失败（{provider.name}）: {exc}") from exc
+    transient_retry = 0
+    while True:
+        try:
+            async with httpx.AsyncClient(timeout=timeout) as client:
+                resp = await client.post(url, headers=headers, json=body)
+        except _TRANSIENT_REQUEST_ERRORS as exc:
+            if transient_retry < len(_TRANSIENT_RETRY_DELAYS):
+                transient_retry = await _sleep_before_retry(provider.name, transient_retry, str(exc))
+                continue
+            raise ProviderError(f"网络请求失败（{provider.name}）: {exc}") from exc
+        except httpx.RequestError as exc:
+            raise ProviderError(f"网络请求失败（{provider.name}）: {exc}") from exc
 
-    if resp.status_code >= 400:
-        detail = resp.text[:600]
-        raise ProviderError(f"上游 API 返回 HTTP {resp.status_code}（{provider.name}）: {detail}")
+        if resp.status_code in _TRANSIENT_HTTP_STATUSES and transient_retry < len(_TRANSIENT_RETRY_DELAYS):
+            transient_retry = await _sleep_before_retry(
+                provider.name,
+                transient_retry,
+                f"HTTP {resp.status_code}",
+                resp.headers,
+            )
+            continue
 
-    try:
-        data = resp.json()
-    except Exception as exc:
-        raise ProviderError(f"上游返回不是合法 JSON: {resp.text[:300]}") from exc
+        if resp.status_code >= 400:
+            detail = resp.text[:600]
+            raise ProviderError(f"上游 API 返回 HTTP {resp.status_code}（{provider.name}）: {detail}")
 
-    return parse_provider_response(provider, data)
+        try:
+            data = resp.json()
+        except Exception as exc:
+            raise ProviderError(f"上游返回不是合法 JSON: {resp.text[:300]}") from exc
+
+        return parse_provider_response(provider, data)
 
 
 async def stream_llm(
@@ -805,71 +992,98 @@ async def stream_llm(
         reasoning_effort=reasoning_effort,
     )
 
-    try:
-        async with httpx.AsyncClient(timeout=timeout) as client:
-            async with client.stream("POST", url, headers=headers, json=body) as resp:
-                if resp.status_code >= 400:
-                    err_bytes = await resp.aread()
-                    raise ProviderError(
-                        f"上游 API 返回 HTTP {resp.status_code}（{provider.name}）: {err_bytes.decode('utf-8', 'ignore')[:500]}"
-                    )
+    emitted = False
+    transient_retry = 0
+    while True:
+        try:
+            async with httpx.AsyncClient(timeout=timeout) as client:
+                async with client.stream("POST", url, headers=headers, json=body) as resp:
+                    if resp.status_code >= 400:
+                        err_bytes = await resp.aread()
+                        if (
+                            resp.status_code in _TRANSIENT_HTTP_STATUSES
+                            and transient_retry < len(_TRANSIENT_RETRY_DELAYS)
+                        ):
+                            raise _RetryableStreamError(f"HTTP {resp.status_code}", resp.headers)
+                        raise ProviderError(
+                            f"上游 API 返回 HTTP {resp.status_code}（{provider.name}）: {err_bytes.decode('utf-8', 'ignore')[:500]}"
+                        )
 
-                async for raw_line in resp.aiter_lines():
-                    line = raw_line.strip()
-                    if not line or not line.startswith("data:"):
-                        continue
-                    payload_str = line[5:].strip()
-                    if not payload_str or payload_str == "[DONE]":
-                        continue
-                    try:
-                        chunk = json.loads(payload_str)
-                    except Exception:
-                        continue
-
-                    if provider.kind in {"deepseek", "openai_compatible"}:
-                        usage = chunk.get("usage")
-                        if meta_out is not None and isinstance(usage, dict) and usage:
-                            meta_out["usage"] = usage
-                        choices = chunk.get("choices") or []
-                        if not choices:
+                    async for raw_line in resp.aiter_lines():
+                        line = raw_line.strip()
+                        if not line or not line.startswith("data:"):
                             continue
-                        delta = choices[0].get("delta") or {}
-                        r_delta = delta.get("reasoning_content")
-                        if r_delta:
-                            yield {"type": "reasoning", "delta": str(r_delta)}
-                        c_delta = delta.get("content")
-                        if c_delta:
-                            yield {"type": "text", "delta": str(c_delta)}
-
-                    elif provider.kind == "claude":
-                        ev_type = chunk.get("type")
-                        if meta_out is not None:
-                            if ev_type == "message_start":
-                                start_usage = (chunk.get("message") or {}).get("usage")
-                                if isinstance(start_usage, dict):
-                                    meta_out["usage"] = dict(start_usage)
-                            elif ev_type == "message_delta" and isinstance(chunk.get("usage"), dict):
-                                merged = dict(meta_out.get("usage") or {})
-                                merged.update({k: v for k, v in chunk["usage"].items() if v is not None})
-                                meta_out["usage"] = merged
-                        if ev_type == "content_block_delta":
-                            delta = chunk.get("delta") or {}
-                            if delta.get("type") == "text_delta" and delta.get("text"):
-                                yield {"type": "text", "delta": str(delta["text"])}
-                            elif delta.get("type") == "thinking_delta" and delta.get("thinking"):
-                                yield {"type": "reasoning", "delta": str(delta["thinking"])}
-
-                    elif provider.kind == "gemini":
-                        usage = chunk.get("usageMetadata")
-                        if meta_out is not None and isinstance(usage, dict) and usage:
-                            meta_out["usage"] = usage
-                        candidates = chunk.get("candidates") or []
-                        if not candidates:
+                        payload_str = line[5:].strip()
+                        if not payload_str or payload_str == "[DONE]":
                             continue
-                        parts = ((candidates[0].get("content") or {}).get("parts")) or []
-                        for p in parts:
-                            if isinstance(p, dict) and p.get("text"):
-                                chunk_type = "reasoning" if p.get("thought") else "text"
-                                yield {"type": chunk_type, "delta": str(p["text"])}
-    except httpx.RequestError as exc:
-        raise ProviderError(f"流式网络请求失败（{provider.name}）: {exc}") from exc
+                        try:
+                            chunk = json.loads(payload_str)
+                        except Exception:
+                            continue
+
+                        if provider.kind in {"deepseek", "openai_compatible"}:
+                            usage = chunk.get("usage")
+                            if meta_out is not None and isinstance(usage, dict) and usage:
+                                meta_out["usage"] = usage
+                            choices = chunk.get("choices") or []
+                            if not choices:
+                                continue
+                            delta = choices[0].get("delta") or {}
+                            r_delta = delta.get("reasoning_content")
+                            if r_delta:
+                                emitted = True
+                                yield {"type": "reasoning", "delta": str(r_delta)}
+                            c_delta = delta.get("content")
+                            if c_delta:
+                                emitted = True
+                                yield {"type": "text", "delta": str(c_delta)}
+
+                        elif provider.kind == "claude":
+                            ev_type = chunk.get("type")
+                            if meta_out is not None:
+                                if ev_type == "message_start":
+                                    start_usage = (chunk.get("message") or {}).get("usage")
+                                    if isinstance(start_usage, dict):
+                                        meta_out["usage"] = dict(start_usage)
+                                elif ev_type == "message_delta" and isinstance(chunk.get("usage"), dict):
+                                    merged = dict(meta_out.get("usage") or {})
+                                    merged.update({k: v for k, v in chunk["usage"].items() if v is not None})
+                                    meta_out["usage"] = merged
+                            if ev_type == "content_block_delta":
+                                delta = chunk.get("delta") or {}
+                                if delta.get("type") == "text_delta" and delta.get("text"):
+                                    emitted = True
+                                    yield {"type": "text", "delta": str(delta["text"])}
+                                elif delta.get("type") == "thinking_delta" and delta.get("thinking"):
+                                    emitted = True
+                                    yield {"type": "reasoning", "delta": str(delta["thinking"])}
+
+                        elif provider.kind == "gemini":
+                            usage = chunk.get("usageMetadata")
+                            if meta_out is not None and isinstance(usage, dict) and usage:
+                                meta_out["usage"] = usage
+                            candidates = chunk.get("candidates") or []
+                            if not candidates:
+                                continue
+                            parts = ((candidates[0].get("content") or {}).get("parts")) or []
+                            for p in parts:
+                                if isinstance(p, dict) and p.get("text"):
+                                    chunk_type = "reasoning" if p.get("thought") else "text"
+                                    emitted = True
+                                    yield {"type": chunk_type, "delta": str(p["text"])}
+                    return
+        except _RetryableStreamError as exc:
+            transient_retry = await _sleep_before_retry(
+                provider.name,
+                transient_retry,
+                exc.reason,
+                exc.headers,
+            )
+            continue
+        except _TRANSIENT_REQUEST_ERRORS as exc:
+            if not emitted and transient_retry < len(_TRANSIENT_RETRY_DELAYS):
+                transient_retry = await _sleep_before_retry(provider.name, transient_retry, str(exc))
+                continue
+            raise ProviderError(f"流式网络请求失败（{provider.name}）: {exc}") from exc
+        except httpx.RequestError as exc:
+            raise ProviderError(f"流式网络请求失败（{provider.name}）: {exc}") from exc

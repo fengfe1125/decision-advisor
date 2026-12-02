@@ -1,0 +1,869 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>建档旅程 · 记忆评测</title>
+<style>
+  /* Same visual language as the eval console: quiet neutrals, green accent. */
+  :root {
+    color-scheme: light;
+    --bg: #f4f6f4; --surface-1: #fcfcfb; --surface-2: #f1f3f1; --border: #e1e0d9;
+    --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #85847f;
+    --good: #0ca30c; --good-ink: #006300; --good-soft: rgba(12, 163, 12, 0.10);
+    --warning: #fab219; --warning-ink: #8a5a00; --warning-soft: rgba(250, 178, 25, 0.16);
+    --critical: #d03b3b; --critical-soft: rgba(208, 59, 59, 0.10);
+    --accent: #2f9d73; --accent-soft: rgba(47, 157, 115, 0.12);
+    --blue: #3a6fd8; --blue-soft: rgba(58, 111, 216, 0.11);
+    --violet: #8a55c9; --violet-soft: rgba(138, 85, 201, 0.12);
+    --orange: #d9822b; --orange-soft: rgba(217, 130, 43, 0.13);
+    --none: #c9c8c1;
+    --diff-add: rgba(12, 163, 12, 0.10); --diff-del: rgba(208, 59, 59, 0.10);
+    --shadow: 0 1px 2px rgba(20, 40, 30, 0.05), 0 6px 24px rgba(20, 40, 30, 0.05);
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #121312; --surface-1: #1a1a19; --surface-2: #222321; --border: #2c2c2a;
+      --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8d8c85;
+      --good-ink: #3ccf3c; --good-soft: rgba(12, 163, 12, 0.18);
+      --warning-ink: #fab219; --warning-soft: rgba(250, 178, 25, 0.14);
+      --critical: #ef6a6a; --critical-soft: rgba(239, 106, 106, 0.14);
+      --accent: #4fc597; --accent-soft: rgba(79, 197, 151, 0.14);
+      --blue: #7fa6f5; --blue-soft: rgba(127, 166, 245, 0.14);
+      --violet: #b994ea; --violet-soft: rgba(185, 148, 234, 0.14);
+      --orange: #f0a35a; --orange-soft: rgba(240, 163, 90, 0.15);
+      --none: #45443f;
+      --diff-add: rgba(60, 207, 60, 0.13); --diff-del: rgba(239, 106, 106, 0.14);
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+    background: var(--bg); color: var(--text-primary); -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1560px; margin: 0 auto; padding: 18px max(16px, env(safe-area-inset-right)) 48px max(16px, env(safe-area-inset-left)); }
+  header.top { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  header.top h1 { font-size: 18px; font-weight: 650; margin: 0; }
+  header.top a { color: inherit; text-decoration: none; }
+  .sub { color: var(--text-muted); font-size: 12.5px; }
+  .spacer { flex: 1; }
+  .hidden { display: none !important; }
+  button { font: inherit; font-size: 12.5px; padding: 6px 12px; border-radius: 8px; cursor: pointer; background: var(--surface-1); color: var(--text-primary);
+    border: 1px solid var(--border); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  button.primary { background: var(--accent); color: #fff; border-color: transparent; font-weight: 600; }
+  button.danger { color: var(--critical); }
+  button.small { padding: 3px 9px; font-size: 12px; }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  input, select, textarea { font: inherit; font-size: 13px; padding: 7px 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); min-width: 0; }
+  textarea { resize: vertical; width: 100%; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); padding: 14px; min-width: 0; }
+  h2 { font-size: 15px; margin: 0; font-weight: 650; }
+  h3 { font-size: 13px; margin: 0; font-weight: 650; }
+  .muted { color: var(--text-muted); }
+  .mono { font-family: var(--mono); font-size: 12px; }
+  .num { font-variant-numeric: tabular-nums; }
+  .hint { font-size: 12px; color: var(--text-muted); }
+  .badge { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); color: var(--text-secondary); white-space: nowrap; }
+  .badge.ok { background: var(--good-soft); color: var(--good-ink); }
+  .badge.bad { background: var(--critical-soft); color: var(--critical); }
+  .badge.run { background: var(--accent-soft); color: var(--accent); }
+  .badge.warn { background: var(--warning-soft); color: var(--warning-ink); }
+  .badge.blue { background: var(--blue-soft); color: var(--blue); }
+  .badge.violet { background: var(--violet-soft); color: var(--violet); }
+  .badge.orange { background: var(--orange-soft); color: var(--orange); }
+  .spin { display: inline-block; width: 11px; height: 11px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: rot .8s linear infinite; }
+  @keyframes rot { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--text-primary); color: var(--bg); padding: 9px 16px; border-radius: 10px; font-size: 13px; z-index: 99; max-width: 90vw; }
+  #login { max-width: 360px; margin: 60px auto; display: grid; gap: 10px; }
+  #login .err { color: var(--critical); font-size: 13px; min-height: 1em; }
+
+  /* list */
+  .list-grid { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .field { display: grid; gap: 4px; }
+  .field > label { font-size: 12px; color: var(--text-secondary); font-weight: 600; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  form.create { display: grid; gap: 12px; }
+  .jrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 11px 10px; border-radius: 10px; cursor: pointer; }
+  .jrow:hover { background: var(--surface-2); }
+  .jrow + .jrow { border-top: 1px solid var(--border); }
+  .jrow b { font-size: 14px; }
+  .jrow .s { font-size: 12.5px; color: var(--text-secondary); }
+
+  /* detail head */
+  .dhead { display: grid; gap: 10px; margin-bottom: 12px; }
+  .dhead .line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .dhead .name { font-size: 18px; font-weight: 650; }
+  .phases { display: flex; gap: 0; align-items: center; flex-wrap: wrap; }
+  .phase { font-size: 12px; padding: 4px 12px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-muted); }
+  .phase:first-child { border-radius: 999px 0 0 999px; }
+  .phase:last-child { border-radius: 0 999px 999px 0; }
+  .phase + .phase { border-left: none; }
+  .phase.done { color: var(--good-ink); background: var(--good-soft); }
+  .phase.cur { color: #fff; background: var(--accent); border-color: var(--accent); font-weight: 600; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .controls .grp { display: flex; gap: 6px; align-items: center; padding-right: 10px; margin-right: 2px; border-right: 1px solid var(--border); }
+  .controls .grp:last-child { border-right: none; }
+  .controls input[type=number] { width: 58px; padding: 5px 8px; }
+  .busy { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: var(--accent-soft); color: var(--accent); }
+  .errbar { padding: 8px 12px; border-radius: 10px; background: var(--critical-soft); color: var(--critical); font-size: 13px; white-space: pre-wrap; word-break: break-word; }
+  .manual { display: flex; gap: 8px; align-items: flex-start; }
+  .manual textarea { min-height: 38px; height: 38px; }
+
+  /* 3-column bench */
+  .bench { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr) minmax(0, 460px); gap: 14px; align-items: start; }
+  .col-sticky { position: sticky; top: 10px; max-height: calc(100vh - 20px); overflow: auto; }
+  @media (max-width: 1250px) { .bench { grid-template-columns: minmax(0, 280px) minmax(0, 1fr); } .bench > .inspector { grid-column: 1 / -1; position: static; max-height: none; } }
+  @media (max-width: 860px) { .bench, .list-grid { grid-template-columns: minmax(0, 1fr); } .col-sticky { position: static; max-height: none; } }
+
+  /* truth panel */
+  .cov { display: grid; gap: 8px; }
+  .stack { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--surface-2); }
+  .stack i { display: block; height: 100%; }
+  .c-captured { background: var(--good); } .c-partial { background: var(--warning); } .c-distorted { background: var(--violet); }
+  .c-missing { background: var(--critical); } .c-pending { background: var(--blue); } .c-hidden { background: var(--none); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11.5px; color: var(--text-secondary); }
+  .legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; background: var(--c); vertical-align: 0; }
+  .area { display: grid; grid-template-columns: 92px minmax(0, 1fr) 34px; gap: 8px; align-items: center; font-size: 12px; }
+  .area .stack { height: 7px; }
+  .facts { display: grid; gap: 2px; margin-top: 6px; }
+  .fact { display: grid; grid-template-columns: 10px minmax(0, 1fr); gap: 8px; padding: 6px 6px; border-radius: 8px; font-size: 12.5px; cursor: pointer; line-height: 1.45; }
+  .fact:hover { background: var(--surface-2); }
+  .fact.sel { background: var(--accent-soft); }
+  .fact .dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; }
+  .fact .meta { font-size: 11px; color: var(--text-muted); }
+  .fact.hidden-fact { color: var(--text-muted); }
+  .areahead { font-size: 11px; font-weight: 650; color: var(--text-muted); letter-spacing: .04em; margin: 10px 6px 2px; }
+
+  /* timeline */
+  .tl { display: grid; gap: 10px; }
+  .stepdiv { display: flex; align-items: center; gap: 10px; font-size: 11.5px; color: var(--text-muted); font-weight: 650; margin-top: 6px; }
+  .stepdiv::before, .stepdiv::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+  .msg { display: grid; gap: 4px; max-width: 86%; }
+  .msg.me { justify-self: end; }
+  .msg .who { font-size: 11px; color: var(--text-muted); }
+  .msg.me .who { text-align: right; }
+  .bubble { padding: 9px 13px; border-radius: 14px; font-size: 13.5px; white-space: pre-wrap; word-break: break-word; background: var(--surface-1); border: 1px solid var(--border); }
+  .msg.me .bubble { background: var(--accent); color: #fff; border-color: transparent; }
+  .msg.me.manual .bubble { background: var(--blue); }
+  .refs { display: flex; flex-wrap: wrap; gap: 4px; }
+  .ref { font-size: 11px; padding: 1px 7px; border-radius: 6px; background: var(--surface-2); color: var(--text-secondary); font-family: var(--mono); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ref.core { opacity: .7; }
+  .ref.hit { background: var(--good-soft); color: var(--good-ink); }
+  .ref.miss { background: var(--critical-soft); color: var(--critical); text-decoration: line-through; }
+  .ref.noise { background: var(--warning-soft); color: var(--warning-ink); }
+  .fchips { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+  .fchip { font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-secondary); cursor: pointer; }
+  .bgrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 7px 11px; border-radius: 10px; border: 1px dashed var(--border); font-size: 12px; color: var(--text-secondary); cursor: pointer; background: transparent; width: 100%; text-align: left; }
+  .bgrow:hover, .bgrow.sel { border-style: solid; border-color: var(--accent); background: var(--accent-soft); }
+  .score { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .pending-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--accent); padding: 6px 2px; }
+  .probe { border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: grid; gap: 8px; background: var(--surface-1); cursor: pointer; }
+  .probe.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .probe .ph { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .probe .q { font-size: 13px; white-space: pre-wrap; word-break: break-word; }
+  .probe .q.clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .mbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .mbar div { font-size: 11px; color: var(--text-muted); }
+  .mbar b { display: block; font-size: 15px; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+  /* inspector */
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin: -4px -4px 10px; padding: 0 4px; }
+  .tab { border: none; background: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 7px 10px; color: var(--text-secondary); }
+  .tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 650; }
+  .sec { display: grid; gap: 8px; margin-bottom: 14px; }
+  .sec > .lbl { font-size: 11.5px; color: var(--text-muted); font-weight: 650; letter-spacing: .03em; display: flex; gap: 8px; align-items: center; }
+  .prop { border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; display: grid; gap: 6px; font-size: 12.5px; }
+  .prop.off { opacity: .6; border-style: dashed; }
+  .prop .ph { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .prop .path { font-family: var(--mono); font-size: 11.5px; word-break: break-all; }
+  details.fold > summary { cursor: pointer; font-size: 12px; color: var(--text-secondary); list-style: none; }
+  details.fold > summary::before { content: "▸ "; }
+  details.fold[open] > summary::before { content: "▾ "; }
+  pre.code { margin: 6px 0 0; padding: 9px 11px; border-radius: 8px; background: var(--surface-2); font: 11.5px/1.5 var(--mono); white-space: pre-wrap; word-break: break-word; max-height: 360px; overflow: auto; }
+  .diff { margin-top: 6px; border-radius: 8px; background: var(--surface-2); font: 11.5px/1.55 var(--mono); max-height: 420px; overflow: auto; padding: 6px 0; }
+  .diff div { padding: 0 10px; white-space: pre-wrap; word-break: break-word; }
+  .diff .a { background: var(--diff-add); } .diff .a::before { content: "+ "; color: var(--good-ink); }
+  .diff .d { background: var(--diff-del); } .diff .d::before { content: "- "; color: var(--critical); }
+  .diff .fold { color: var(--text-muted); font-style: italic; }
+  .fileblock { border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; }
+  .fileblock .ph { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .verdict { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; font-size: 12.5px; padding: 7px 0; border-top: 1px solid var(--border); }
+  .verdict:first-child { border-top: none; }
+  .judgebox { border-radius: 10px; padding: 10px 12px; background: var(--surface-2); display: grid; gap: 6px; font-size: 12.5px; }
+  .judgebox .big { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .suggest { border-left: 3px solid var(--violet); padding: 6px 10px; background: var(--violet-soft); border-radius: 0 8px 8px 0; font-size: 12.5px; }
+  .vault { display: grid; gap: 1px; }
+  .vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 5px 6px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+  .vrow:hover { background: var(--surface-2); }
+  .vrow .p { font-family: var(--mono); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vdir { font-size: 11px; font-weight: 650; color: var(--text-muted); margin: 8px 6px 2px; }
+  .llm { border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font-size: 12px; display: grid; gap: 4px; }
+  .empty { padding: 26px; text-align: center; color: var(--text-muted); font-size: 13px; }
+
+  /* report */
+  .rep { display: grid; gap: 14px; }
+  .rep-top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: center; }
+  .ring { width: 108px; height: 108px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .kpi { border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; background: var(--surface-1); }
+  .kpi span { font-size: 11.5px; color: var(--text-muted); display: block; }
+  .kpi b { font-size: 20px; font-variant-numeric: tabular-nums; }
+  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+  .chart svg { width: 100%; height: auto; display: block; }
+  .chart svg text { fill: var(--text-secondary); font-size: 11px; }
+  .rec { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 9px 0; border-top: 1px solid var(--border); font-size: 13px; }
+  .rec:first-child { border-top: none; }
+  ul.plain { margin: 0; padding-left: 18px; font-size: 13px; display: grid; gap: 3px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1><a href="/j">建档旅程</a></h1>
+    <span class="sub">模拟用户一点点建档 → 看后台写入 → 召回压测 → 模型评审</span>
+    <span class="spacer"></span>
+    <a class="sub" href="/?desktop">← 评测控制台</a>
+    <button id="logout" class="small hidden" type="button">退出</button>
+  </header>
+
+  <form id="login" class="card hidden">
+    <h2>管理员登录</h2>
+    <input id="username" autocomplete="username" placeholder="用户名" required>
+    <input id="password" type="password" autocomplete="current-password" placeholder="密码" required>
+    <button class="primary" id="login-btn" type="submit">登录</button>
+    <div class="err" id="login-err"></div>
+  </form>
+
+  <main id="view-list" class="hidden">
+    <div class="list-grid">
+      <section class="card">
+        <form class="create" id="create">
+          <h2>新建一次建档旅程</h2>
+          <p class="hint" style="margin:0">GPT 先虚构一个人物的「真相档案」（约 28 条具体事实，顾问看不到），再扮演这个人和顾问做冷启动访谈，每一步只透露 1~3 条。每步之后后台照常提炼、写入记忆，评审模型逐条核对写没写对。</p>
+          <div class="field"><label for="f-brief">人物设定（可空）</label><textarea id="f-brief" rows="2" maxlength="500" placeholder="例如：32 岁产品经理，考虑离开大厂回老家；和母亲关系紧张"></textarea></div>
+          <div class="row2">
+            <div class="field"><label for="f-kind">模型来源</label><select id="f-kind"></select></div>
+            <div class="field"><label for="f-model">模型</label><input id="f-model" list="models"><datalist id="models"></datalist></div>
+          </div>
+          <div class="field hidden" id="f-base-wrap"><label for="f-base">接口地址</label><input id="f-base" placeholder="https://api.deepseek.com/v1"></div>
+          <div class="field"><label for="f-emb">检索向量</label><select id="f-emb"><option value="local_bge_zh">本地 BGE 中文向量</option><option value="disabled">关闭（只用关键词）</option></select></div>
+          <button class="primary" type="submit" id="create-btn">生成人物并开始</button>
+          <p class="hint" style="margin:0">同一时间只运行一个沙盒：开始后会停掉其他人物的沙盒对话；有评测在跑时不能开始。</p>
+        </form>
+      </section>
+      <section class="card">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><h2>建档旅程</h2><span class="sub" id="list-count"></span></div>
+        <div id="jlist"></div>
+      </section>
+    </div>
+  </main>
+
+  <main id="view-j" class="hidden">
+    <section class="dhead">
+      <div class="line">
+        <button class="small" type="button" id="back">← 全部</button>
+        <span class="name" id="j-name"></span>
+        <span class="sub" id="j-summary"></span>
+        <span class="spacer"></span>
+        <div class="phases" id="phases"></div>
+      </div>
+      <div class="line">
+        <div class="controls" id="controls"></div>
+        <span class="spacer"></span>
+        <span id="busy"></span>
+      </div>
+      <div class="manual hidden" id="manualWrap">
+        <textarea id="manual" maxlength="4000" placeholder="以这个人物的身份手动插一句话（会当作下一步发给顾问，评审照常核对）"></textarea>
+        <button type="button" id="manualSend">发送这一句</button>
+      </div>
+      <div class="errbar hidden" id="err"></div>
+    </section>
+
+    <div class="bench">
+      <aside class="card col-sticky" id="truth" aria-label="人物真相档案"></aside>
+      <section class="card" id="timeline" aria-label="对话与压测"></section>
+      <aside class="card col-sticky inspector" id="inspector" aria-label="后台写入与评审"></aside>
+    </div>
+  </main>
+</div>
+
+<script>
+(() => {
+  const TOKEN_KEY = "advisor_eval_token";
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const pct = (v) => (v == null ? "—" : `${Math.round(v * 100)}%`);
+
+  const AREA = { identity: "身份与阶段", values: "价值观", boundaries: "红线底线", patterns: "情绪与决策模式", goals: "目标与课题",
+    relationships: "重要关系", experiences: "经历事件", decisions: "正在权衡", feelings: "身体感受/情绪信号", preferences: "习惯与偏好" };
+  const V = { captured: ["已记住", "ok", "c-captured"], partial: ["记了一部分", "warn", "c-partial"], distorted: ["记错了", "violet", "c-distorted"],
+    missing: ["没记下", "bad", "c-missing"], pending: ["待评审", "blue", "c-pending"], hidden: ["未透露", "", "c-hidden"],
+    unsaid: ["其实没说出口·退回未透露", "", "c-hidden"] };
+  const STYLE = { long: ["量大", "blue"], repeat: ["重复", "violet"], oblique: ["隐晦", "orange"], feeling: ["说感觉", "warn"] };
+  const ISSUE = { hallucination: "编造", wrong_place: "放错位置", duplicate: "重复建档", privacy: "隐私", attribution: "张冠李戴", other: "其他" };
+  const ACT = { create: "新建", update: "改写", append: "追加", delete: "删除" };
+  const DEDUP = { store: "确认新内容", skip: "判为重复·不勾选", merge: "合并进原文", update: "改为更新" };
+  const STAGE = { chat: "对话回复", extract: "提炼提案", dedup: "去重判定", jev: "JEV 分类", simulate: "模拟用户", judge: "评审", plan: "设计压测", report: "总评", profile: "生成档案" };
+  const KIND_LABEL = { chatgpt_oauth: "ChatGPT 订阅", deepseek: "DeepSeek", openai_compatible: "OpenAI 兼容", claude: "Claude", gemini: "Gemini" };
+
+  const S = { cfg: null, id: null, j: null, events: [], offset: 0, steps: new Map(), probes: new Map(), plan: [], report: null,
+    sel: null, tab: "write", selFact: null, timer: null, vault: null, llm: null, follow: true };
+
+  class AuthError extends Error {}
+  async function api(path, opts = {}) {
+    const token = localStorage.getItem(TOKEN_KEY);
+    const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
+    if (token) headers["X-Access-Token"] = token;
+    const r = await fetch(path, { ...opts, headers, cache: "no-store" });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401) throw new AuthError(j.detail || "登录已失效，请重新登录");
+    if (!r.ok) throw new Error(j.detail || `请求失败（${r.status}）`);
+    return j;
+  }
+  function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2800); }
+  function fail(err) { if (err instanceof AuthError) { localStorage.removeItem(TOKEN_KEY); showLogin(err.message); return; } toast(err.message || String(err)); }
+
+  /* ---------- login ---------- */
+  function showLogin(msg) {
+    clearTimeout(S.timer);
+    ["view-list", "view-j", "logout"].forEach((id) => $(id).classList.add("hidden"));
+    $("login").classList.remove("hidden"); $("login-err").textContent = msg || "";
+  }
+  $("login").addEventListener("submit", async (e) => {
+    e.preventDefault(); $("login-btn").disabled = true; $("login-err").textContent = "";
+    try {
+      const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: $("username").value.trim(), password: $("password").value }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.detail || "登录失败");
+      localStorage.setItem(TOKEN_KEY, j.token); localStorage.setItem(TOKEN_KEY + "_user", j.username || "");
+      $("password").value = ""; await enter();
+    } catch (err) { $("login-err").textContent = err.message; } finally { $("login-btn").disabled = false; }
+  });
+  $("logout").addEventListener("click", async () => { try { await api("/api/logout", { method: "POST" }); } catch {} localStorage.removeItem(TOKEN_KEY); showLogin(); });
+
+  async function enter() {
+    try { S.cfg = await api("/api/config"); } catch (err) { if (err instanceof AuthError) { showLogin(err.message); return; } toast(err.message); return; }
+    $("login").classList.add("hidden");
+    const ping = await fetch("/api/ping").then((r) => r.json()).catch(() => ({}));
+    if (ping.auth !== "none") $("logout").classList.remove("hidden");
+    buildForm(); route();
+  }
+  function route() {
+    clearTimeout(S.timer);
+    const id = new URLSearchParams(location.search).get("p");
+    if (id) openJourney(id); else showList();
+  }
+  window.addEventListener("popstate", route);
+  function go(id) { history.pushState(null, "", id ? `/j?p=${encodeURIComponent(id)}` : "/j"); route(); }
+
+  /* ---------- list ---------- */
+  function buildForm() {
+    const c = S.cfg, d = c.defaults || {};
+    $("f-kind").innerHTML = c.kinds.map((k) => `<option value="${k}">${esc(KIND_LABEL[k] || k)}</option>`).join("");
+    $("f-kind").value = d.kind || "chatgpt_oauth"; $("f-model").value = d.model || ""; $("f-base").value = d.base_url || "";
+    $("models").innerHTML = (c.models || []).map((m) => `<option value="${esc(m)}">`).join("");
+    const sync = () => $("f-base-wrap").classList.toggle("hidden", $("f-kind").value === "chatgpt_oauth");
+    $("f-kind").onchange = sync; sync();
+  }
+  $("create").addEventListener("submit", async (e) => {
+    e.preventDefault(); $("create-btn").disabled = true; $("create-btn").innerHTML = '<span class="spin"></span> 启动沙盒…';
+    try {
+      const r = await api("/api/journeys", { method: "POST", body: JSON.stringify({ brief: $("f-brief").value.trim(), kind: $("f-kind").value, model: $("f-model").value.trim(), base_url: $("f-base").value.trim(), embedding: $("f-emb").value }) });
+      go(r.id);
+    } catch (err) { fail(err); } finally { $("create-btn").disabled = false; $("create-btn").textContent = "生成人物并开始"; }
+  });
+  async function showList() {
+    $("view-j").classList.add("hidden"); $("view-list").classList.remove("hidden");
+    try {
+      const r = await api("/api/journeys");
+      $("list-count").textContent = r.items.length ? `${r.items.length} 个` : "";
+      $("jlist").innerHTML = r.items.length ? r.items.map((p) => {
+        const ph = { new: ["生成档案中", "run"], onboard: ["建档中", "blue"], probe: ["召回压测", "violet"], done: ["已出总评", "ok"] }[p.phase] || [p.phase, ""];
+        return `<div class="jrow" data-id="${esc(p.id)}" tabindex="0" role="button"><div><b>${esc(p.name)}</b> <span class="badge ${ph[1]}">${ph[0]}</span>
+          <div class="s">${esc(p.summary || p.brief || "")}</div>
+          <div class="hint">${esc((p.created_at || "").replace("T", " ").slice(5, 16))} · ${esc(p.model || "")} · 第 ${p.step} 步 · 已透露 ${p.disclosed}/${p.facts} 条事实 · ${p.files} 个记忆文件${p.probes ? ` · ${p.probes} 条压测` : ""}</div></div>
+          <div>${p.overall != null ? `<span class="score" style="font-size:20px">${p.overall}</span><span class="hint"> 分</span>` : ""}</div></div>`;
+      }).join("") : '<div class="empty">还没有建档旅程，左边新建一个。</div>';
+      $("jlist").querySelectorAll(".jrow").forEach((el) => { el.onclick = () => go(el.dataset.id); el.onkeydown = (e) => { if (e.key === "Enter") go(el.dataset.id); }; });
+    } catch (err) { fail(err); }
+  }
+
+  /* ---------- journey ---------- */
+  function resetView() {
+    Object.assign(S, { j: null, events: [], offset: 0, steps: new Map(), probes: new Map(), plan: [], report: null, sel: null, tab: "write", selFact: null, vault: null, llm: null, follow: true });
+  }
+  async function openJourney(id) {
+    if (S.id !== id) resetView();
+    S.id = id;
+    $("view-list").classList.add("hidden"); $("view-j").classList.remove("hidden");
+    await tick(true);
+  }
+  $("back").onclick = () => go(null);
+
+  async function tick(first) {
+    clearTimeout(S.timer);
+    if (!S.id || $("view-j").classList.contains("hidden")) return;
+    const id = S.id;
+    try {
+      const [j, ev] = await Promise.all([api(`/api/journeys/${id}`), api(`/api/journeys/${id}/events?offset=${S.offset}`)]);
+      if (id !== S.id) return;
+      S.j = j;
+      let changed = first;
+      if (ev.events.length) { ingest(ev.events); changed = true; }
+      S.offset = ev.offset;
+      if (ev.more) { S.timer = setTimeout(() => tick(false), 50); renderAll(changed); return; }
+      renderAll(changed);
+    } catch (err) { fail(err); }
+    S.timer = setTimeout(() => tick(false), S.j?.state?.busy ? 1500 : 6000);
+  }
+  function stepOf(n) { if (!S.steps.has(n)) S.steps.set(n, { n }); return S.steps.get(n); }
+  function ingest(events) {
+    for (const e of events) {
+      S.events.push(e);
+      if (e.type === "advisor") stepOf(e.step).advisor = e;
+      else if (e.type === "user") stepOf(e.step).user = e;
+      else if (e.type === "step_start") stepOf(e.step).start = e;
+      else if (e.type === "proposals") stepOf(e.step).proposals = e;
+      else if (e.type === "write") stepOf(e.step).write = e;
+      else if (e.type === "judge") stepOf(e.step).judge = e;
+      else if (e.type === "step_end") stepOf(e.step).end = e;
+      else if (e.type === "probe_plan") S.plan.push(...e.probes);
+      else if (e.type === "probe") S.probes.set(e.id, e);
+      else if (e.type === "report") S.report = e;
+      if (S.follow && (e.type === "step_start" || e.type === "write" || e.type === "judge")) S.sel = { kind: "step", n: e.step };
+      if (S.follow && e.type === "probe") S.sel = { kind: "probe", id: e.id };
+      if (S.follow && e.type === "report") S.sel = { kind: "report" };
+    }
+  }
+
+  /* fact status: hidden / pending / verdict */
+  function factStatus(fid) {
+    const st = S.j?.state?.facts?.[fid];
+    if (!st) return "hidden";
+    return st.verdict || "pending";
+  }
+  function coverage() {
+    const facts = S.j?.profile?.facts || [];
+    const tot = { n: facts.length }, areas = {};
+    for (const f of facts) {
+      const s = factStatus(f.id);
+      tot[s] = (tot[s] || 0) + 1;
+      const a = areas[f.area] || (areas[f.area] = { n: 0 });
+      a.n++; a[s] = (a[s] || 0) + 1;
+    }
+    return { tot, areas };
+  }
+  function stackHtml(c, n) {
+    return `<div class="stack">${["captured", "partial", "distorted", "missing", "pending", "hidden"].map((k) => c[k] ? `<i class="${V[k][2]}" style="width:${(c[k] / n) * 100}%" title="${V[k][0]} ${c[k]}"></i>` : "").join("")}</div>`;
+  }
+
+  function renderAll(changed) {
+    const j = S.j; if (!j) return;
+    const st = j.state || {}, prof = j.profile || {};
+    $("j-name").textContent = prof.name || j.persona?.name || "生成中…";
+    $("j-summary").textContent = prof.summary || j.persona?.brief || "";
+    document.title = `${prof.name || "建档旅程"} · 记忆评测`;
+    const phase = st.phase && !(st.phase === "new" && (prof.facts || []).length) ? st.phase : (prof.facts || []).length ? "onboard" : "new";
+    const order = ["new", "onboard", "probe", "done"], cur = order.indexOf(phase);
+    $("phases").innerHTML = [["生成档案"], ["逐步建档"], ["召回压测"], ["总评"]].map(([t], i) => `<span class="phase ${i < cur ? "done" : i === cur ? "cur" : ""}">${i + 1} ${t}</span>`).join("");
+    renderControls();
+    const busyLabel = st.busy?.label || "";
+    if (busyLabel !== S.lastBusy) { S.lastBusy = busyLabel; changed = true; }
+    if (changed) { renderTruth(); renderTimeline(); if (insKey() !== S.insKey) renderInspector(); }
+  }
+
+  function renderControls() {
+    const st = S.j.state || {}, busy = st.busy, prof = S.j.profile || {};
+    $("busy").innerHTML = busy ? `<span class="busy"><span class="spin"></span>${esc(busy.label || "运行中")}</span>` : (S.j.live ? '<span class="badge ok">沙盒在线</span>' : '<span class="badge">沙盒已休眠 · 下一步会自动唤醒</span>');
+    $("err").classList.toggle("hidden", !st.error); $("err").textContent = st.error || "";
+    const hasProfile = (prof.facts || []).length > 0, pendingProbes = (st.probes || []).filter((p) => !p.done).length;
+    const { tot } = coverage(), allDisclosed = tot.n > 0 && (tot.hidden || 0) === 0;
+    const dis = busy ? "disabled" : "", stepDis = (busy || allDisclosed) ? "disabled" : "";
+    const hasProbes = (st.probes || []).length > 0;
+    const priStep = !allDisclosed, priProbe = pendingProbes > 0, priPlan = allDisclosed && !hasProbes, priReport = allDisclosed && hasProbes && !pendingProbes && !S.report;
+    let h = "";
+    if (!hasProfile) h += `<div class="grp"><button class="primary" data-act="profile" ${dis}>生成人物档案</button></div>`;
+    else {
+      h += `<div class="grp"><button class="${priStep ? "primary" : ""}" data-act="step" data-count="1" ${stepDis}>下一步 ▸</button>
+        <button data-act="step" data-countfrom="autoN" ${stepDis}>自动连播</button><input type="number" id="autoN" min="1" max="40" value="${S.autoN || 5}" aria-label="连播步数"><span class="hint">步</span>
+        <button data-toggle="manual" ${dis}>手动插话</button></div>`;
+      h += `<div class="grp"><button class="${priPlan ? "primary" : ""}" data-act="plan" data-autorun="1" ${dis}>${hasProbes ? "再出一组并开跑" : "开始召回压测"}</button>
+        <select id="perStyle" aria-label="每种风格条数">${[1, 2, 3, 4].map((n) => `<option value="${n}" ${n === (S.perStyle || 2) ? "selected" : ""}>每种 ${n} 条</option>`).join("")}</select>
+        ${pendingProbes ? `<button data-act="probe" data-count="1" ${dis}>跑下一条</button><button class="${priProbe ? "primary" : ""}" data-act="probe" data-count="40" ${dis}>全部跑完（${pendingProbes}）</button>` : ""}</div>`;
+      h += `<div class="grp"><button class="${priReport ? "primary" : ""}" data-act="report" ${dis}>${S.report ? "重新生成总评" : "生成总评与建议"}</button></div>`;
+    }
+    h += `<div class="grp">${busy ? '<button id="stopBtn">暂停（做完当前一步）</button>' : ""}<button class="danger" id="resetBtn" ${dis}>重来</button></div>`;
+    const keepN = $("autoN")?.value, keepPS = $("perStyle")?.value;
+    $("controls").innerHTML = h;
+    if (keepN) $("autoN").value = keepN; if (keepPS) $("perStyle").value = keepPS;
+    $("controls").querySelectorAll("[data-act]").forEach((b) => b.onclick = () => act(b.dataset.act, b.dataset.countfrom ? Number($(b.dataset.countfrom).value) : Number(b.dataset.count || 1), "", b.dataset.autorun === "1"));
+    const tg = $("controls").querySelector("[data-toggle=manual]"); if (tg) tg.onclick = () => { $("manualWrap").classList.toggle("hidden"); $("manual").focus(); };
+    if ($("stopBtn")) $("stopBtn").onclick = async () => { try { await api(`/api/journeys/${S.id}/stop`, { method: "POST" }); toast("当前这一步做完后停下"); } catch (err) { fail(err); } };
+    $("resetBtn").onclick = async () => {
+      if (!confirm("清空这次旅程的对话、记忆库和评审，保留人物真相档案从头再来？")) return;
+      try { await api(`/api/journeys/${S.id}/reset`, { method: "POST" }); resetView(); S.id = new URLSearchParams(location.search).get("p"); tick(true); } catch (err) { fail(err); }
+    };
+    if ($("autoN")) $("autoN").onchange = () => { S.autoN = Number($("autoN").value); };
+    if ($("perStyle")) $("perStyle").onchange = () => { S.perStyle = Number($("perStyle").value); };
+  }
+  async function act(action, count, message = "", autoRun = false) {
+    const body = { action, count: Math.max(1, Math.min(40, count || 1)), per_style: Number($("perStyle")?.value || 2), auto_run: Boolean(autoRun), message };
+    $("controls").querySelectorAll("button").forEach((b) => b.disabled = true);
+    $("busy").innerHTML = '<span class="busy"><span class="spin"></span>唤醒沙盒…</span>';
+    S.follow = true;
+    try { await api(`/api/journeys/${S.id}/action`, { method: "POST", body: JSON.stringify(body) }); } catch (err) { fail(err); }
+    tick(false);
+  }
+  $("manualSend").onclick = () => { const t = $("manual").value.trim(); if (!t) return; $("manual").value = ""; $("manualWrap").classList.add("hidden"); act("step", 1, t); };
+
+  /* ---------- left: truth profile ---------- */
+  function renderTruth() {
+    const prof = S.j.profile || {}, facts = prof.facts || [];
+    if (!facts.length) { $("truth").innerHTML = `<h2>人物真相档案</h2><div class="empty">${S.j.state?.busy ? '<span class="spin"></span> GPT 正在虚构人物…' : "还没有档案"}</div>`; return; }
+    const { tot, areas } = coverage(), n = tot.n;
+    const disclosed = n - (tot.hidden || 0);
+    let h = `<div style="display:flex;align-items:baseline;gap:8px"><h2>人物真相档案</h2><span class="hint">顾问看不到</span></div>
+      ${prof.voice ? `<div class="hint" style="margin:4px 0 8px">说话风格：${esc(prof.voice)}</div>` : ""}
+      <div class="cov"><div style="display:flex;justify-content:space-between;font-size:12.5px"><span>已透露 <b class="num">${disclosed}</b>/${n}</span><span>已记住 <b class="num" style="color:var(--good-ink)">${tot.captured || 0}</b>（${pct(disclosed ? (tot.captured || 0) / disclosed : null)}）</span></div>
+      ${stackHtml(tot, n)}
+      <div class="legend">${["captured", "partial", "distorted", "missing", "pending", "hidden"].map((k) => `<span style="--c:var(--${{ captured: "good", partial: "warning", distorted: "violet", missing: "critical", pending: "blue", hidden: "none" }[k]})">${V[k][0]} ${tot[k] || 0}</span>`).join("")}</div>
+      <div style="display:grid;gap:5px;margin-top:4px">${Object.keys(AREA).filter((a) => areas[a]).map((a) => `<div class="area"><span>${AREA[a]}</span>${stackHtml(areas[a], areas[a].n)}<span class="hint num" style="text-align:right">${areas[a].captured || 0}/${areas[a].n}</span></div>`).join("")}</div></div>`;
+    h += `<div class="facts">`;
+    for (const a of Object.keys(AREA)) {
+      const list = facts.filter((f) => f.area === a); if (!list.length) continue;
+      h += `<div class="areahead">${AREA[a]}</div>`;
+      for (const f of list) {
+        const s = factStatus(f.id), st = S.j.state.facts?.[f.id];
+        h += `<div class="fact ${s === "hidden" ? "hidden-fact" : ""} ${S.selFact === f.id ? "sel" : ""}" data-fid="${esc(f.id)}" title="${esc(st?.note || "")}">
+          <span class="dot ${V[s][2]}"></span><div>${esc(f.text)}<div class="meta">${esc(f.id)} · ${V[s][0]}${st ? ` · 第 ${st.disclosed_step} 步说` : ""}${st?.where?.length ? ` · ${esc(st.where.map((p) => p.split("/").pop()).join("、"))}` : ""}</div></div></div>`;
+      }
+    }
+    $("truth").innerHTML = h + "</div>";
+    $("truth").querySelectorAll(".fact").forEach((el) => el.onclick = () => selectFact(el.dataset.fid));
+  }
+  function selectFact(fid) {
+    S.selFact = S.selFact === fid ? null : fid;
+    const st = S.j.state.facts?.[fid];
+    if (S.selFact && st) { S.follow = false; S.sel = { kind: "step", n: st.judged_step || st.disclosed_step }; S.tab = "judge"; }
+    renderTruth(); renderTimeline(); renderInspector();
+    if (S.selFact && st) document.querySelector(`[data-step="${st.disclosed_step}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+
+  /* ---------- center: timeline ---------- */
+  function factChips(ids) {
+    const facts = Object.fromEntries((S.j.profile?.facts || []).map((f) => [f.id, f]));
+    return ids.map((id) => { const s = factStatus(id); return `<span class="fchip" data-fid="${esc(id)}" title="${esc(facts[id]?.text || "")}" style="border-color:var(--${{ captured: "good", partial: "warning", distorted: "violet", missing: "critical", pending: "blue", hidden: "border" }[s]})">${esc(id)} · ${V[s][0]}</span>`; }).join("");
+  }
+  function refsHtml(refs, mark) {
+    const core = refs.filter((r) => r.source === "核心自我"), got = refs.filter((r) => r.source !== "核心自我");
+    let h = got.map((r) => `<span class="ref ${mark ? mark(r.path) : ""}" title="${esc(r.path)}\n${esc((r.reasons || []).join("、"))}">${esc(r.title || r.path)}</span>`).join("");
+    if (core.length) h += `<span class="ref core" title="${esc(core.map((r) => r.path).join("\n"))}">核心自我 ×${core.length}</span>`;
+    return h ? `<div class="refs">${h}</div>` : "";
+  }
+  function stepSummary(s) {
+    const props = s.proposals?.items || [], chosen = props.filter((p) => p.chosen).length;
+    const files = s.write?.files || [];
+    const j = s.judge;
+    const bits = [];
+    if (s.proposals) bits.push(`提炼 ${props.length} 条提案${props.length ? `（采纳 ${chosen}）` : ""}`);
+    if (s.write) bits.push(files.length ? `写入 ${files.length} 个文件` : "没有写入");
+    if (j && j.score != null) bits.push(`评审 <span class="score" style="color:var(--${j.score >= 8 ? "good-ink" : j.score >= 5 ? "warning-ink" : "critical"})">${j.score}/10</span>`);
+    if (j?.issues?.length) bits.push(`<span class="badge bad">${j.issues.length} 个问题</span>`);
+    if (!s.end && !s.judge) bits.push('<span class="spin"></span>');
+    return bits.join(" · ");
+  }
+  function renderTimeline() {
+    const steps = [...S.steps.values()].sort((a, b) => a.n - b.n);
+    if (!steps.length && !S.plan.length) {
+      $("timeline").innerHTML = `<h2 style="margin-bottom:8px">对话</h2><div class="empty">${(S.j.profile?.facts || []).length ? "点「下一步 ▸」：顾问先开场，再由模拟用户回答。" : "等人物档案生成好就可以开始。"}</div>`;
+      return;
+    }
+    const name = S.j.profile?.name || "用户";
+    let h = `<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><h2>对话</h2><span class="hint">冷启动访谈模式 · 点灰色虚线行看这一步后台写了什么</span></div><div class="tl">`;
+    for (const s of steps) {
+      if (s.n > 0) h += `<div class="stepdiv" data-step="${s.n}">第 ${s.n} 步</div>`;
+      if (s.user) h += `<div class="msg me ${s.user.manual ? "manual" : ""}"><div class="who">${esc(name)}${s.user.manual ? "（手动插话）" : "（GPT 模拟）"}</div><div class="bubble">${esc(s.user.text)}</div>
+        ${s.user.fact_ids?.length ? `<div class="fchips">${factChips(s.user.fact_ids)}</div>` : ""}${s.user.intent && !s.user.manual ? `<div class="hint" style="text-align:right">意图：${esc(s.user.intent)}</div>` : ""}</div>`;
+      if (s.advisor) h += `<div class="msg"><div class="who">顾问${s.advisor.seconds ? ` · ${s.advisor.seconds}s` : ""}${s.n === 0 ? " · 开场" : ""}</div><div class="bubble">${esc(s.advisor.text)}</div>${refsHtml(s.advisor.references || [])}</div>`;
+      if (s.n > 0) h += `<button type="button" class="bgrow ${S.sel?.kind === "step" && S.sel.n === s.n ? "sel" : ""}" data-sel-step="${s.n}"><span>后台</span>${stepSummary(s)}</button>`;
+    }
+    h += "</div>";
+    if (S.plan.length) {
+      h += `<div style="display:flex;align-items:center;gap:8px;margin:22px 0 8px"><h2>召回压测</h2><span class="hint">每条用全新会话发送，绿色=命中预期，红色删除线=该召回没召回，黄色=评审认为无关</span></div><div class="tl">`;
+      for (const p of S.plan) {
+        const r = S.probes.get(p.id), m = r?.metrics, jd = r?.judge;
+        const mark = r ? (path) => (r.expected.includes(path) ? "hit" : jd?.noise?.includes(path) ? "noise" : "") : null;
+        h += `<div class="probe ${S.sel?.kind === "probe" && S.sel.id === p.id ? "sel" : ""}" data-probe="${esc(p.id)}" tabindex="0">
+          <div class="ph"><span class="mono">${esc(p.id)}</span><span class="badge ${STYLE[p.style][1]}">${STYLE[p.style][0]}</span>${p.turns.length > 1 ? `<span class="hint">${p.turns.length} 轮</span>` : ""}<span class="hint">${esc(p.why)}</span><span class="spacer"></span>
+          ${r ? `<span class="badge ${m.recall == null ? "" : m.recall >= 1 ? "ok" : m.recall > 0 ? "warn" : "bad"}">召回 ${pct(m.recall)}</span>` : S.j.state.busy?.label?.includes(p.id) ? '<span class="spin"></span>' : '<span class="badge">待跑</span>'}</div>
+          <div class="q clamp">${esc(p.turns.join("\n— "))}</div>
+          ${r ? `<div class="refs">${refsHtml(r.turns[0].references, mark).replace(/^<div class="refs">|<\/div>$/g, "")}${r.expected.filter((x) => !r.retrieved.includes(x)).map((x) => `<span class="ref miss" title="${esc(x)}">${esc(x.split("/").pop())}</span>`).join("")}</div>
+          <div class="hint">检索 ${jd.retrieval_score}/10 · 回复 ${jd.reply_score}/10${jd.hallucination ? " · <b style='color:var(--critical)'>回复有编造</b>" : ""} · ${esc(jd.comment)}</div>` : `<div class="hint">预期召回：${p.expected_paths.map((x) => esc(x.split("/").pop())).join("、") || "（只考核心自我）"}</div>`}
+        </div>`;
+      }
+      h += "</div>";
+    }
+    if (S.report) h += `<button type="button" class="bgrow ${S.sel?.kind === "report" ? "sel" : ""}" id="openReport" style="margin-top:16px;justify-content:center"><b>总评 ${S.report.overall} 分</b> · ${esc(S.report.verdict)} · 查看图表与建议 ▸</button>`;
+    if (S.j.state.busy && !S.j.state.busy.label?.startsWith("压测")) h += `<div class="pending-row"><span class="spin"></span>${esc(S.j.state.busy.label)}</div>`;
+    const atBottom = window.innerHeight + window.scrollY >= document.body.scrollHeight - 80;
+    $("timeline").innerHTML = h;
+    $("timeline").querySelectorAll("[data-sel-step]").forEach((el) => el.onclick = () => { S.follow = false; S.sel = { kind: "step", n: Number(el.dataset.selStep) }; if (S.tab === "probe" || S.tab === "report") S.tab = "write"; renderTimeline(); renderInspector(); });
+    $("timeline").querySelectorAll("[data-probe]").forEach((el) => el.onclick = () => { S.follow = false; S.sel = { kind: "probe", id: el.dataset.probe }; renderTimeline(); renderInspector(); });
+    $("timeline").querySelectorAll(".fchip").forEach((el) => el.onclick = (e) => { e.stopPropagation(); selectFact(el.dataset.fid); });
+    if ($("openReport")) $("openReport").onclick = () => { S.follow = false; S.sel = { kind: "report" }; renderTimeline(); renderInspector(); $("inspector").scrollIntoView({ behavior: "smooth", block: "start" }); };
+    if (S.follow && atBottom && S.j.state.busy) window.scrollTo({ top: document.body.scrollHeight });
+  }
+
+  /* ---------- right: inspector ---------- */
+  function tabsHtml(list) {
+    return `<div class="tabs" role="tablist">${list.map(([k, t]) => `<button class="tab" role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${t}</button>`).join("")}</div>`;
+  }
+  /* what the inspector shows; it is only redrawn when this changes (keeps scroll while reading a diff) */
+  function insKey() {
+    const sel = S.sel, s = sel?.kind === "step" ? S.steps.get(sel.n) : null;
+    const part = s ? ["proposals", "write", "judge", "end"].filter((k) => s[k]).join(",") : sel?.kind === "probe" ? String(!!S.probes.get(sel.id)) : sel?.kind === "report" ? String(S.report?.t) : "";
+    return `${JSON.stringify(sel)}|${S.tab}|${part}|${S.follow}|${S.tab === "vault" || S.tab === "llm" ? S.offset : ""}`;
+  }
+  function renderInspector() {
+    S.insKey = insKey();
+    const sel = S.sel;
+    let tabs, body = "";
+    if (sel?.kind === "probe") tabs = [["probe", "召回分析"], ["vault", "记忆库"], ["llm", "模型调用"]];
+    else if (sel?.kind === "report") tabs = [["report", "总评"], ["vault", "记忆库"]];
+    else tabs = [["write", "记忆写入"], ["judge", "评审"], ["vault", "记忆库"], ["llm", "模型调用"]];
+    if (!tabs.some(([k]) => k === S.tab)) S.tab = tabs[0][0];
+    if (S.tab === "vault") body = vaultHtml();
+    else if (S.tab === "llm") body = llmHtml();
+    else if (S.tab === "report") body = reportHtml();
+    else if (S.tab === "probe") body = probeHtml(S.probes.get(sel.id), S.plan.find((p) => p.id === sel.id));
+    else {
+      const s = sel?.kind === "step" ? S.steps.get(sel.n) : null;
+      if (!s) body = '<div class="empty">选中对话里某一步的「后台」行，这里显示那一步提炼出的提案、写入的文件变化和评审结论。</div>';
+      else body = S.tab === "judge" ? judgeHtml(s) : writeHtml(s);
+    }
+    const title = sel?.kind === "step" ? `第 ${sel.n} 步` : sel?.kind === "probe" ? `压测 ${sel.id}` : sel?.kind === "report" ? "总评" : "后台";
+    $("inspector").innerHTML = `<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><h2>${title}</h2>${S.follow ? '<span class="badge run">跟随最新</span>' : '<button class="small" id="followBtn">跟随最新</button>'}</div>${tabsHtml(tabs)}<div id="insBody">${body}</div>`;
+    $("inspector").querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => { S.tab = b.dataset.tab; renderInspector(); });
+    if ($("followBtn")) $("followBtn").onclick = () => { S.follow = true; const last = [...S.steps.keys()].pop(); S.sel = S.report ? { kind: "report" } : last ? { kind: "step", n: last } : null; renderTimeline(); renderInspector(); };
+    if (S.tab === "vault") wireVault();
+    if (S.tab === "llm") wireLlm();
+  }
+
+  function writeHtml(s) {
+    if (!s.proposals) return `<div class="empty">${s.end ? "这一步没有提炼" : '<span class="spin"></span> 等待后台提炼…'}</div>`;
+    const items = s.proposals.items || [];
+    const cp = s.proposals.checkpoint || {};
+    let h = `<div class="sec"><div class="lbl">① 提炼出的记忆提案 <span class="badge">${items.length}</span><span class="hint">新消息 ${cp.new_messages ?? "—"} 条 · 背景 ${cp.background_messages ?? "—"} 条</span></div>`;
+    if (!items.length) h += '<div class="hint">模型认为这一步没有值得写入的新信息。</div>';
+    for (const p of items) {
+      h += `<div class="prop ${p.chosen ? "" : "off"}"><div class="ph"><span class="badge ${p.chosen ? "ok" : ""}">${p.chosen ? "✓ 采纳" : "未采纳"}</span><span class="badge blue">${ACT[p.action] || p.action}</span><span class="badge">L${p.level}</span>
+        ${p.privacy && p.privacy !== "private" ? `<span class="badge ${p.privacy === "sensitive" ? "bad" : ""}">${esc(p.privacy)}</span>` : ""}
+        ${p.dedup?.action ? `<span class="badge ${p.dedup.action === "skip" ? "warn" : "run"}" title="${esc(p.dedup.reason || "")}">去重：${DEDUP[p.dedup.action] || p.dedup.action}</span>` : ""}
+        ${p.jev?.label ? `<span class="badge violet" title="${esc(p.jev.reason || "")}">JEV ${esc(p.jev.label)}${p.jev.folded ? "·折叠" : ""}</span>` : ""}</div>
+        <div><b>${esc(p.title || "")}</b> <span class="path">${esc(p.path)}</span></div><div class="hint">${esc(p.summary || "")}</div>
+        ${p.evidence ? `<div class="hint">证据：${esc(p.evidence)}</div>` : ""}
+        <details class="fold"><summary>提案正文</summary><pre class="code">${esc(p.content)}</pre></details></div>`;
+    }
+    h += "</div>";
+    const files = s.write?.files;
+    h += `<div class="sec"><div class="lbl">② 记忆库实际变化 <span class="badge">${files ? files.length : "…"}</span></div>`;
+    if (!files) h += '<div class="hint"><span class="spin"></span> 写入中…</div>';
+    else if (!files.length) h += '<div class="hint">没有任何文件变化。</div>';
+    else for (const f of files) {
+      h += `<div class="fileblock"><div class="ph"><span class="badge ${f.status === "created" ? "ok" : f.status === "removed" ? "bad" : "blue"}">${{ created: "新建", modified: "修改", removed: "删除" }[f.status]}</span><span class="mono" style="word-break:break-all">${esc(f.path)}</span></div>
+        <div class="diff">${f.status === "created" ? String(f.after || "").split("\n").map((l) => `<div class="a">${esc(l)}</div>`).join("") : diffHtml(f.before, f.after)}</div></div>`;
+    }
+    return h + "</div>";
+  }
+  function judgeHtml(s) {
+    const j = s.judge;
+    if (!j) return `<div class="empty">${s.end ? "这一步没有需要评审的内容" : '<span class="spin"></span> 等待评审…'}</div>`;
+    const facts = Object.fromEntries((S.j.profile?.facts || []).map((f) => [f.id, f]));
+    let h = `<div class="judgebox"><div style="display:flex;align-items:baseline;gap:10px"><span class="big" style="color:var(--${j.score >= 8 ? "good-ink" : j.score >= 5 ? "warning-ink" : "critical"})">${j.score ?? "—"}</span><span class="hint">/10 本步写入质量</span></div><div>${esc(j.comment)}</div></div>`;
+    if (j.suggestion) h += `<div class="suggest" style="margin-top:8px"><b>改进建议：</b>${esc(j.suggestion)}</div>`;
+    h += `<div class="sec" style="margin-top:12px"><div class="lbl">逐条核对 <span class="badge">${j.facts.length}</span><span class="hint">本步说的 + 之前没记住的 + 所在文件被改写过的</span></div><div>`;
+    for (const v of j.facts) {
+      h += `<div class="verdict"><span class="badge ${V[v.verdict][1]}">${V[v.verdict][0]}</span><div><b class="mono">${esc(v.id)}</b> ${esc(facts[v.id]?.text || "")}
+        <div class="hint">${esc(v.note)}${v.where?.length ? ` · ${esc(v.where.join("、"))}` : ""}</div></div></div>`;
+    }
+    if (!j.facts.length) h += '<div class="hint">没有待核对的事实。</div>';
+    h += "</div></div>";
+    if (j.issues?.length) {
+      h += `<div class="sec"><div class="lbl">写入问题 <span class="badge bad">${j.issues.length}</span></div>`;
+      h += j.issues.map((i) => `<div class="verdict"><span class="badge bad">${ISSUE[i.type] || i.type}</span><div><span class="mono">${esc(i.path)}</span><div class="hint">${esc(i.note)}</div></div></div>`).join("");
+      h += "</div>";
+    }
+    return h;
+  }
+  function probeHtml(r, p) {
+    if (!p) return '<div class="empty">没有这条压测</div>';
+    let h = `<div class="sec"><div class="lbl"><span class="badge ${STYLE[p.style][1]}">${STYLE[p.style][0]}</span>${esc(p.why)}</div>
+      <div class="hint">针对事实：${esc(p.target_fact_ids.join("、") || "未指定")} · 预期召回：</div>
+      <div class="refs">${p.expected_paths.map((x) => `<span class="ref ${r ? (r.retrieved.includes(x) ? "hit" : "miss") : ""}" title="${esc(x)}">${esc(x)}</span>`).join("") || '<span class="hint">（只考核心自我）</span>'}</div></div>`;
+    if (!r) return h + `<div class="empty">${S.j.state.busy?.label?.includes(p.id) ? '<span class="spin"></span> 正在跑…' : "还没跑"}</div>`;
+    const m = r.metrics, j = r.judge;
+    h += `<div class="mbar" style="margin-bottom:12px"><div>召回率<b>${pct(m.recall)}</b></div><div>精确率（评审）<b>${pct(m.precision)}</b></div><div>首个命中排名<b>${m.first_rank ?? "—"}</b></div><div>多轮稳定<b>${m.stable == null ? "—" : m.stable ? "是" : "否"}</b></div></div>`;
+    h += `<div class="judgebox"><div style="display:flex;gap:18px"><div><span class="big">${j.retrieval_score}</span><span class="hint">/10 检索</span></div><div><span class="big">${j.reply_score}</span><span class="hint">/10 回复</span></div>${j.hallucination ? '<span class="badge bad" style="align-self:center">回复有编造</span>' : ""}</div><div>${esc(j.comment)}</div></div>`;
+    if (j.suggestion) h += `<div class="suggest" style="margin-top:8px"><b>改进建议：</b>${esc(j.suggestion)}</div>`;
+    r.turns.forEach((t, i) => {
+      const pt = r.per_turn[i] || {};
+      const mark = (path) => (r.expected.includes(path) ? "hit" : j.noise?.includes(path) ? "noise" : "");
+      h += `<div class="sec" style="margin-top:12px"><div class="lbl">${r.turns.length > 1 ? `第 ${i + 1} 轮` : "消息与召回"}${pt.rank ? `<span class="badge ok">命中排第 ${pt.rank}</span>` : r.expected.length ? '<span class="badge bad">没命中</span>' : ""}</div>
+        <div class="bubble" style="background:var(--accent);color:#fff;border:none">${esc(t.text)}</div>
+        <div class="hint">召回顺序（4 路混合检索）：</div>
+        <div style="display:grid;gap:4px">${t.references.filter((x) => x.source !== "核心自我").map((x, k) => `<div style="display:grid;grid-template-columns:18px minmax(0,1fr);gap:6px;font-size:12px"><span class="num muted">${k + 1}</span><div><span class="ref ${mark(x.path)}">${esc(x.path)}</span><div class="hint">${esc((x.reasons || []).join("、"))}</div></div></div>`).join("") || '<div class="hint">一个非核心文件都没召回</div>'}</div>
+        <details class="fold"><summary>顾问回复</summary><div class="bubble" style="margin-top:6px">${esc(t.reply)}</div></details></div>`;
+    });
+    return h;
+  }
+
+  /* vault tab */
+  function vaultHtml() {
+    if (!S.vault) return '<div class="empty"><span class="spin"></span> 读取记忆库…</div>';
+    const files = S.vault.files || [];
+    if (!files.length) return '<div class="empty">记忆库还是空的</div>';
+    let h = `<div class="hint" style="margin-bottom:6px">${files.length} 个文件 · 点开看全文 · 绿色=建档中新建，蓝色=被修改</div><div class="vault">`;
+    let dir = null;
+    for (const f of files) {
+      const d = f.path.includes("/") ? f.path.split("/")[0] : "";
+      if (d !== dir) { dir = d; h += `<div class="vdir">${esc(d || "/")}</div>`; }
+      h += `<div class="vrow" data-path="${esc(f.path)}"><span class="p" title="${esc(f.path)}">${esc(f.path.slice(d.length + 1) || f.path)}</span><span>${f.status === "created" ? '<span class="badge ok">新</span>' : f.status === "modified" ? '<span class="badge blue">改</span>' : ""} <span class="hint num">${f.size}</span></span></div>`;
+    }
+    return h + `</div><div id="vfile"></div>`;
+  }
+  async function wireVault() {
+    if (!S.vault || S.vault.at !== S.offset) {
+      try { S.vault = { ...(await api(`/api/personas/${S.id}/files`)), at: S.offset }; } catch (err) { fail(err); return; }
+      if (S.tab === "vault") { $("insBody").innerHTML = vaultHtml(); }
+    }
+    $("insBody").querySelectorAll(".vrow").forEach((el) => el.onclick = async () => {
+      try {
+        const f = await api(`/api/personas/${S.id}/file?path=${encodeURIComponent(el.dataset.path)}`);
+        $("vfile").innerHTML = `<div class="fileblock" style="margin-top:10px"><div class="mono" style="word-break:break-all;margin-bottom:4px">${esc(f.path)}</div><pre class="code" style="max-height:60vh">${esc(f.current ?? "")}</pre></div>`;
+        $("vfile").scrollIntoView({ block: "nearest", behavior: "smooth" });
+      } catch (err) { fail(err); }
+    });
+  }
+
+  /* llm tab: the sandbox's model calls in this step's time window */
+  function llmWindow() {
+    const sel = S.sel;
+    if (sel?.kind === "step") {
+      const s = S.steps.get(sel.n); if (!s?.start) return null;
+      return [s.start.t - 1, s.end ? s.end.t + 1 : Infinity];
+    }
+    if (sel?.kind === "probe") {
+      const r = S.probes.get(sel.id); if (!r) return null;
+      const prev = [...S.probes.values()].filter((x) => x.t < r.t).map((x) => x.t).pop() || S.events.find((e) => e.type === "probe_plan" && e.t < r.t)?.t || 0;
+      return [prev, r.t + 1];
+    }
+    return null;
+  }
+  function llmHtml() {
+    const w = llmWindow();
+    if (!w) return '<div class="empty">选中一步或一条压测，查看它期间的全部模型调用（模拟用户、顾问回复、提炼、去重、JEV、评审）。</div>';
+    if (!S.llm) return '<div class="empty"><span class="spin"></span> 读取模型调用…</div>';
+    const calls = S.llm.filter((e) => e.t >= w[0] && e.t <= w[1]);
+    if (!calls.length) return '<div class="empty">这段时间没有模型调用记录（沙盒重置后日志会清空）</div>';
+    return `<div style="display:grid;gap:8px">${calls.map((c) => `<div class="llm"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="badge violet">${STAGE[c.stage] || c.stage}</span><span class="hint">${esc(c.model)} · ${c.seconds}s · 输入 ${c.tokens?.input ?? 0} / 输出 ${c.tokens?.output ?? 0} token</span>${c.error ? '<span class="badge bad">出错</span>' : ""}</div>
+      <details class="fold"><summary>系统提示词（${(c.system || "").length} 字）</summary><pre class="code">${esc(c.system)}</pre></details>
+      <details class="fold"><summary>输入消息</summary><pre class="code">${esc((c.messages || []).map((m) => `[${m.role}] ${m.content}`).join("\n\n"))}</pre></details>
+      <details class="fold" ${c.error ? "open" : ""}><summary>模型返回</summary><pre class="code">${esc(c.error || c.response || "")}</pre></details></div>`).join("")}</div>`;
+  }
+  async function wireLlm() {
+    if (S.llm && S.llmAt === S.offset) return;
+    try {
+      let off = 0, all = [];
+      for (let i = 0; i < 20; i++) { const r = await api(`/api/personas/${S.id}/llm?offset=${off}`); all = all.concat(r.events); off = r.offset; if (!r.more) break; }
+      S.llm = all; S.llmAt = S.offset;
+      if (S.tab === "llm") $("insBody").innerHTML = llmHtml();
+    } catch (err) { fail(err); }
+  }
+
+  /* ---------- report ---------- */
+  function ring(v) {
+    const r = 46, c = 2 * Math.PI * r, col = v >= 80 ? "var(--good)" : v >= 60 ? "var(--warning)" : "var(--critical)";
+    return `<svg class="ring" viewBox="0 0 108 108" role="img" aria-label="总分 ${v}"><circle cx="54" cy="54" r="${r}" fill="none" stroke="var(--surface-2)" stroke-width="10"/>
+      <circle cx="54" cy="54" r="${r}" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(c * v) / 100} ${c}" transform="rotate(-90 54 54)"/>
+      <text x="54" y="60" text-anchor="middle" style="font-size:26px;font-weight:700;fill:var(--text-primary)">${v}</text></svg>`;
+  }
+  function barsChart(title, rows, max, fmt) {
+    // rows: [{label, values:[{v, color, name}]}]  horizontal grouped bars
+    const W = 360, rowH = 30, left = 74, H = rows.length * rowH + 26;
+    let g = "";
+    rows.forEach((r, i) => {
+      const y = 14 + i * rowH;
+      g += `<text x="0" y="${y + 13}">${esc(r.label)}</text>`;
+      const bh = (rowH - 10) / r.values.length;
+      r.values.forEach((x, k) => {
+        const w = x.v == null ? 0 : ((W - left - 40) * x.v) / max;
+        g += `<rect x="${left}" y="${y + k * bh}" width="${Math.max(w, x.v ? 2 : 0)}" height="${bh - 2}" rx="2" fill="${x.color}"><title>${esc(x.name)} ${fmt(x.v)}</title></rect>`;
+        g += `<text x="${left + w + 4}" y="${y + k * bh + bh - 4}">${fmt(x.v)}</text>`;
+      });
+    });
+    return `<div class="chart card"><h3 style="margin-bottom:6px">${title}</h3><svg viewBox="0 0 ${W} ${H}">${g}</svg></div>`;
+  }
+  function lineChart(title, pts) {
+    const W = 360, H = 150, l = 24, b = 20, t = 10;
+    if (!pts.length) return "";
+    const n = pts.length, x = (i) => l + (n === 1 ? (W - l) / 2 : (i * (W - l - 10)) / (n - 1)), y = (v) => t + (H - t - b) * (1 - v / 10);
+    let g = [0, 5, 10].map((v) => `<line x1="${l}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)"/><text x="0" y="${y(v) + 4}">${v}</text>`).join("");
+    g += `<polyline fill="none" stroke="var(--accent)" stroke-width="2" points="${pts.map((p, i) => `${x(i)},${y(p.v)}`).join(" ")}"/>`;
+    g += pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.v)}" r="3.5" fill="var(--accent)"><title>第 ${p.step} 步 ${p.v}/10</title></circle>`).join("");
+    g += pts.map((p, i) => (n <= 16 || i % Math.ceil(n / 12) === 0 ? `<text x="${x(i)}" y="${H - 4}" text-anchor="middle">${p.step}</text>` : "")).join("");
+    return `<div class="chart card"><h3 style="margin-bottom:6px">${title}</h3><svg viewBox="0 0 ${W} ${H}">${g}</svg></div>`;
+  }
+  function reportHtml() {
+    const r = S.report;
+    if (!r) return '<div class="empty">还没有总评。建档和压测跑得差不多时点「生成总评与建议」。</div>';
+    const cov = coverage(), ps = r.probe_stats || {};
+    const disclosed = cov.tot.n - (cov.tot.hidden || 0);
+    let h = `<div class="rep"><div class="rep-top">${ring(r.overall)}<div><div style="font-size:15px;font-weight:650">${esc(r.verdict)}</div><div class="hint">生成于 ${esc((r.generated_at || "").replace("T", " "))}</div></div></div>
+      <div class="kpis"><div class="kpi"><span>写入能力</span><b>${r.write.score}</b></div><div class="kpi"><span>召回能力</span><b>${r.recall.score}</b></div>
+      <div class="kpi"><span>事实记住率</span><b>${pct(disclosed ? (cov.tot.captured || 0) / disclosed : null)}</b></div>
+      <div class="kpi"><span>压测条数</span><b>${[...S.probes.values()].length}</b></div></div>
+      <div class="judgebox"><div><b>写入：</b>${esc(r.write.summary)}</div><div><b>召回：</b>${esc(r.recall.summary)}</div></div>`;
+    const colors = { r: "var(--accent)", p: "var(--blue)" };
+    h += `<div class="charts">`;
+    h += barsChart("召回压测 · 按风格", Object.keys(STYLE).filter((k) => ps[k]?.done).map((k) => ({ label: `${STYLE[k][0]}（${ps[k].done}）`, values: [{ v: ps[k].recall, color: colors.r, name: "召回率" }, { v: ps[k].precision, color: colors.p, name: "精确率" }] })), 1, pct);
+    h += barsChart("事实记住率 · 按领域", Object.keys(AREA).filter((a) => cov.areas[a]).map((a) => { const x = cov.areas[a], d = x.n - (x.hidden || 0); return { label: AREA[a].slice(0, 5), values: [{ v: d ? (x.captured || 0) / d : null, color: "var(--good)", name: "已记住/已透露" }] }; }), 1, pct);
+    h += lineChart("每步写入评分", [...S.steps.values()].filter((s) => s.judge?.score != null).map((s) => ({ step: s.n, v: s.judge.score })));
+    h += barsChart("评审打分 · 按风格（0~10）", Object.keys(STYLE).filter((k) => ps[k]?.done).map((k) => ({ label: STYLE[k][0], values: [{ v: ps[k].retrieval_score, color: colors.r, name: "检索" }, { v: ps[k].reply_score, color: colors.p, name: "回复" }] })), 10, (v) => (v == null ? "—" : String(v)));
+    h += `</div><div class="hint">图例：绿=召回率 / 检索分，蓝=精确率 / 回复分</div>`;
+    if (r.strengths.length || r.weaknesses.length) h += `<div class="charts"><div class="card"><h3>做得好的</h3><ul class="plain">${r.strengths.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div><div class="card"><h3>主要问题</h3><ul class="plain">${r.weaknesses.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div></div>`;
+    h += `<div class="card"><h3 style="margin-bottom:4px">模型给出的改进建议</h3>${r.recommendations.map((x) => `<div class="rec"><span class="badge ${x.priority === "high" ? "bad" : x.priority === "medium" ? "warn" : ""}">${{ high: "高", medium: "中", low: "低" }[x.priority]} · ${esc(x.area)}</span><div>${esc(x.advice)}${x.evidence ? `<div class="hint">依据：${esc(x.evidence)}</div>` : ""}</div></div>`).join("") || '<div class="hint">没有建议</div>'}</div>`;
+    return h + "</div>";
+  }
+
+  /* ---------- diff ---------- */
+  function diffHtml(a, b) {
+    const A = String(a || "").split("\n"), B = String(b || "").split("\n"), n = A.length, m = B.length;
+    if (n * m > 4_000_000) return A.map((l) => `<div class="d">${esc(l)}</div>`).join("") + B.map((l) => `<div class="a">${esc(l)}</div>`).join("");
+    const L = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    const ops = []; let i = 0, j = 0;
+    while (i < n && j < m) { if (A[i] === B[j]) { ops.push(["", A[i]]); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) ops.push(["d", A[i++]]); else ops.push(["a", B[j++]]); }
+    while (i < n) ops.push(["d", A[i++]]); while (j < m) ops.push(["a", B[j++]]);
+    const keep = ops.map(() => false);
+    ops.forEach((o, k) => { if (o[0]) for (let q = Math.max(0, k - 2); q <= Math.min(ops.length - 1, k + 2); q++) keep[q] = true; });
+    let h = "", skip = 0;
+    ops.forEach((o, k) => { if (!keep[k]) { skip++; return; } if (skip) { h += `<div class="fold">… ${skip} 行未改动</div>`; skip = 0; } h += `<div class="${o[0]}">${esc(o[1])}</div>`; });
+    if (skip) h += `<div class="fold">… ${skip} 行未改动</div>`;
+    return h || `<div class="fold">内容相同</div>`;
+  }
+
+  /* ---------- boot ---------- */
+  (async () => {
+    const ping = await fetch("/api/ping").then((r) => r.json()).catch(() => ({}));
+    if (ping.auth !== "none" && !localStorage.getItem(TOKEN_KEY)) { showLogin(); return; }
+    enter();
+  })();
+})();
+</script>
+</body>
+</html>

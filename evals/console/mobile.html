@@ -194,6 +194,7 @@
   .badge.warn { background: var(--warn-soft); color: var(--warn); }
   .badge.vio { background: var(--violet-soft); color: var(--violet); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips .btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); box-shadow: inset 0 0 0 1.5px var(--accent); }
   .bar { height: 6px; border-radius: 3px; background: var(--fill-sel); overflow: hidden; }
   .bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width .4s; }
   .empty { text-align: center; color: var(--label2); padding: 44px 28px; font-size: 15px; line-height: 1.5; }
@@ -468,6 +469,37 @@
   .pprop .pt { font-weight: 600; font-size: 13.5px; }
   .pprop .pp { font-family: var(--mono); font-size: 11px; color: var(--label2); word-break: break-all; }
   .pprop .pw { font-size: 12px; color: var(--label2); margin-top: 2px; }
+  /* ---------- 建档旅程 (onboarding journey) ---------- */
+  .jcov { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 16px 7px; font-size: 12px; color: var(--label2); background: var(--glass); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); position: relative; z-index: 3; text-align: left; }
+  .jcov b { color: var(--label); font-variant-numeric: tabular-nums; }
+  .jstack { flex: 1; min-width: 60px; display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--fill-sel); }
+  .jstack i { display: block; height: 100%; }
+  .jfacts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; margin-top: -10px; padding-left: 48px; }
+  .jf { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 99px; color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent); white-space: nowrap; }
+  .jcap { align-self: center; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; max-width: 100%; padding: 6px 12px; border-radius: 99px; font-size: 12px; color: var(--label2); background: var(--fill-sel); text-align: center; }
+  .jcap svg { width: 12px; height: 12px; color: var(--accent-ink); flex: none; }
+  .jcap b { color: var(--label); font-variant-numeric: tabular-nums; }
+  .jcap .bad { color: var(--red); } .jcap .ok { color: var(--accent-ink); }
+  .jdiv { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--label2); margin-top: 8px; }
+  .jdiv::before, .jdiv::after { content: ""; flex: 1; height: .5px; background: var(--sep); }
+  .jreport { align-self: stretch; display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 22px; background: var(--accent-soft); color: var(--accent-ink); text-align: left; }
+  .jreport .sc { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+  .jreport .tx { font-size: 13.5px; color: var(--label); line-height: 1.45; }
+  .jrow { display: grid; grid-template-columns: 92px minmax(0, 1fr) 40px; gap: 10px; align-items: center; font-size: 13px; padding: 4px 0; }
+  .jrow .n { text-align: right; color: var(--label2); font-variant-numeric: tabular-nums; }
+  .jfact { display: grid; grid-template-columns: 10px minmax(0, 1fr); gap: 10px; align-items: start; }
+  .jfact .d { width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-top: 7px; }
+  .jfact .m { font-size: 12px; color: var(--label2); }
+  .jv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start; padding: 6px 0; border-top: .5px solid var(--sep); }
+  .jv:first-child { border-top: none; }
+  .jsug { border-left: 3px solid var(--violet); background: var(--violet-soft); padding: 7px 10px; border-radius: 0 10px 10px 0; font-size: 13px; line-height: 1.5; }
+  .jmet { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .jmet div { background: var(--fill-sel); border-radius: 10px; padding: 6px 8px; font-size: 11px; color: var(--label2); }
+  .jmet b { display: block; font-size: 15px; color: var(--label); font-variant-numeric: tabular-nums; }
+  .jref { font-family: var(--mono); font-size: 11px; padding: 1px 7px; border-radius: 6px; background: var(--fill-sel); color: var(--label2); word-break: break-all; }
+  .jref.hit { background: var(--accent-soft); color: var(--accent-ink); }
+  .jref.miss { background: var(--red-soft); color: var(--red); text-decoration: line-through; }
+  .jref.noise { background: var(--warn-soft); color: var(--warn); }
 </style>
 </head>
 <body>
@@ -667,11 +699,13 @@
       <div class="sh-head"><div class="sh-l">${left}</div><h3>${esc(title)}</h3><div class="sh-r">${right || '<button class="tb txt" data-close>完成</button>'}</div></div>
       <div class="sh-body ${pad ? "pad" : ""}">${body}</div></div>`);
     APP.append(bd, sh);
-    const close = () => { bd.classList.remove("on"); sh.classList.remove("on"); setTimeout(() => { bd.remove(); sh.remove(); }, 380); };
+    let locked = false;
+    const close = () => { if (locked) return; bd.classList.remove("on"); sh.classList.remove("on"); setTimeout(() => { bd.remove(); sh.remove(); }, 380); };
+    const setLocked = (v) => { locked = !!v; sh.querySelectorAll("[data-close]").forEach((b) => { b.disabled = locked; }); };
     bd.addEventListener("click", close);
     sh.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", close));
     requestAnimationFrame(() => requestAnimationFrame(() => { bd.classList.add("on"); sh.classList.add("on"); }));
-    return { el: sh, close, body: sh.querySelector(".sh-body"), title: sh.querySelector("h3"), right: sh.querySelector(".sh-r") };
+    return { el: sh, close, setLocked, body: sh.querySelector(".sh-body"), title: sh.querySelector("h3"), right: sh.querySelector(".sh-r") };
   }
   function menu(anchor, items) {
     APP.querySelectorAll(".menu,.menu-bd").forEach((x) => x.remove());
@@ -776,6 +810,7 @@
     every("global", 5000, refreshGlobal);
     refreshGlobal();
     llmLoop();
+    journeyLoop();
     Proc.render();
   }
   function switchTab(tab) {
@@ -802,6 +837,7 @@
     S.pid = pid || "";
     if (pid) localStorage.setItem(PERSONA_KEY, pid); else localStorage.removeItem(PERSONA_KEY);
     if (!quiet) { Proc.set("persona", { pid: S.pid }); if (S.tab === "chat" || S.tab === "memory") switchTab(S.tab); }
+    if (pid && isJourney(pid)) jKick();
   }
 
   /* ================================================================
@@ -843,7 +879,7 @@
   function kick() { const k = kickFn; kickFn = null; k && k(); }
   async function llmLoop() {
     for (;;) {
-      const pid = S.pid, ctx = pid ? pctx(pid) : null;
+      const pid = S.pid, ctx = pid && !isJourney(pid) ? pctx(pid) : null;
       const live = ctx && ctx.llmOffset != null && (ctx.busy > 0 || (S.sandbox?.running && S.sandbox.persona === pid));
       if (live) {
         try {
@@ -977,7 +1013,7 @@
   }
   function propMini(p) {
     const d = p.dedup, j = p.jev;
-    return `<div class="pprop"><div class="chips" style="margin-bottom:3px"><span class="badge ${p.action === "create" ? "ok" : "run"}">${esc(ACT[p.action] || p.action)}</span>${d ? `<span class="badge ${(DEDUP[d.action] || ["", ""])[1]}">去重：${esc((DEDUP[d.action] || [d.action])[0])}</span>` : ""}${j ? `<span class="badge ${j.folded ? "warn" : "vio"}">JEV：${esc(j.change_type)}${j.folded ? " · 折叠" : ""}</span>` : ""}</div>
+    return `<div class="pprop"><div class="chips" style="margin-bottom:3px">${p.chosen === true ? '<span class="badge ok">✓ 采纳写入</span>' : p.chosen === false ? '<span class="badge warn">未采纳</span>' : ""}<span class="badge ${p.action === "create" ? "ok" : "run"}">${esc(ACT[p.action] || p.action)}</span>${d ? `<span class="badge ${(DEDUP[d.action] || ["", ""])[1]}">去重：${esc((DEDUP[d.action] || [d.action])[0])}</span>` : ""}${j ? `<span class="badge ${j.folded ? "warn" : "vio"}">JEV：${esc(j.change_type)}${j.folded ? " · 折叠" : ""}</span>` : ""}</div>
       <div class="pt">${esc(p.title)}</div><div class="pp">${esc(p.path)}</div>${d?.reason ? `<div class="pw">去重：${esc(d.reason)}</div>` : ""}${j?.reason ? `<div class="pw">JEV：${esc(j.reason)}</div>` : ""}</div>`;
   }
   function stepDetail(st) {
@@ -996,7 +1032,7 @@
       case "script": return d.scripts ? d.scripts.map((s) => `<div><span class="badge ${TYPE[s.type]?.[1] || ""}">${esc(TYPE[s.type]?.[0] || s.type)}</span> <b>${esc(s.title)}</b><div class="hint">${esc(s.turns.join(" / "))}</div>${expectHtml(s)}</div>`).join("") : `${(d.turns || []).map((t) => `<div class="q">${esc(t)}</div>`).join("")}${expectHtml(d)}`;
       case "jev": return `<div class="mono muted">${esc(d.path)}</div><div class="diff">${d.original != null ? diffHtml(d.original, d.proposed) : lines(d.proposed, "a")}</div>`;
       case "error": return `<pre class="code">${esc(typeof d.response === "string" ? d.response : JSON.stringify(d.response || d, null, 2))}</pre>`;
-      default: return st.detail ? `<div class="q">${esc(st.detail)}</div>` : '<div class="hint">没有更多细节</div>';
+      default: return jStepDetail(st) || (st.detail ? `<div class="q">${esc(st.detail)}</div>` : '<div class="hint">没有更多细节</div>');
     }
   }
 
@@ -1027,12 +1063,13 @@
       const near = body.scrollHeight - body.clientHeight - body.scrollTop < 60;
       const keep = body.scrollTop;
       let live = false;
-      document.getElementById("pclear").classList.toggle("hidden", this.view !== "persona");
+      document.getElementById("pclear").classList.toggle("hidden", this.view !== "persona" || isJourney(this.pid || S.pid));
       if (this.view === "persona") live = this.renderPersona(body, top); else live = this.renderRun(body, top);
       keyDetails(body, this.dopen);
       document.getElementById("plive").classList.toggle("on", live);
       document.querySelectorAll(".procbtn").forEach((b) => b.classList.toggle("live", live));
-      if (this._reset) { this._reset = false; body.scrollTop = this.view === "persona" || live ? body.scrollHeight : 0; }
+      if (this._focusEl) { const g = this._focusEl; this._focusEl = null; this._reset = false; body.scrollTop = Math.max(0, g.offsetTop - body.offsetTop - 8); }
+      else if (this._reset) { this._reset = false; body.scrollTop = this.view === "persona" || live ? body.scrollHeight : 0; }
       else if (live && near && document.getElementById("pfollow").checked) body.scrollTop = body.scrollHeight;
       else body.scrollTop = keep;
     },
@@ -1040,6 +1077,7 @@
       const pid = this.pid || S.pid, P = persona(pid);
       const ctxEl = document.getElementById("pctx");
       if (!P) { ctxEl.textContent = "沙盒对话"; top.innerHTML = ""; body.innerHTML = '<div class="pempty"><b>还没有测试人物</b>在「评测」里生成一个虚构人物，再用它的身份和顾问对话。</div>'; return false; }
+      if (P.lab === "journey") return jRenderProc(body, top, P);
       const ctx = pctx(pid), C = S.chats[pid];
       const sbOn = S.sandbox?.running && S.sandbox.persona === pid;
       ctxEl.textContent = `沙盒对话 · ${P.name} · ${sbOn ? `沙盒运行中（${S.sandbox.params?.model || ""}）` : "沙盒未运行"}`;
@@ -1145,6 +1183,7 @@
   }
   function chatScreen() {
     const P = persona(S.pid);
+    if (P?.lab === "journey") return journeyChatScreen(P);
     const C = P ? chatState(P.id) : null;
     const scr = { el: el(`<section class="screen paper"><header class="nav"><div class="nav-row">
         <div class="nav-l"><button class="tb" id="hist" aria-label="打开历史对话" ${P ? "" : "disabled"}>${ICON.clock}</button></div>
@@ -1500,7 +1539,7 @@
     scr.el.querySelector("#mmore").addEventListener("click", (e) => menu(e.currentTarget, [
       { label: "导出全部记忆（ZIP）", icon: ICON.share, act: () => exportVault(P.id) },
       { label: "刷新", icon: ICON.reset, act: load },
-      { label: "重置沙盒记忆库", icon: ICON.trash, danger: true, act: () => resetSandbox(P.id, load) },
+      { label: "重置沙盒记忆库", icon: ICON.trash, danger: true, act: () => (isJourney(P.id) ? jReset(P.id) : resetSandbox(P.id, load)) },
     ]));
     scr.onShow = () => { Proc.set("persona", { pid: P.id }); load(); };
     return scr;
@@ -1574,7 +1613,7 @@
       body.querySelectorAll("[data-s]").forEach((b) => b.addEventListener("click", () => { S.evalSeg = b.dataset.s; history.replaceState(null, "", S.evalSeg === "runs" ? "/m#runs" : "/m#eval"); render(); }));
       body.querySelectorAll("[data-p]").forEach((b) => b.addEventListener("click", () => openPersona(b.dataset.p)));
       body.querySelectorAll("[data-run]").forEach((b) => b.addEventListener("click", () => openRun(b.dataset.run)));
-      body.querySelector("#gen2")?.addEventListener("click", generateSheet);
+      body.querySelector("#gen2")?.addEventListener("click", () => generateSheet());
       body.querySelector("#sbstop")?.addEventListener("click", async () => { try { await api("/api/sandbox", { method: "DELETE" }); load(); } catch (err) { fail(err); } });
     }
     function personasHtml() {
@@ -1589,7 +1628,7 @@
         ${S.personas.length ? `<div class="group"><div class="cells">${S.personas.map((p) => `<button class="cell indent" data-p="${esc(p.id)}">
             <div class="avatar">${esc((p.name || "?").slice(0, 1))}</div>
             <div class="grow"><div class="t1" style="font-weight:600">${esc(p.name)} ${p.id === S.pid ? '<span class="badge ok">当前</span>' : ""}${S.sandbox?.persona === p.id && S.sandbox.running ? ' <span class="badge run">沙盒运行中</span>' : ""}</div>
-              <div class="t2">${esc(p.summary)}</div><div class="t2">${p.files} 个记忆 · ${p.scripts} 个剧本 · ${esc(hhmm(p.created_at))}</div></div>${ICON.chev.replace("<svg", '<svg class="chev"')}</button>`).join("")}</div>
+              <div class="t2">${p.lab === "journey" ? '<span class="badge vio">建档旅程</span> ' : ""}${esc(p.summary)}</div><div class="t2">${p.files} 个记忆 · ${p.lab === "journey" ? "从空白开始" : `${p.scripts} 个剧本`} · ${esc(hhmm(p.created_at))}</div></div>${ICON.chev.replace("<svg", '<svg class="chev"')}</button>`).join("")}</div>
             <div class="group-f">所有对话和写入都发生在测试人物自己的沙盒记忆库里，与正式记忆库完全隔离。</div></div>`
           : gen.length ? "" : `<div class="empty"><b>还没有测试人物</b>生成一个虚构人物，它会带着完整的记忆库和测试剧本。你可以用它的身份聊天，看顾问有没有读对记忆、写对记忆。<div style="margin-top:18px"><button class="btn primary" id="gen2">生成第一个人物</button></div></div>`}`;
     }
@@ -1608,28 +1647,83 @@
     S.reloadEval = load;
     return scr;
   }
-  function generateSheet() {
+  function generateSheet(kind) {
     const m = modelParams();
+    let mode = kind === "full" ? "full" : "journey";
+    const DESC = {
+      journey: "从<b>空白记忆库</b>开始：GPT 先虚构一份顾问看不到的「真相档案」（约 28 条具体事实），再扮演这个人和顾问做冷启动访谈，每一步只透露 1~3 条。你在对话页一步一步点 ▶ 检阅（或自动连播），进程窗口里看每步提炼了什么、写进了哪个文件、评审核对写对没有；建档后做召回压测（量大 / 重复 / 隐晦 / 说感觉），最后由模型出总评和改进建议。",
+      full: "模型会写出 16~22 个记忆文件（核心自我、经历、关系、决策……，含 1 个敏感文件和 1 段 &lt;private&gt; 私密内容）和 7 个测试剧本，大约需要 1~3 分钟。",
+    };
     const sh = sheet({
-      title: "生成测试人物", left: '<button class="tb txt" data-close>取消</button>', right: '<button class="tb txt primary" id="go">生成</button>',
-      body: `<div class="group"><div class="group-h">人物设定（可选）</div><div class="cells"><div class="cell"><textarea id="brief" rows="4" maxlength="500" placeholder="例如：32 岁产品经理，在杭州，刚分手，在考虑要不要回老家"></textarea></div></div></div>
-        <div class="group"><div class="chips">${BRIEFS.map((b, i) => `<button class="btn sm" data-b="${i}">${esc(b)}</button>`).join("")}</div></div>
+      title: "新建测试人物", left: '<button class="tb txt" data-close>取消</button>', right: '<button class="tb txt primary" id="go">开始</button>',
+      body: `<div class="segwrap"><div class="seg" id="gkind"><button data-k="journey">建档旅程 · 从空白开始</button><button data-k="full">完整记忆库 + 剧本</button></div></div>
+        <div class="group"><div class="group-h">人物设定（可选）</div><div class="cells"><div class="cell"><textarea id="brief" rows="4" maxlength="500" placeholder="例如：32 岁产品经理，在杭州，刚分手，在考虑要不要回老家"></textarea></div></div></div>
+        <div class="group"><div class="chips">${BRIEFS.map((b, i) => `<button class="btn sm" data-b="${i}">${esc(b)}</button>`).join("")}</div>
+          <div class="group-f" id="ghint"></div></div>
         <div class="group"><div class="cells"><div class="cell"><span>模型</span><span class="grow val">${esc(KIND_LABEL[m.kind] || m.kind)} · ${esc(m.model)}</span></div></div>
-          <div class="group-f">模型会写出 16~22 个记忆文件（核心自我、经历、关系、决策……，含 1 个敏感文件和 1 段 &lt;private&gt; 私密内容）和 7 个测试剧本，大约需要 1~3 分钟。可在「设置」里换模型。</div></div>`,
+          <div class="group-f" id="gdesc"></div></div>
+        <div class="banner bad hidden" id="gerr"></div>
+        <div class="group"><button class="btn primary block" id="go2"></button></div>`,
     });
-    const ta = sh.el.querySelector("#brief");
-    sh.el.querySelectorAll("[data-b]").forEach((b) => b.addEventListener("click", () => { ta.value = +b.dataset.b === 0 ? "" : BRIEFS[+b.dataset.b]; }));
-    sh.el.querySelector("#go").addEventListener("click", async (e) => {
-      e.currentTarget.disabled = true;
+    const ta = sh.el.querySelector("#brief"), go = sh.el.querySelector("#go"), go2 = sh.el.querySelector("#go2"), gerr = sh.el.querySelector("#gerr");
+    const sync = () => {
+      sh.el.querySelectorAll("[data-k]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.k === mode));
+      sh.el.querySelector("#gdesc").innerHTML = `${DESC[mode]} 可在「设置」里换模型。`;
+      go2.textContent = mode === "journey" ? "开始建档旅程（从空白开始）" : "开始生成完整人物";
+      pick(ta.value.trim() ? BRIEFS.indexOf(ta.value.trim()) : 0);
+    };
+    // Preset chips: highlighted via aria-pressed (not .primary) so they don't compete with the submit CTA.
+    const PH = ta.placeholder;
+    const pick = (i) => {
+      sh.el.querySelectorAll("[data-b]").forEach((b) => { const on = +b.dataset.b === i; b.setAttribute("aria-pressed", on); });
+      ta.placeholder = i === 0 ? "已选「随机一个人」：不写设定，由模型自由虚构一个人物" : PH;
+      sh.el.querySelector("#ghint").textContent = i === 0
+        ? `已选「随机一个人」：直接点下方「${mode === "journey" ? "开始建档旅程（从空白开始）" : "开始生成完整人物"}」即可由 GPT 自由虚构`
+        : "也可以继续在上面输入框补充或修改设定";
+    };
+    sh.el.querySelectorAll("[data-k]").forEach((b) => b.addEventListener("click", () => { mode = b.dataset.k; sync(); }));
+    sh.el.querySelectorAll("[data-b]").forEach((b) => b.addEventListener("click", () => { const i = +b.dataset.b; ta.value = i === 0 ? "" : BRIEFS[i]; pick(i); }));
+    ta.addEventListener("input", () => pick(ta.value.trim() ? BRIEFS.indexOf(ta.value.trim()) : 0));
+    sync();
+    let submitting = false;
+    async function submit() {
+      if (submitting) return;
+      submitting = true;
+      go.disabled = true; go2.disabled = true;
+      sh.setLocked(true);
+      gerr.classList.add("hidden"); gerr.textContent = "";
+      go.innerHTML = '<span class="spin" style="width:13px;height:13px"></span>';
+      go2.innerHTML = '<span class="spin" style="width:15px;height:15px"></span> 正在创建并唤醒沙盒…';
       try {
+        if (mode === "journey") {
+          const r = await post("/api/journeys", { ...m, brief: ta.value.trim() });
+          sh.setLocked(false); sh.close();
+          toast("已创建建档旅程，正在启动沙盒并虚构人物…");
+          const p = await api("/api/personas"); S.personas = p.items; S.sandbox = p.sandbox;
+          setPersona(r.id, true); switchTab("chat"); jKick();
+          return;
+        }
         const r = await post("/api/runs", { eval: "persona-generate", ...m, trials: 1, brief: ta.value.trim() });
-        sh.close(); toast("开始生成，完成后会出现在列表里");
+        sh.setLocked(false); sh.close();
+        toast("开始生成，完成后会出现在列表里");
         S.running = r.run.id; Proc.pinned = false; Proc.set("run", { runId: r.run.id });
         S.reloadEval && S.reloadEval();
-      } catch (err) { fail(err); e.currentTarget.disabled = false; }
-    });
+      } catch (err) {
+        sh.setLocked(false);
+        submitting = false;
+        go.disabled = false; go2.disabled = false;
+        go.textContent = "开始";
+        sync();
+        gerr.textContent = err.message || String(err);
+        gerr.classList.remove("hidden");
+        fail(err);
+      }
+    }
+    go.addEventListener("click", submit);
+    go2.addEventListener("click", submit);
   }
   async function openPersona(pid) {
+    if (isJourney(pid)) return openJourney(pid);
     const scr = { el: el(screenHtml({ title: "", left: backBtn(), right: `${procBtn()}<button class="tb" id="pm" aria-label="更多">${ICON.more}</button>` })) };
     const body = scr.el.querySelector(".content");
     body.innerHTML = '<div class="empty"><span class="spin"></span></div>';
@@ -1839,6 +1933,489 @@
   /* ================================================================
      设置 tab
      ================================================================ */
+  /* ================================================================
+     建档旅程 — a GPT-simulated user fills an empty vault a few facts at a time
+     (evals/persona-lab/journey.py). The phone shows it as the app would (the
+     interview conversation, recall probes, the report); the process window shows
+     every model call, proposal, vault diff and judgement step by step.
+     ================================================================ */
+  const isJourney = (pid) => persona(pid)?.lab === "journey";
+  const JV = { captured: ["已记住", "ok", "var(--accent)"], partial: ["记了一部分", "warn", "var(--warn)"], distorted: ["记错了", "vio", "var(--violet)"],
+    missing: ["没记下", "bad", "var(--red)"], pending: ["待评审", "run", "var(--blue)"], hidden: ["未透露", "", "var(--label3)"], unsaid: ["没说出口·退回", "", "var(--label3)"] };
+  const JORDER = ["captured", "partial", "distorted", "missing", "pending", "hidden"];
+  const JAREA = { identity: "身份与阶段", values: "价值观", boundaries: "红线底线", patterns: "情绪与决策模式", goals: "目标与课题", relationships: "重要关系",
+    experiences: "经历事件", decisions: "正在权衡", feelings: "身体感受", preferences: "习惯偏好" };
+  const JSTYLE = { long: ["量大", "run"], repeat: ["重复", "vio"], oblique: ["隐晦", "warn"], feeling: ["说感觉", "ok"] };
+  const JISSUE = { hallucination: "编造", wrong_place: "放错位置", duplicate: "重复建档", privacy: "隐私", attribution: "张冠李戴", other: "其他" };
+  Object.assign(STAGE, { simulate: "模拟用户", judge: "评审", plan: "设计压测", report: "总评", profile: "生成档案" });
+  Object.assign(KC, { jsay: "var(--label3)", jjudge: "var(--violet)", jplan: "var(--blue)", jprobe: "var(--blue)", jreport: "var(--accent)" });
+
+  const JR = {};
+  function jr(pid) {
+    return JR[pid] ||= { pid, offset: 0, llmOffset: 0, events: [], llm: [], steps: new Map(), plan: [], probes: new Map(), report: null, reports: [], data: null, ver: 0,
+      subs: new Set(), autoN: 5, draft: "", follow: true, pending: "" };
+  }
+  function jrIngest(J, events) {
+    for (const e of events) {
+      e._i = J.events.length; J.events.push(e);
+      const s = (n) => { if (!J.steps.has(n)) J.steps.set(n, { n }); return J.steps.get(n); };
+      if (e.type === "advisor") s(e.step).advisor = e;
+      else if (e.type === "user") s(e.step).user = e;
+      else if (["proposals", "write", "judge"].includes(e.type)) s(e.step)[e.type] = e;
+      else if (e.type === "step_start") s(e.step).start = e;
+      else if (e.type === "step_end") s(e.step).end = e;
+      else if (e.type === "probe_plan") J.plan.push(...e.probes.map((p) => ({ ...p, _t: e.t })));
+      else if (e.type === "probe") J.probes.set(e.id, e);
+      else if (e.type === "report") { J.report = e; J.reports.push(e); }
+    }
+  }
+  function jChanged(J) {
+    J.ver++; J.subs.forEach((fn) => fn());
+    if (Proc.view === "persona" && (Proc.pid || S.pid) === J.pid) { if (J.ver === 1) Proc._reset = true; Proc.changed(); }
+  }
+  async function jrPoll(pid) {
+    const J = jr(pid);
+    const data = await api(`/api/journeys/${pid}`);
+    let changed = !J.data || JSON.stringify(data.state) !== JSON.stringify(J.data.state) || !!data.live !== !!J.data.live || !!data.profile?.facts !== !!J.data.profile?.facts;
+    J.data = data;
+    const p = persona(pid);
+    if (p && data.profile?.name) { p.name = data.profile.name; p.summary = data.profile.summary || p.summary; }
+    for (let more = true; more;) {
+      const j = await api(`/api/journeys/${pid}/events?offset=${J.offset}`);
+      J.offset = j.offset; more = j.more;
+      if (j.events.length) { jrIngest(J, j.events); changed = true; }
+    }
+    for (let more = true; more;) {
+      const j = await api(`/api/personas/${pid}/llm?offset=${J.llmOffset}`);
+      if (j.offset < J.llmOffset) { J.llm = []; } // the sandbox log was reset
+      J.llmOffset = j.offset; more = j.more;
+      if (j.events.length) { J.llm.push(...j.events.filter((e) => e.type === "llm_call")); changed = true; }
+    }
+    if (changed) jChanged(J);
+    return !!data.state?.busy || !!J.pending;
+  }
+  let jKickFn = null;
+  function jKick() { const k = jKickFn; jKickFn = null; k && k(); }
+  async function journeyLoop() {
+    for (;;) {
+      let busy = false;
+      if (S.pid && isJourney(S.pid)) {
+        try { busy = await jrPoll(S.pid); } catch (err) { if (err instanceof AuthError) { fail(err); return; } }
+      }
+      await new Promise((res) => { const t = setTimeout(res, busy ? 1500 : 5000); jKickFn = () => { clearTimeout(t); res(); }; });
+    }
+  }
+  async function jAct(pid, body, label) {
+    const J = jr(pid);
+    J.pending = label || "唤醒沙盒…"; jChanged(J);
+    try { await post(`/api/journeys/${pid}/action`, body); }
+    catch (err) { fail(err); }
+    finally { J.pending = ""; jKick(); }
+  }
+  async function jStop(pid) { try { await post(`/api/journeys/${pid}/stop`); toast("做完当前这一步就停下"); } catch (err) { fail(err); } }
+  async function jReset(pid) {
+    if (!confirm("清空这次旅程的对话、记忆库和评审，保留人物真相档案从头再来？")) return;
+    try { await post(`/api/journeys/${pid}/reset`); delete JR[pid]; S.sandbox = await api("/api/sandbox"); toast("已重来：记忆库清空，真相档案保留"); jKick(); if (S.tab === "chat") switchTab("chat"); }
+    catch (err) { fail(err); }
+  }
+  function jStatus(J, fid) { const st = J.data?.state?.facts?.[fid]; return !st ? "hidden" : st.verdict || "pending"; }
+  function jCoverage(J) {
+    const facts = J.data?.profile?.facts || [], tot = { n: facts.length }, areas = {};
+    for (const f of facts) { const s = jStatus(J, f.id); tot[s] = (tot[s] || 0) + 1; const a = areas[f.area] ||= { n: 0 }; a.n++; a[s] = (a[s] || 0) + 1; }
+    tot.disclosed = tot.n - (tot.hidden || 0);
+    return { tot, areas };
+  }
+  const jStack = (c, n) => `<span class="jstack">${JORDER.map((k) => c[k] ? `<i style="width:${(c[k] / n) * 100}%;background:${JV[k][2]}" title="${JV[k][0]} ${c[k]}"></i>` : "").join("")}</span>`;
+  const jPct = (v) => (v == null ? "—" : `${Math.round(v * 100)}%`);
+  function jMenu(pid, anchor) {
+    const J = jr(pid), st = J.data?.state || {}, busy = !!st.busy, left = (st.probes || []).filter((p) => !p.done).length, has = !!J.data?.profile?.facts?.length;
+    const { tot } = jCoverage(J), allDisclosed = tot.n > 0 && tot.disclosed === tot.n;
+    const go = (body, label) => () => jAct(pid, body, label);
+    menu(anchor, [
+      ...(has ? [
+        ...(!allDisclosed ? [{ head: "逐步建档" },
+          { label: "下一步（GPT 扮演用户）", icon: ICON.play, act: go({ action: "step", count: 1 }, "唤醒沙盒，开始下一步…") },
+          ...[3, 5, 10, 20].map((n) => ({ label: `自动连播 ${n} 步`, icon: ICON.reset, on: J.autoN === n, act: () => { J.autoN = n; jChanged(J); jAct(pid, { action: "step", count: n }, `开始自动连播 ${n} 步…`); } }))] : []),
+        { head: "召回压测" },
+        ...(left ? [
+          { label: `跑完剩下的压测（${left} 条）`, icon: ICON.play, act: go({ action: "probe", count: 40 }, "开始跑压测…") },
+          { label: "跑下一条压测", icon: ICON.play, act: go({ action: "probe", count: 1 }, "开始跑下一条压测…") },
+        ] : []),
+        { label: "出一组压测并开跑 · 每种 1 条", icon: ICON.search, act: go({ action: "plan", per_style: 1, auto_run: true }, "设计并开始召回压测…") },
+        { label: "出一组压测并开跑 · 每种 2 条", icon: ICON.search, act: go({ action: "plan", per_style: 2, auto_run: true }, "设计并开始召回压测…") },
+        { head: "评审" },
+        { label: J.report ? "重新生成总评与建议" : "生成总评与建议", icon: ICON.sparkles, act: go({ action: "report" }, "汇总评审…") }]
+        : [{ label: "生成人物真相档案", icon: ICON.sparkles, act: go({ action: "profile" }, "生成人物档案…") }]),
+      { sep: true },
+      { label: "人物真相档案与总评", icon: ICON.person, act: () => openJourney(pid) },
+      { label: "三栏详细视图（桌面）", icon: ICON.doc, act: () => window.open(`/j?p=${encodeURIComponent(pid)}`, "_blank") },
+      ...(busy ? [{ label: "暂停（做完当前一步）", icon: ICON.stop, act: () => jStop(pid) }] : []),
+      { label: "重来（保留真相档案）", icon: ICON.trash, danger: true, act: () => jReset(pid) },
+    ]);
+  }
+  // Opens the process window on a step's group and unfolds its write + judgement.
+  function jFocus(pid, key, ids) {
+    ids.forEach((id) => id && Proc.open.add(id));
+    Proc.pinned = true; Proc.jfocus = key; Proc.set("persona", { pid });
+    PROC.classList.add("open");
+  }
+
+  /* ---------- the chat (phone) ---------- */
+  function journeyChatScreen(P) {
+    const pid = P.id, J = jr(pid);
+    const scr = { el: el(`<section class="screen paper"><header class="nav"><div class="nav-row">
+        <div class="nav-l"><button class="tb" id="jinfo" aria-label="人物真相档案与总评">${ICON.person}</button></div>
+        <div class="nav-title"><span class="nt">建档旅程</span><small id="csub"></small></div>
+        <div class="nav-r">${procBtn()}<button class="tb" id="jmore" aria-label="旅程操作">${ICON.more}</button></div></div></header>
+      <div id="cnotice"></div><button id="jcov" class="jcov hidden" aria-label="查看真相档案"></button>
+      <main class="chat-body" id="cbody"><div class="msgs" id="msgs"></div></main>
+      <div class="composer-wrap"><button class="tolatest hidden" id="tolatest" aria-label="回到底部">${ICON.up}</button><div class="composer" id="composer">
+        <textarea id="inp" rows="1" aria-label="手动插话"></textarea>
+        <div class="ctools"><button class="cbtn" id="ctools" aria-label="旅程操作">${ICON.plus}</button>
+          <button class="pill" id="jauto"></button><button class="pill hidden" id="jplan"></button><button class="pill on hidden" id="jprobe"></button><button class="pill hidden" id="jrep"></button>
+          <button class="send on" id="csend"></button></div></div></div>
+      <div class="tabbar-space"></div></section>`) };
+    const $ = (id) => scr.el.querySelector("#" + id), body = $("cbody"), inp = $("inp");
+    inp.value = J.draft;
+    body.addEventListener("scroll", () => { const near = body.scrollHeight - body.clientHeight - body.scrollTop < 30; J.follow = near; $("tolatest").classList.toggle("hidden", near); }, { passive: true });
+    $("tolatest").addEventListener("click", () => { J.follow = true; body.scrollTop = body.scrollHeight; });
+    inp.addEventListener("input", () => { J.draft = inp.value; inp.style.height = "auto"; inp.style.height = Math.min(152, inp.scrollHeight) + "px"; tools(); });
+    inp.addEventListener("focus", () => $("composer").classList.add("focus"));
+    inp.addEventListener("blur", () => $("composer").classList.remove("focus"));
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(hover: hover)").matches) { e.preventDefault(); primary(); } });
+    const busy = () => !!J.data?.state?.busy || !!J.pending;
+    function jCounts() {
+      const st = J.data?.state || {}, probes = st.probes || [];
+      const left = probes.filter((p) => !p.done).length, done = probes.filter((p) => p.done).length;
+      const { tot } = jCoverage(J);
+      return { st, left, done, tot, allDisclosed: tot.n > 0 && tot.disclosed === tot.n };
+    }
+    function primary() {
+      if (J.data?.state?.busy) return jStop(pid);
+      if (J.pending || !J.data?.profile?.facts?.length) return;
+      const text = J.draft.trim();
+      J.draft = ""; inp.value = ""; inp.style.height = "auto"; J.follow = true;
+      if (text) return jAct(pid, { action: "step", count: 1, message: text }, "发送插话…");
+      const { left, done, allDisclosed } = jCounts();
+      if (allDisclosed) {
+        if (left > 0) return jAct(pid, { action: "probe", count: 1 }, "开始跑下一条压测…");
+        if (done === 0) return jAct(pid, { action: "plan", per_style: 1, auto_run: true }, "设计并开始召回压测…");
+        if (!J.report) return jAct(pid, { action: "report" }, "汇总评审…");
+        toast("建档和总评都已完成，可输入插话或从 + 菜单再出一组压测");
+        return;
+      }
+      jAct(pid, { action: "step", count: 1, message: "" }, "唤醒沙盒，开始下一步…");
+    }
+    $("csend").addEventListener("click", primary);
+    $("jauto").addEventListener("click", () => jAct(pid, { action: "step", count: J.autoN }, `开始自动连播 ${J.autoN} 步…`));
+    $("jplan").addEventListener("click", () => jAct(pid, { action: "plan", per_style: 1, auto_run: true }, "设计并开始召回压测（量大 / 重复 / 隐晦 / 说感觉）…"));
+    $("jprobe").addEventListener("click", () => jAct(pid, { action: "probe", count: 40 }, "开始跑压测…"));
+    $("jrep").addEventListener("click", () => jAct(pid, { action: "report" }, "汇总评审…"));
+    $("ctools").addEventListener("click", (e) => jMenu(pid, e.currentTarget));
+    $("jmore").addEventListener("click", (e) => jMenu(pid, e.currentTarget));
+    $("jinfo").addEventListener("click", () => openJourney(pid));
+    $("jcov").addEventListener("click", () => openJourney(pid));
+    $("msgs").addEventListener("click", (e) => {
+      const ja = e.target.closest("[data-jact]");
+      if (ja) {
+        if (busy()) return;
+        const k = ja.dataset.jact;
+        if (k === "step1") return jAct(pid, { action: "step", count: 1 }, "唤醒沙盒，开始第 1 步…");
+        if (k === "auto5") return jAct(pid, { action: "step", count: 5 }, "开始自动连播 5 步…");
+        if (k === "plan1") return jAct(pid, { action: "plan", per_style: 1, auto_run: true }, "设计并开始召回压测（量大 / 重复 / 隐晦 / 说感觉）…");
+        if (k === "plan2") return jAct(pid, { action: "plan", per_style: 2, auto_run: true }, "设计并开始召回压测（量大 / 重复 / 隐晦 / 说感觉）…");
+        if (k === "probeall") return jAct(pid, { action: "probe", count: 40 }, "开始跑压测…");
+        if (k === "probe1") return jAct(pid, { action: "probe", count: 1 }, "开始跑下一条压测…");
+        if (k === "report") return jAct(pid, { action: "report" }, "汇总评审…");
+      }
+      const f = e.target.closest("[data-file]"); if (f) return memorySheet(pid, f.dataset.file);
+      const c = e.target.closest("[data-jstep]");
+      if (c) { const s = J.steps.get(+c.dataset.jstep); return jFocus(pid, `s${c.dataset.jstep}`, [s?.write && `j${s.write._i}`, s?.judge && `j${s.judge._i}`]); }
+      const q = e.target.closest("[data-jprobe]"); if (q) { const r = J.probes.get(q.dataset.jprobe); return jFocus(pid, `q${q.dataset.jprobe}`, [r && `j${r._i}:v`]); }
+      if (e.target.closest("[data-jreport]")) openJourney(pid);
+      const t = e.target.closest("[data-think]"); if (t) { /* read-only bubbles */ }
+    });
+    function tools() {
+      const { st, left, done, tot, allDisclosed } = jCounts(), has = !!J.data?.profile?.facts?.length, b = busy();
+      inp.placeholder = !has ? "等人物真相档案生成好…"
+        : allDisclosed ? (left > 0 ? `建档已完成，点 ▶ 跑下一条压测（剩余 ${left} 条），或输入手动插话` : done === 0 ? "建档已完成，点 ▶ 设计并开始召回压测，或输入手动插话" : !J.report ? "压测已完成，点 ▶ 生成总评，或输入手动插话" : "建档与总评已完成，可输入手动插话或从 + 再出压测")
+        : `留空点 ▶ 由 GPT 扮演「${J.data.profile.name}」说下一句；也可以自己写一句插话`;
+      inp.disabled = !has;
+      $("jauto").innerHTML = `${ICON.reset}<span>自动 ${J.autoN} 步</span>`; $("jauto").disabled = b || !has; $("jauto").classList.toggle("hidden", !has || allDisclosed);
+      const jpl = $("jplan");
+      jpl.classList.toggle("hidden", !(has && (st.step || 0) >= 1 && !left && !done));
+      jpl.classList.toggle("on", tot.n > 0 && tot.disclosed >= Math.ceil(tot.n * 0.6));
+      jpl.innerHTML = `${ICON.search}<span>召回压测</span>`; jpl.disabled = b;
+      $("jprobe").classList.toggle("hidden", !left); $("jprobe").innerHTML = `${ICON.search}<span>跑压测 ${left}</span>`; $("jprobe").disabled = b;
+      $("jrep").classList.toggle("hidden", !done || left > 0); $("jrep").innerHTML = `${ICON.sparkles}<span>${J.report ? "重出总评" : "出总评"}</span>`; $("jrep").disabled = b;
+      const s = $("csend");
+      s.classList.toggle("stop", !!st.busy); s.classList.toggle("on", !st.busy && has && !J.pending);
+      s.innerHTML = st.busy ? ICON.stop : J.draft.trim() ? ICON.up : ICON.play;
+      s.disabled = !st.busy && (!has || !!J.pending);
+      s.setAttribute("aria-label", st.busy ? "暂停（做完当前一步）" : J.draft.trim() ? "发送插话" : allDisclosed ? (left > 0 ? "跑下一条压测" : done === 0 ? "开始召回压测" : !J.report ? "生成总评" : "已完成") : "下一步");
+    }
+    function draw() {
+      const d = J.data, st = d?.state || {}, prof = d?.profile || {}, name = prof.name || P.name;
+      $("csub").textContent = `以「${name}」· GPT 模拟 · 第 ${st.step || 0} 步${(st.probes || []).length ? ` · 压测 ${(st.probes || []).filter((p) => p.done).length}/${st.probes.length}` : ""}`;
+      const label = st.busy?.label || J.pending;
+      const n = $("cnotice");
+      if (label) n.innerHTML = `<div class="notice"><span class="spin" style="width:12px;height:12px"></span><span>${esc(label)}</span>${st.busy ? '<button id="jstop">暂停</button>' : ""}</div>`;
+      else if (st.error) n.innerHTML = `<div class="notice bad">${ICON.warn.replace("<svg", '<svg style="width:14px;height:14px"')}<span>${esc(st.error.slice(0, 160))}</span></div>`;
+      else n.innerHTML = d && !d.live && prof.facts?.length ? `<div class="notice">${ICON.pulse.replace("<svg", '<svg style="width:14px;height:14px"')}<span>沙盒休眠 · 点 ▶ 自动唤醒</span></div>` : "";
+      n.querySelector("#jstop")?.addEventListener("click", () => jStop(pid));
+      const cov = $("jcov");
+      if (prof.facts?.length) {
+        const { tot } = jCoverage(J);
+        cov.classList.remove("hidden");
+        cov.innerHTML = `<span>已透露 <b>${tot.disclosed}</b>/${tot.n}</span>${jStack(tot, tot.n)}<span>已记住 <b>${tot.captured || 0}</b>${tot.missing ? ` · 漏 <b style="color:var(--red)">${tot.missing}</b>` : ""}${tot.partial ? ` · 部分 <b style="color:var(--warn)">${tot.partial}</b>` : ""}</span>`;
+      } else cov.classList.add("hidden");
+      $("msgs").innerHTML = jMsgsHtml(J, P);
+      tools();
+      if (J.follow) body.scrollTop = body.scrollHeight;
+    }
+    scr.onShow = () => { Proc.set("persona", { pid }); J.subs.add(draw); draw(); body.scrollTop = body.scrollHeight; jKick(); };
+    scr.onLeave = () => J.subs.delete(draw);
+    return scr;
+  }
+  function jAdvisorMsg(e) { return (e._m ||= { role: "assistant", content: e.text, references: e.references || [], model: "" }); }
+  function jMsgsHtml(J, P) {
+    const d = J.data, st = d?.state || {}, prof = d?.profile || {};
+    if (!prof.facts?.length) {
+      const busy = st.busy || J.pending || !d;
+      return `<div class="hero">${MASCOT}<h2>${busy ? "正在启动沙盒，GPT 准备虚构人物…" : "还没有人物真相档案"}</h2><p>${busy ? "先生成一份顾问看不到的「真相档案」（约 28 条具体事实）。生成好后，GPT 会扮演这个人，在冷启动访谈里一点一点说出来。" : esc(st.error || "点右上角 ··· 重新生成。")}</p></div>`;
+    }
+    // Everything in the order it happened: steps, probe batches, reports.
+    const blocks = [];
+    let i = 0;
+    const add = (t, html) => blocks.push({ t, k: blocks.length, html });
+    const busyLabel = st.busy?.label || J.pending || "";
+    const steps = [...J.steps.values()].sort((a, b) => a.n - b.n);
+    if (!steps.length) add(0, `<div class="hero">${MASCOT}<h2>从空白开始建档</h2><p>顾问对「${esc(prof.name)}」一无所知。点击下方按钮或 ▶，顾问先开场，再由 GPT 扮演 TA 回答，每一步只透露 1~3 条事实；后台照常提炼、写入记忆，评审模型逐条核对写对没有。<br>点右上角的波形按钮${matchMedia("(min-width: 980px)").matches ? "或看右边的" : "打开"}进程窗口，能看到每一步写了什么。</p>${busyLabel ? "" : '<div class="chips" style="justify-content:center;margin-top:14px"><button class="btn primary sm" data-jact="step1">开始第 1 步（冷启动访谈）</button><button class="btn tint sm" data-jact="auto5">自动连播 5 步</button></div>'}</div>`);
+    for (const s of steps) {
+      const out = [];
+      if (s.n > 0) out.push(`<div class="jdiv">第 ${s.n} 步</div>`);
+      if (s.user) {
+        out.push(`<div class="u"><div class="bub">${esc(s.user.text)}</div></div>`);
+        const ids = s.user.fact_ids || [];
+        if (ids.length || s.user.manual) out.push(`<div class="jfacts">${s.user.manual ? '<span class="jf" style="--c:var(--blue)">手动插话</span>' : ""}${ids.map((id) => { const k = jStatus(J, id); return `<span class="jf" style="--c:${JV[k][2]}">${esc(id)} · ${JV[k][0]}</span>`; }).join("")}</div>`);
+      }
+      if (s.advisor) out.push(msgHtml(jAdvisorMsg(s.advisor), i++, true));
+      if (s.n > 0) {
+        const props = s.proposals?.items || [], files = s.write?.files, j = s.judge;
+        const bits = [];
+        if (s.proposals) bits.push(`提炼 <b>${props.length}</b> 条${props.length ? `（采纳 ${props.filter((p) => p.chosen).length}）` : ""}`);
+        if (files) bits.push(files.length ? `写入 <b>${files.length}</b> 个文件` : "没有写入");
+        if (j?.score != null) bits.push(`评审 <b class="${j.score >= 7 ? "ok" : "bad"}">${j.score}/10</b>`);
+        if (j?.issues?.length) bits.push(`<span class="bad">${j.issues.length} 个问题</span>`);
+        const lost = (j?.facts || []).filter((v) => ["missing", "distorted", "partial"].includes(v.verdict)).length;
+        if (lost) bits.push(`<span class="bad">${lost} 条没记全</span>`);
+        if (!s.end) bits.push('<span class="spin" style="width:11px;height:11px"></span>');
+        out.push(`<button class="jcap" data-jstep="${s.n}">${ICON.book}<span>后台</span>${bits.join(" · ") || "处理中…"}</button>`);
+      }
+      add(s.start?.t ?? s.advisor?.t ?? s.user?.t ?? 0, out.join(""));
+    }
+    const { tot } = jCoverage(J);
+    const left = (st.probes || []).filter((p) => !p.done).length, done = (st.probes || []).filter((p) => p.done).length;
+    let lastPlan = null;
+    for (const p of J.plan) {
+      if (p._t !== lastPlan) { lastPlan = p._t; add(p._t, '<div class="jdiv" style="margin-top:20px">召回压测 · 每条都是新会话</div>'); }
+      const r = J.probes.get(p.id), out = [];
+      out.push(`<div class="jdiv" style="font-weight:500">${esc(p.id)} <span class="badge ${JSTYLE[p.style][1]}">${JSTYLE[p.style][0]}</span>${p.turns.length > 1 ? ` · ${p.turns.length} 轮` : ""}</div>`);
+      if (!r) {
+        const running = busyLabel.includes(p.id);
+        out.push(`<div class="u"><div class="bub" style="opacity:.55">${esc(p.turns[0])}</div></div>`);
+        out.push(`<div class="jcap">${running ? '<span class="spin" style="width:11px;height:11px"></span><span>正在跑</span>' : "<span>待跑</span>"} · 预期召回 ${p.expected_paths.map((x) => esc(x.split("/").pop().replace(/\.md$/, ""))).join("、") || "（只考核心自我）"}</div>`);
+        add(running ? Infinity : p._t, out.join(""));
+        continue;
+      }
+      r.turns.forEach((t, k) => {
+        out.push(`<div class="u"><div class="bub">${esc(t.text)}</div></div>`);
+        out.push(msgHtml((t._m ||= { role: "assistant", content: t.reply, references: t.references || [], model: "" }), i++, true));
+        if (r.turns.length > 1) { const pt = r.per_turn[k] || {}; out.push(`<div class="jcap">第 ${k + 1} 轮 · ${pt.rank ? `<span class="ok">命中排第 ${pt.rank}</span>` : r.expected.length ? '<span class="bad">没命中</span>' : "—"}</div>`); }
+      });
+      const m = r.metrics, jd = r.judge;
+      out.push(`<button class="jcap" data-jprobe="${esc(p.id)}">${ICON.search}<span>召回 <b class="${m.recall >= 1 ? "ok" : m.recall > 0 ? "" : "bad"}">${jPct(m.recall)}</b> · 精确 <b>${jPct(m.precision)}</b>${m.first_rank ? ` · 排第 <b>${m.first_rank}</b>` : ""}${m.stable === false ? ' · <span class="bad">多轮不稳定</span>' : ""} · 检索 <b>${jd.retrieval_score}</b>/10 · 回复 <b>${jd.reply_score}</b>/10${jd.hallucination ? ' · <span class="bad">回复有编造</span>' : ""}</span></button>`);
+      add(r.t, out.join(""));
+    }
+    for (const r of J.reports) add(r.t, `<button class="jreport" data-jreport><span class="sc">${r.overall}</span><span class="tx"><b>总评</b> · 写入 ${r.write.score} · 召回 ${r.recall.score}<br>${esc(r.verdict)}</span>${ICON.chev.replace("<svg", '<svg class="chev" style="width:13px;height:13px;flex:none"')}</button>`);
+    if (!busyLabel) {
+      if (tot.n > 0 && tot.disclosed === tot.n && !(st.probes || []).length) {
+        add(Infinity, `<div class="verdict"><div class="vh">建档信息已全部透露（${tot.n}/${tot.n}）</div><div class="hint" style="margin-bottom:10px">接下来会用「量大 / 重复 / 隐晦 / 说感觉」四类消息，在全新会话里设计题并自动开跑召回压测。</div><div class="chips"><button class="btn primary sm" data-jact="plan1">开始召回压测 · 每类 1 条</button><button class="btn tint sm" data-jact="plan2">每类 2 条</button></div></div>`);
+      } else if (left > 0) {
+        add(Infinity, `<div class="verdict"><div class="vh">有 ${left} 条召回压测待跑${done ? `（已跑 ${done} 条）` : ""}</div><div class="hint" style="margin-bottom:10px">点下方按钮即可在全新会话里依次发送这些压测消息并由评审模型打分。</div><div class="chips"><button class="btn primary sm" data-jact="probeall">全部开跑（${left} 条）</button><button class="btn tint sm" data-jact="probe1">先跑下一条</button></div></div>`);
+      } else if (done > 0 && left === 0 && !J.report) {
+        add(Infinity, `<div class="verdict"><div class="vh">召回压测已完成（${done} 条）</div><div class="hint" style="margin-bottom:10px">可以让评审模型结合每步写入与压测数据，给出总评和可执行的改进建议。</div><button class="btn primary sm" data-jact="report">生成模型总评与改进建议</button></div>`);
+      }
+    }
+    if (busyLabel && /模拟用户/.test(busyLabel)) add(Infinity, `<div class="u"><div class="bub" style="opacity:.6"><span class="spin" style="width:12px;height:12px"></span> 「${esc(prof.name)}」正在组织语言…</div></div>`);
+    else if (busyLabel && /顾问/.test(busyLabel)) add(Infinity, `<div class="a"><div class="a-head">${MARK}<span class="a-name">成长顾问</span></div><div class="thinking"><span class="spin"></span>正在结合记忆思考…</div></div>`);
+    return blocks.sort((a, b) => a.t - b.t || a.k - b.k).map((b) => b.html).join("");
+  }
+  /* ---------- the process window ---------- */
+  function jProcSteps(J) {
+    if (J._steps && J._ver === J.ver) return J._steps;
+    const pid = J.pid, items = [...J.events.map((e) => ({ t: e.t, e })), ...J.llm.map((l, k) => ({ t: l.t, l, k }))].sort((a, b) => a.t - b.t);
+    const facts = Object.fromEntries((J.data?.profile?.facts || []).map((f) => [f.id, f]));
+    const groups = []; let bucket = [], lastUser = "";
+    const close = (title, key, meta, t) => { groups.push({ title, key, meta, t, steps: bucket }); bucket = []; };
+    for (const it of items) {
+      if (it.l) {
+        const l = it.l;
+        bucket.push({ id: `jl${it.k}`, kind: "llm", stage: l.stage, title: STAGE[l.stage] || l.stage, tag: "模型调用", sub: true, status: l.error ? "bad" : "ok",
+          meta: `${secs(l.seconds)} · ${l.tokens?.input || 0}/${l.tokens?.output || 0} tok`, sum: String(l.error || l.response || "").replace(/\s+/g, " ").slice(0, 140), llm: l, t: l.t * 1000 });
+        continue;
+      }
+      const e = it.e, id = `j${e._i}`, t = e.t * 1000;
+      switch (e.type) {
+        case "profile": bucket.push({ id, kind: "note", title: "生成人物真相档案", status: "ok", meta: `${e.facts} 条事实`, sum: `${e.name}：${e.summary}`, detail: `说话风格：${e.voice}`, t }); close("生成人物档案", "profile", "", t); break;
+        case "user": lastUser = e.text; bucket.push({ id, kind: "jsay", title: e.manual ? "手动插话" : "模拟用户发言", tag: e.manual ? "手动" : "GPT", status: "ok", meta: e.fact_ids?.length ? `透露 ${e.fact_ids.join("、")}` : "", sum: e.text, data: { ...e, pid }, t }); break;
+        case "advisor": { const refs = e.references || [], core = refs.filter((x) => x.source === "核心自我").length;
+          bucket.push({ id, kind: "retrieve", pid, title: e.step === 0 ? "顾问开场（冷启动访谈）" : "顾问回复", tag: "检索+回复", status: "ok", meta: e.step === 0 ? "" : `核心 ${core} · 检索 ${refs.length - core}`,
+            sum: e.text, data: { request: { message: e.step === 0 ? "（访谈开场，没有用户消息）" : lastUser }, response: { reply: e.text, references: refs } }, t }); break; }
+        case "proposals": { const items2 = (e.items || []).map((p) => ({ ...p, jev: p.jev ? { change_type: p.jev.label, folded: p.jev.folded, reason: p.jev.reason } : null }));
+          bucket.push({ id, kind: "extract", title: `提炼出 ${items2.length} 条提案`, status: "ok", meta: `采纳 ${items2.filter((p) => p.chosen).length}`, sum: items2.map((p) => `${p.chosen ? "" : "（未采纳）"}${p.title}`).join("、") || "没有值得写入的新信息", data: { proposals: items2, dedup: e.dedup }, t }); break; }
+        case "write": bucket.push({ id, kind: "commit", title: "写入记忆库", status: "ok", meta: e.files.length ? `${e.files.length} 个文件` : "没有变化", sum: e.files.map((f) => `${f.status === "created" ? "新建" : f.status === "removed" ? "删除" : "修改"} ${f.path}`).join("、"), data: { files: e.files }, t }); break;
+        case "judge": if (e.score == null && !(e.facts || []).length) break;
+          bucket.push({ id, kind: "jjudge", title: `评审 ${e.score ?? "—"}/10`, tag: "写入核对", status: (e.score ?? 10) >= 7 && !(e.issues || []).length ? "ok" : "bad",
+            meta: (e.facts || []).length ? `核对 ${e.facts.length} 条` : "",
+            sum: e.comment, data: { ...e, facts_map: facts }, t }); break;
+        case "step_end": close(`第 ${e.step} 步`, `s${e.step}`, `${e.seconds} 秒`, t); break;
+        case "probe_plan": bucket.push({ id, kind: "jplan", title: `设计了 ${e.probes.length} 条压测消息`, status: "ok", sum: e.probes.map((p) => `${p.id} ${JSTYLE[p.style]?.[0]}`).join("、"), data: e, t }); close("设计召回压测", "plan", "", t); break;
+        case "probe":
+          e.turns.forEach((tn, k) => {
+            const got = (tn.references || []).filter((x) => x.source !== "核心自我");
+            bucket.push({ id: `${id}:t${k}`, kind: "send", title: e.turns.length > 1 ? `第 ${k + 1} 轮 · 发送` : "发送压测消息", status: "ok", sum: tn.text, data: { mode: "chat", text: tn.text }, t });
+            bucket.push({ id: `${id}:r${k}`, kind: "retrieve", pid, title: "检索 + 回复", tag: "新会话", status: (e.per_turn[k]?.hits || []).length || !e.expected.length ? "ok" : "bad",
+              meta: e.per_turn[k]?.rank ? `命中排第 ${e.per_turn[k].rank}` : e.expected.length ? "没命中" : "", sum: got.map((x) => x.title).join("、") || "没有召回非核心记忆",
+              data: { request: { message: tn.text }, response: { reply: tn.reply, references: tn.references } }, t });
+          });
+          bucket.push({ id: `${id}:v`, kind: "jprobe", title: `召回 ${jPct(e.metrics.recall)} · 精确 ${jPct(e.metrics.precision)}`, tag: "评审", status: (e.metrics.recall ?? 1) >= 1 && e.judge.retrieval_score >= 7 ? "ok" : "bad",
+            meta: `检索 ${e.judge.retrieval_score} · 回复 ${e.judge.reply_score}`, sum: e.judge.comment, data: e, t });
+          close(`压测 ${e.id} · ${JSTYLE[e.style]?.[0] || e.style}`, `q${e.id}`, "", t); break;
+        case "report": bucket.push({ id, kind: "jreport", title: `总评 ${e.overall} 分`, status: e.overall >= 70 ? "ok" : "bad", meta: `写入 ${e.write.score} · 召回 ${e.recall.score}`, sum: e.verdict, data: e, t }); close("总评与建议", "report", "", t); break;
+        case "error": bucket.push({ id, kind: "error", title: "出错", status: "bad", sum: e.message, data: { response: e.message }, t }); close("出错", `e${e._i}`, "", t); break;
+        case "note": bucket.push({ id, kind: "note", title: "提示", status: "info", sum: e.text, t }); break;
+        default: break;
+      }
+    }
+    if (bucket.length) {
+      const live = !!J.data?.state?.busy;
+      groups.push({ title: J.data?.state?.busy?.label || "动态", key: "live", meta: "", t: bucket[bucket.length - 1].t || Date.now(), steps: bucket, live });
+    }
+    J._steps = groups; J._ver = J.ver;
+    return groups;
+  }
+  function jFactsHtml(J, ids) {
+    const facts = Object.fromEntries((J.data?.profile?.facts || []).map((f) => [f.id, f]));
+    return ids.map((id) => { const k = jStatus(J, id), st = J.data?.state?.facts?.[id];
+      return `<div class="jfact" style="--c:${JV[k][2]}"><span class="d"></span><div>${esc(facts[id]?.text || id)}<div class="m">${esc(id)} · ${JV[k][0]}${st?.where?.length ? ` · ${esc(st.where.join("、"))}` : ""}${st?.note ? ` · ${esc(st.note)}` : ""}</div></div></div>`; }).join("");
+  }
+  function jStepDetail(st) {
+    const d = st.data || {}, J = d.pid ? jr(d.pid) : jr(Proc.pid || S.pid);
+    switch (st.kind) {
+      case "jsay": return `<div class="q">${esc(d.text)}</div>${d.intent && !d.manual ? `<div class="hint">模拟用户的意图：${esc(d.intent)}</div>` : ""}${(d.fact_ids || []).length ? `<div class="lbl">这一句透露的事实（当前状态）</div>${jFactsHtml(J, d.fact_ids)}` : ""}`;
+      case "jjudge": {
+        const fm = d.facts_map || {};
+        return `${(d.facts || []).length ? `<div class="lbl">逐条核对（本步说的 + 之前没记住的 + 所在文件被改写过的）</div><div>${d.facts.map((v) => `<div class="jv"><span class="badge ${JV[v.verdict]?.[1] || ""}">${JV[v.verdict]?.[0] || v.verdict}</span><div><b class="mono">${esc(v.id)}</b> ${esc(fm[v.id]?.text || "")}<div class="hint">${esc(v.note)}${v.where?.length ? ` · ${esc(v.where.join("、"))}` : ""}</div></div></div>`).join("")}</div>` : '<div class="hint">没有待核对的事实</div>'}
+          ${(d.issues || []).length ? `<div class="lbl">写入问题</div>${d.issues.map((x) => `<div class="jv"><span class="badge bad">${JISSUE[x.type] || x.type}</span><div><span class="mono">${esc(x.path)}</span><div class="hint">${esc(x.note)}</div></div></div>`).join("")}` : ""}
+          ${d.suggestion ? `<div class="jsug"><b>改进建议：</b>${esc(d.suggestion)}</div>` : ""}`;
+      }
+      case "jplan": return d.probes.map((p) => `<div class="jv"><span class="badge ${JSTYLE[p.style]?.[1] || ""}">${JSTYLE[p.style]?.[0] || p.style}</span><div><b class="mono">${esc(p.id)}</b> ${esc(p.why)}<div class="q" style="margin-top:4px">${esc(p.turns.join("\n— "))}</div><div class="hint">预期召回：${esc(p.expected_paths.join("、") || "（只考核心自我）")}</div></div></div>`).join("");
+      case "jprobe": {
+        const m = d.metrics, jd = d.judge;
+        const cls = (x) => (d.expected.includes(x) ? "hit" : jd.noise?.includes(x) ? "noise" : "");
+        return `<div class="jmet"><div>召回率<b>${jPct(m.recall)}</b></div><div>精确率<b>${jPct(m.precision)}</b></div><div>首个命中<b>${m.first_rank ?? "—"}</b></div><div>多轮稳定<b>${m.stable == null ? "—" : m.stable ? "是" : "否"}</b></div></div>
+          <div class="lbl">预期召回</div><div class="chips">${d.expected.map((x) => `<span class="jref ${d.retrieved.includes(x) ? "hit" : "miss"}">${esc(x)}</span>`).join("") || '<span class="hint">（只考核心自我）</span>'}</div>
+          <div class="lbl">实际召回（绿=预期内，黄=评审认为无关）</div><div class="chips">${d.retrieved.map((x) => `<span class="jref ${cls(x)}">${esc(x)}</span>`).join("") || '<span class="hint">没有召回非核心记忆</span>'}</div>
+          <div class="lbl">评审</div><div>检索 <b>${jd.retrieval_score}</b>/10 · 回复 <b>${jd.reply_score}</b>/10${jd.hallucination ? ' · <b style="color:var(--red)">回复有编造</b>' : ""}</div><div>${esc(jd.comment)}</div>
+          ${jd.suggestion ? `<div class="jsug"><b>改进建议：</b>${esc(jd.suggestion)}</div>` : ""}`;
+      }
+      case "jreport": return jReportHtml(d, J);
+      default: return "";
+    }
+  }
+  function jReportHtml(r, J) {
+    const ps = r.probe_stats || {};
+    const bar = (v, max, color) => `<span class="bar" style="flex:1"><i style="width:${v == null ? 0 : Math.max(2, (v / max) * 100)}%;background:${color}"></i></span>`;
+    return `<div class="jmet"><div>总分<b>${r.overall}</b></div><div>写入<b>${r.write.score}</b></div><div>召回<b>${r.recall.score}</b></div><div>记住率<b>${jPct(r.coverage?.disclosed ? (r.coverage.captured || 0) / r.coverage.disclosed : null)}</b></div></div>
+      <div><b>${esc(r.verdict)}</b></div><div class="hint">写入：${esc(r.write.summary)}</div><div class="hint">召回：${esc(r.recall.summary)}</div>
+      ${Object.keys(JSTYLE).some((k) => ps[k]?.done) ? `<div class="lbl">召回压测 · 按风格（绿=召回率，蓝=精确率）</div>${Object.keys(JSTYLE).filter((k) => ps[k]?.done).map((k) => `<div class="jrow"><span>${JSTYLE[k][0]}（${ps[k].done}）</span><span style="display:grid;gap:3px">${bar(ps[k].recall, 1, "var(--accent)")}${bar(ps[k].precision, 1, "var(--blue)")}</span><span class="n">${jPct(ps[k].recall)}<br>${jPct(ps[k].precision)}</span></div>`).join("")}` : ""}
+      ${r.strengths?.length ? `<div class="lbl">做得好的地方</div>${r.strengths.map((x) => `<div class="hint">· ${esc(x)}</div>`).join("")}` : ""}
+      ${r.weaknesses?.length ? `<div class="lbl">主要问题</div>${r.weaknesses.map((x) => `<div class="hint">· ${esc(x)}</div>`).join("")}` : ""}
+      <div class="lbl">模型给出的改进建议</div>${(r.recommendations || []).map((x) => `<div class="jv"><span class="badge ${x.priority === "high" ? "bad" : x.priority === "medium" ? "warn" : ""}">${{ high: "高", medium: "中", low: "低" }[x.priority]} · ${esc(x.area)}</span><div>${esc(x.advice)}${x.evidence ? `<div class="hint">依据：${esc(x.evidence)}</div>` : ""}</div></div>`).join("") || '<div class="hint">没有建议</div>'}`;
+  }
+  function jRenderProc(body, top, P) {
+    const J = jr(P.id), d = J.data, st = d?.state || {}, prof = d?.profile || {};
+    document.getElementById("pctx").textContent = `建档旅程 · ${prof.name || P.name} · ${d?.live ? `沙盒运行中（${d.sandbox?.params?.model || ""}）` : "沙盒休眠"}`;
+    const label = st.busy?.label || J.pending || "";
+    const n = { simulate: 0, chat: 0, extract: 0, commit: 0, judge: 0, probe: 0 };
+    J.events.forEach((e) => { if (e.type === "user") n.simulate++; else if (e.type === "advisor" && e.step > 0) n.chat++; else if (e.type === "proposals") n.extract++; else if (e.type === "write") n.commit++; else if (e.type === "judge" && e.score != null) n.judge++; else if (e.type === "probe") n.probe++; });
+    const PIPE = [["simulate", "模拟用户", ICON.person, /模拟用户/], ["chat", "顾问回复", ICON.bubble, /顾问/], ["extract", "提炼提案", ICON.sparkles, /提炼/], ["commit", "写入记忆库", ICON.book, /写入记忆库/], ["judge", "评审核对", ICON.check, /评审/], ["probe", "召回压测", ICON.search, /压测/]];
+    const { tot } = jCoverage(J);
+    const calls = J.llm.length, tin = J.llm.reduce((a, l) => a + (l.tokens?.input || 0), 0), tout = J.llm.reduce((a, l) => a + (l.tokens?.output || 0), 0), tsec = J.llm.reduce((a, l) => a + (l.seconds || 0), 0);
+    top.innerHTML = `<div class="pipe">${PIPE.map(([k, t, ic, re]) => { const c = re.test(label) ? "run" : n[k] ? "done" : ""; return `<div class="ps ${c}"><span class="pn">${c === "done" ? ICON.check : ic}</span><span>${t}</span><span class="pc">${n[k] ? `${n[k]} 次` : ""}</span></div>`; }).join("")}</div>
+      ${tot.n ? `<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--label2)"><span>已透露 <b style="color:var(--label)">${tot.disclosed}</b>/${tot.n}</span>${jStack(tot, tot.n)}<span>已记住 <b style="color:var(--accent-ink)">${tot.captured || 0}</b>${tot.partial ? ` · 部分 ${tot.partial}` : ""}${tot.distorted ? ` · 记错 ${tot.distorted}` : ""}${tot.missing ? ` · <b style="color:var(--red)">漏 ${tot.missing}</b>` : ""}</span></div>` : ""}
+      <div class="pstats"><span class="pstat">第 <b>${st.step || 0}</b> 步</span><span class="pstat">模型调用 <b>${calls}</b></span><span class="pstat">输入 <b>${tin.toLocaleString()}</b> tok</span><span class="pstat">输出 <b>${tout.toLocaleString()}</b> tok</span><span class="pstat">模型耗时 <b>${tsec.toFixed(0)}</b> 秒</span></div>
+      ${label ? `<div class="hint"><span class="spin" style="width:10px;height:10px"></span> ${esc(label)}</div>` : st.error ? `<div class="hint" style="color:var(--red)">${esc(st.error.slice(0, 200))}</div>` : ""}`;
+    const groups = jProcSteps(J);
+    if (!groups.length) { body.innerHTML = `<div class="pempty"><b>${J.data ? "等待第一步" : "读取中…"}</b>在${matchMedia("(min-width: 980px)").matches ? "左边的" : ""} App 里点 ▶：这里会按「模拟用户发言 → 顾问检索与回复 → 提炼提案（去重 / JEV）→ 写入记忆库 → 评审核对」逐步显示，每次模型调用都能展开看完整提示词。</div>`; return !!label; }
+    body.innerHTML = groups.map((g) => `<div class="grp" data-jg="${esc(g.key)}"><span class="gt">${g.live ? '<span class="spin" style="width:10px;height:10px"></span> ' : ""}${esc(g.title)}</span><span class="gm">${esc(g.meta || "")} ${clock(g.t)}</span></div>${stepsHtml(g.steps, Proc.open)}`).join("");
+    if (Proc.jfocus) { const g = body.querySelector(`[data-jg="${CSS.escape(Proc.jfocus)}"]`); Proc.jfocus = null; if (g) { Proc._focusEl = g; } }
+    return !!label;
+  }
+
+  /* ---------- 真相档案与总评 (pushed screen) ---------- */
+  function openJourney(pid) {
+    const J = jr(pid);
+    const scr = { el: el(screenHtml({ title: "真相档案与总评", left: backBtn(), right: `${procBtn()}<button class="tb" id="jm2" aria-label="旅程操作">${ICON.more}</button>` })) };
+    const body = scr.el.querySelector(".content");
+    scr.el.querySelector("#jm2").addEventListener("click", (e) => jMenu(pid, e.currentTarget));
+    let open = null;
+    function draw() {
+      const d = J.data, prof = d?.profile || {}, st = d?.state || {};
+      if (!d) { body.innerHTML = '<div class="empty"><span class="spin"></span></div>'; return; }
+      const { tot, areas } = jCoverage(J), r = J.report;
+      const left = (st.probes || []).filter((p) => !p.done).length, done = (st.probes || []).filter((p) => p.done).length;
+      const isBusy = !!st.busy || !!J.pending;
+      const goLabel = left > 0 ? `跑压测（${left}）` : done > 0 ? "生成总评" : "开始召回压测";
+      const goHint = left > 0 ? `已有 ${left} 条压测待跑${done ? `（已跑 ${done} 条）` : ""}，点击立即开跑。` : done > 0 ? `已跑 ${done} 条压测，可以生成总评。` : "建档几步后点「开始召回压测」，跑完再生成总评与建议。";
+      body.innerHTML = `<div class="phead"><div class="avatar big">${esc((prof.name || "?").slice(0, 1))}</div><h2>${esc(prof.name || "生成中…")}</h2><p>${esc(prof.summary || "")}</p>${prof.voice ? `<p class="hint">说话风格：${esc(prof.voice)}</p>` : ""}</div>
+        <div class="group"><div class="cells"><div class="stats"><div class="stat"><b>${st.step || 0}</b><span>建档步数</span></div><div class="stat"><b>${tot.disclosed || 0}/${tot.n || 0}</b><span>已透露</span></div><div class="stat"><b>${tot.captured || 0}</b><span>已记住</span></div></div></div></div>
+        ${r ? `<div class="group"><div class="group-h">总评 · ${esc(hhmm(r.generated_at))}</div><div class="cells"><div class="cell" style="display:grid;gap:8px;font-size:14px">${jReportHtml(r, J)}</div></div></div>`
+          : `<div class="group"><div class="cells"><div class="cell"><span class="grow hint" style="font-size:14px">${goHint}</span><button class="btn sm tint" id="jgo" ${isBusy ? "disabled" : ""}>${goLabel}</button></div></div></div>`}
+        ${tot.n ? `<div class="group"><div class="group-h">按领域：已记住 / 共几条</div><div class="cells"><div class="cell" style="display:block;padding-top:8px;padding-bottom:8px">
+          <div style="display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;color:var(--label2);margin-bottom:6px">${JORDER.map((k) => `<span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${JV[k][2]};margin-right:4px"></i>${JV[k][0]} ${tot[k] || 0}</span>`).join("")}</div>
+          ${Object.keys(JAREA).filter((a) => areas[a]).map((a) => `<div class="jrow"><span>${JAREA[a]}</span>${jStack(areas[a], areas[a].n)}<span class="n">${areas[a].captured || 0}/${areas[a].n}</span></div>`).join("")}</div></div></div>` : ""}
+        ${Object.keys(JAREA).filter((a) => areas[a]).map((a) => `<div class="group"><div class="group-h">${JAREA[a]}</div><div class="cells">${(prof.facts || []).filter((f) => f.area === a).map((f) => {
+          const k = jStatus(J, f.id), fs = st.facts?.[f.id];
+          return `<button class="cell" data-fact="${esc(f.id)}" style="display:block;font-size:15px"><div class="jfact" style="--c:${JV[k][2]}"><span class="d"></span><div ${k === "hidden" ? 'style="color:var(--label2)"' : ""}>${esc(f.text)}
+            <div class="m">${esc(f.id)} · ${JV[k][0]}${fs ? ` · 第 ${fs.disclosed_step} 步说` : ""}${fs?.where?.length ? ` · ${esc(fs.where.map((p) => p.split("/").pop()).join("、"))}` : ""}</div>
+            ${open === f.id && fs ? `<div class="m" style="margin-top:6px">${fs.said ? `原话：${esc(fs.said)}<br>` : ""}${fs.note ? `评审：${esc(fs.note)}<br>` : ""}${(fs.history || []).map((h) => `第 ${h.step} 步 ${JV[h.verdict]?.[0] || h.verdict}`).join(" → ")}</div>` : ""}</div></div></button>`; }).join("")}</div></div>`).join("")}
+        <div class="group"><div class="cells"><button class="cell" id="jchat"><span class="grow">回到建档对话</span>${ICON.chev.replace("<svg", '<svg class="chev"')}</button>
+          <button class="cell" id="jdesk"><span class="grow">三栏详细视图（桌面）</span>${ICON.chev.replace("<svg", '<svg class="chev"')}</button>
+          <button class="cell" id="jexp"><span class="grow">导出全部记忆（ZIP）</span></button>
+          <button class="cell danger" id="jreset">重来（保留真相档案）</button><button class="cell danger" id="jdel">删除这个人物</button></div>
+          <div class="group-f">真相档案只给模拟用户和评审看，顾问看不到。点一条事实看原话、记在哪个文件和每次评审的结论。</div></div>`;
+      body.querySelector("#jgo")?.addEventListener("click", () => {
+        if (left > 0) return jAct(pid, { action: "probe", count: 40 }, "开始跑压测…");
+        if (done > 0) return jAct(pid, { action: "report" }, "汇总评审…");
+        return jAct(pid, { action: "plan", per_style: 1, auto_run: true }, "设计并开始召回压测…");
+      });
+      body.querySelector("#jchat").addEventListener("click", () => { setPersona(pid, true); switchTab("chat"); });
+      body.querySelector("#jdesk").addEventListener("click", () => window.open(`/j?p=${encodeURIComponent(pid)}`, "_blank"));
+      body.querySelector("#jexp").addEventListener("click", () => exportVault(pid));
+      body.querySelector("#jreset").addEventListener("click", () => jReset(pid));
+      body.querySelector("#jdel").addEventListener("click", async () => {
+        if (!confirm(`删除「${prof.name || "这个人物"}」？这会删除它的真相档案、记忆库和评审记录。`)) return;
+        try { await api(`/api/personas/${pid}`, { method: "DELETE" }); delete JR[pid]; if (S.pid === pid) setPersona("", true); pop(); S.reloadEval && S.reloadEval(); } catch (err) { fail(err); }
+      });
+      body.querySelectorAll("[data-fact]").forEach((b) => b.addEventListener("click", () => { open = open === b.dataset.fact ? null : b.dataset.fact; draw(); }));
+    }
+    scr.onShow = () => { setPersona(pid, true); Proc.set("persona", { pid }); J.subs.add(draw); draw(); jKick(); };
+    scr.onLeave = () => J.subs.delete(draw);
+    push(scr);
+  }
+
   function settingsScreen() {
     const scr = { el: el(screenHtml({ title: "设置", large: true, right: procBtn() })) };
     const body = scr.el.querySelector(".content");
