@@ -201,6 +201,73 @@
   }
   .me-grid { display: grid; grid-template-columns: 120px minmax(0, 320px); gap: 10px 14px; align-items: center; }
   .me-grid .k { color: var(--text-secondary); font-size: 12.5px; }
+
+  /* ---------- 记忆可视化 / MCP 记录（v0.49） ---------- */
+  :root {
+    --cat-1: #257de0; --cat-2: #f47230; --cat-3: #00b894; --cat-4: #f2a600;
+    --cat-5: #ee7fac; --cat-6: #008a17; --cat-7: #6a4ce2;
+    --edge: #b9b8b1; --diff-add: rgba(12, 163, 12, 0.12); --diff-del: rgba(208, 59, 59, 0.12);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --cat-1: #338ced; --cat-2: #e76624; --cat-3: #00a888; --cat-4: #d28e05;
+      --cat-5: #e24d8b; --cat-6: #0aac23; --cat-7: #9887ef;
+      --edge: #55554f; --diff-add: rgba(12, 163, 12, 0.2); --diff-del: rgba(208, 59, 59, 0.22);
+    }
+  }
+  .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .toolbar .sub { margin-left: auto; }
+  .check { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--text-secondary); cursor: pointer; }
+  .check input { padding: 0; }
+  .graph-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 14px; }
+  @media (max-width: 900px) { .graph-wrap { grid-template-columns: 1fr; } }
+  .graph { position: relative; height: 540px; border-radius: 10px; background: var(--surface-2); overflow: hidden; touch-action: none; }
+  .graph svg { width: 100%; height: 100%; display: block; cursor: grab; }
+  .graph svg.dragging { cursor: grabbing; }
+  .graph .node { cursor: pointer; }
+  .graph .node circle { stroke: var(--surface-1); stroke-width: 2; }
+  .graph .node text { font-size: 10.5px; fill: var(--text-secondary); pointer-events: none; paint-order: stroke; stroke: var(--surface-2); stroke-width: 3px; }
+  .graph .dim { opacity: 0.12; }
+  .graph .edge { stroke: var(--edge); stroke-width: 1.2; }
+  .graph .edge.hl { stroke: var(--text-secondary); stroke-width: 2; }
+  .graph-help { position: absolute; left: 10px; bottom: 8px; font-size: 11px; color: var(--text-muted); }
+  .graph-zoom { position: absolute; right: 10px; top: 10px; display: flex; gap: 4px; }
+  .legend-list { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 2px 0 10px; }
+  .legend-item { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); cursor: pointer; user-select: none; background: none; border: 0; padding: 2px 0; }
+  .legend-item i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .legend-item.off { opacity: 0.4; text-decoration: line-through; }
+  .legend-item .n { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .node-detail h3 { margin: 0 0 4px; font-size: 14px; }
+  .node-detail .path { font-size: 11.5px; color: var(--text-muted); word-break: break-all; margin-bottom: 8px; }
+  .node-detail .kv { font-size: 12px; color: var(--text-secondary); margin: 3px 0; }
+  .node-detail .snippet { font-size: 12.5px; margin: 8px 0; color: var(--text-primary); line-height: 1.6; }
+  .node-detail ul { padding-left: 16px; margin: 6px 0; font-size: 12.5px; }
+  .node-detail li a { color: var(--accent); cursor: pointer; }
+  .linklike { color: var(--accent); cursor: pointer; background: none; border: 0; padding: 0; font: inherit; font-size: inherit; }
+  .chip { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); color: var(--text-secondary); margin: 1px 3px 1px 0; }
+  tr.log-row { cursor: pointer; }
+  tr.log-row:hover td { background: var(--surface-2); }
+  tr.log-row.open td { background: var(--accent-soft); }
+  .badge.write { background: rgba(244, 114, 48, 0.14); color: #b4521c; }
+  .badge.read { background: rgba(37, 125, 224, 0.12); color: #1d63b5; }
+  .badge.err { background: rgba(208, 59, 59, 0.12); color: var(--critical); }
+  @media (prefers-color-scheme: dark) { .badge.write { color: #f2a272; } .badge.read { color: #84b9f3; } }
+  .log-detail { padding: 10px 4px 14px; }
+  .log-detail .meta { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 4px 12px; font-size: 12.5px; margin-bottom: 10px; }
+  .log-detail .meta span:nth-child(odd) { color: var(--text-muted); }
+  pre.args, pre.diff { margin: 0; padding: 10px 12px; border-radius: 9px; background: var(--surface-2); font: 12px/1.55 ui-monospace, Menlo, monospace; overflow: auto; max-height: 420px; white-space: pre-wrap; word-break: break-word; }
+  pre.diff .add { background: var(--diff-add); display: block; }
+  pre.diff .del { background: var(--diff-del); display: block; }
+  pre.diff .hunk { color: var(--text-muted); display: block; }
+  .log-actions { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+  .modal-back { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.35); display: grid; place-items: center; z-index: 40; padding: 16px; }
+  .modal { width: min(860px, 100%); max-height: 92vh; display: flex; flex-direction: column; padding: 16px 18px; }
+  .modal textarea { width: 100%; flex: 1; min-height: 52vh; resize: vertical; font: 12.5px/1.6 ui-monospace, Menlo, monospace; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); }
+  .modal .head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .modal .head h2 { margin: 0; font-size: 14.5px; }
+  .modal .foot { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; align-items: center; }
+  .snippet-box { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; }
+  .snippet-box code { flex: 1; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); word-break: break-all; user-select: all; }
 </style>
 </head>
 <body>
@@ -230,6 +297,8 @@
   <div id="app" class="hidden">
     <nav class="tabs" id="tabs">
       <a href="#status" data-view="status">服务状态</a>
+      <a href="#memory" data-view="memory">记忆可视化</a>
+      <a href="#mcp" data-view="mcp">MCP 记录</a>
       <a href="#invites" data-view="invites">邀请码</a>
       <a href="#accounts" data-view="accounts" data-admin="1">账号与设备</a>
       <a href="#me" data-view="me">我的账号</a>
@@ -285,6 +354,117 @@
         <div id="errors"></div>
       </section>
     </main>
+
+
+    <!-- 记忆可视化 -->
+    <main id="view-memory" class="view hidden">
+      <section class="tiles">
+        <div class="card tile"><div class="label">记忆总数</div><div class="value" id="m-total">—</div><div class="hint" id="m-hidden"></div></div>
+        <div class="card tile"><div class="label">图谱关联</div><div class="value" id="m-edges">—</div><div class="hint" id="m-edges-hint"></div></div>
+        <div class="card tile"><div class="label">出现过的人物</div><div class="value" id="m-people">—</div><div class="hint" id="m-people-hint"></div></div>
+        <div class="card tile"><div class="label">高显著记忆（≥8）</div><div class="value" id="m-high">—</div><div class="hint">显著性 1–10</div></div>
+      </section>
+
+      <section class="card panel">
+        <div class="panel-head"><h2>知识图谱</h2><span class="sub" id="g-sub"></span></div>
+        <div class="toolbar">
+          <input id="g-search" placeholder="搜索标题、人物，高亮节点" style="min-width:220px">
+          <label class="check"><input type="checkbox" data-rel="wikilink" checked>双链（实线）</label>
+          <label class="check"><input type="checkbox" data-rel="shared_person" checked>共同人物（虚线）</label>
+          <label class="check"><input type="checkbox" data-rel="shared_chapter" checked>同一章节（点线）</label>
+          <label class="check"><input type="checkbox" id="g-sensitive">包含 sensitive</label>
+          <label class="check"><input type="checkbox" id="g-isolated">显示孤立记忆</label>
+        </div>
+        <div class="legend-list" id="g-legend"></div>
+        <div class="graph-wrap">
+          <div class="graph" id="graph">
+            <div class="graph-zoom"><button class="small" id="g-zin" title="放大">＋</button><button class="small" id="g-zout" title="缩小">－</button><button class="small" id="g-reset">复位</button></div>
+            <div class="graph-help">⌘/Ctrl + 滚轮或双指捏合缩放 · 拖动平移 · 点击节点查看详情</div>
+            <div class="tooltip" id="g-tip"></div>
+          </div>
+          <aside class="node-detail" id="g-detail"><div class="muted-empty">点击图中任意节点，查看这篇记忆的详情和它连到的记忆。圆点越大，显著性越高。</div></aside>
+        </div>
+        <details class="data"><summary>查看节点数据表</summary><div class="scroll" id="g-table"></div></details>
+      </section>
+
+      <section class="grid2">
+        <div class="card panel">
+          <div class="panel-head"><h2>分类分布</h2><span class="sub">篇数</span></div>
+          <div id="m-cats"></div>
+        </div>
+        <div class="card panel">
+          <div class="panel-head"><h2>每月记录的经历</h2><span class="sub">按发生时间</span></div>
+          <div class="chart" id="c-months"></div>
+          <details class="data"><summary>查看数据表</summary><div class="scroll" id="t-months"></div></details>
+        </div>
+        <div class="card panel">
+          <div class="panel-head"><h2>高频人物</h2><span class="sub">出现篇数</span></div>
+          <div id="m-people-list"></div>
+        </div>
+        <div class="card panel">
+          <div class="panel-head"><h2>高频情绪</h2><span class="sub">出现篇数</span></div>
+          <div id="m-emotions"></div>
+        </div>
+      </section>
+
+      <section class="card panel">
+        <div class="panel-head"><h2>最近的记忆快照</h2><span class="sub">外置 Git，每次写入自动生成</span></div>
+        <div id="m-snapshots"></div>
+      </section>
+    </main>
+
+    <!-- MCP 记录 -->
+    <main id="view-mcp" class="view hidden">
+      <section class="tiles">
+        <div class="card tile"><div class="label">近 14 天调用</div><div class="value" id="x-calls">—</div><div class="hint" id="x-last"></div></div>
+        <div class="card tile"><div class="label">记忆写入</div><div class="value" id="x-writes">—</div><div class="hint" id="x-reverted"></div></div>
+        <div class="card tile"><div class="label">调用失败</div><div class="value" id="x-errors">—</div><div class="hint" id="x-err-rate"></div></div>
+        <div class="card tile"><div class="label">响应时间 p95</div><div class="value" id="x-p95">—</div><div class="hint" id="x-connects"></div></div>
+      </section>
+
+      <section class="grid2">
+        <div class="card panel">
+          <div class="panel-head"><h2>每日调用</h2><span class="sub">近 14 天</span></div>
+          <div class="legend"><span><i style="background:var(--cat-1)"></i>读取</span><span><i style="background:var(--cat-2)"></i>写入</span></div>
+          <div class="chart" id="c-mcp"></div>
+          <details class="data"><summary>查看数据表</summary><div class="scroll" id="t-mcp"></div></details>
+        </div>
+        <div class="card panel">
+          <div class="panel-head"><h2>工具使用</h2><span class="sub">近 14 天</span></div>
+          <div id="x-tools"></div>
+          <div class="panel-head" style="margin-top:12px"><h2>接入的客户端</h2></div>
+          <div id="x-clients"></div>
+        </div>
+      </section>
+
+      <section class="card panel">
+        <div class="panel-head"><h2>让 Agent 接入记忆库</h2><span class="sub">MCP Streamable HTTP · OAuth 2.1 授权，授权页输入访问密码</span></div>
+        <div class="snippet-box"><code id="x-url"></code><button class="small" data-copy="x-url">复制</button></div>
+        <div class="sub" style="margin:8px 0 2px">Claude Code：</div>
+        <div class="snippet-box"><code id="x-claude"></code><button class="small" data-copy="x-claude">复制</button></div>
+        <div class="sub" style="margin:8px 0 2px">Codex / 其他支持 HTTP MCP 的 Agent：填入上面的地址；不支持 OAuth 的客户端可加请求头 <code>Authorization: Bearer &lt;访问密码&gt;</code>。</div>
+      </section>
+
+      <section class="card panel">
+        <div class="panel-head"><h2>调用记录</h2><span class="sub">点击一行查看参数与改动，写入可撤销或直接编辑</span></div>
+        <div class="toolbar">
+          <select id="f-kind"><option value="">全部类型</option><option value="write">只看写入</option><option value="read">只看读取</option><option value="connect">连接</option></select>
+          <select id="f-status"><option value="">全部状态</option><option value="ok">成功</option><option value="error">失败</option></select>
+          <input id="f-path" placeholder="按记忆路径过滤" style="min-width:200px">
+          <button id="f-refresh">刷新</button>
+        </div>
+        <div id="x-logs"></div>
+        <div style="text-align:center;margin-top:10px"><button id="x-more" class="hidden">加载更多</button></div>
+      </section>
+    </main>
+
+    <div class="modal-back hidden" id="editor">
+      <form class="card modal" id="editor-form">
+        <div class="head"><h2>编辑记忆</h2><code class="sub" id="editor-path" style="word-break:break-all"></code><span class="spacer"></span><button type="button" id="editor-close" title="关闭">✕</button></div>
+        <textarea id="editor-text" spellcheck="false"></textarea>
+        <div class="foot"><span class="sub" style="margin-right:auto">保存后会生成新的 Git 快照，可在「版本快照」中追溯。</span><button type="button" id="editor-cancel">取消</button><button class="primary" type="submit" id="editor-save">保存</button></div>
+      </form>
+    </div>
 
     <!-- 邀请码 -->
     <main id="view-invites" class="view hidden">
@@ -411,6 +591,7 @@
     const m = { l: 40, r: 8, t: 8, b: 22 };
     const iw = w - m.l - m.r, ih = h - m.t - m.b;
     const series = opts.series;
+    const fx = opts.fmtX || fmtTime;
     const totals = points.map((p) => series.reduce((s, k) => s + (Number(p[k.key]) || 0), 0));
     const has = points.some((p) => series.some((k) => p[k.key] != null && p[k.key] > 0));
     const max = niceMax(Math.max(0, ...totals) * 1.05);
@@ -426,7 +607,7 @@
     const ticks = n > 1 ? [0, Math.floor((n - 1) / 2), n - 1] : [0];
     for (const i of ticks) {
       if (!points[i]) continue;
-      svg += `<text x="${x(i)}" y="${h - 5}" text-anchor="${i === 0 ? "start" : i === n - 1 ? "end" : "middle"}">${fmtTime(points[i].t)}</text>`;
+      svg += `<text x="${x(i)}" y="${h - 5}" text-anchor="${i === 0 ? "start" : i === n - 1 ? "end" : "middle"}">${esc(fx(points[i].t))}</text>`;
     }
     svg += `</g>`;
     if (!has) {
@@ -478,7 +659,7 @@
       if (!p) return;
       const cx = opts.type === "bar" ? m.l + (iw / n) * i + iw / n / 2 : x(i);
       cursor.setAttribute("x1", cx); cursor.setAttribute("x2", cx); cursor.style.display = "";
-      tip.innerHTML = `<div class="t">${fmtTime(p.t)}</div>` + series.map((k) =>
+      tip.innerHTML = `<div class="t">${esc(fx(p.t))}</div>` + series.map((k) =>
         `<div class="row"><span class="sw" style="background:${k.color}"></span>${esc(k.name)}：<b>${p[k.key] == null ? "—" : (+p[k.key]).toLocaleString("zh-CN")}</b>${k.unit || ""}</div>`).join("");
       tip.style.display = "block";
       const left = (cx / w) * rect.width;
@@ -488,11 +669,11 @@
     hit.addEventListener("mouseleave", () => { tip.style.display = "none"; cursor.style.display = "none"; });
   }
 
-  function table(el, points, cols) {
+  function table(el, points, cols, fx = fmtTime, head = "时间") {
     const rows = points.filter((p) => cols.some((c) => p[c.key])).slice().reverse();
     if (!rows.length) { el.innerHTML = `<div class="muted-empty">暂无数据</div>`; return; }
-    el.innerHTML = `<table><thead><tr><th>时间</th>${cols.map((c) => `<th class="num">${esc(c.name)}</th>`).join("")}</tr></thead><tbody>` +
-      rows.map((p) => `<tr><td>${fmtTime(p.t)}</td>${cols.map((c) => `<td class="num">${p[c.key] ?? "—"}</td>`).join("")}</tr>`).join("") + `</tbody></table>`;
+    el.innerHTML = `<table><thead><tr><th>${esc(head)}</th>${cols.map((c) => `<th class="num">${esc(c.name)}</th>`).join("")}</tr></thead><tbody>` +
+      rows.map((p) => `<tr><td>${esc(fx(p.t))}</td>${cols.map((c) => `<td class="num">${p[c.key] ?? "—"}</td>`).join("")}</tr>`).join("") + `</tbody></table>`;
   }
 
   function meter(label, used, total, unit) {
@@ -674,6 +855,473 @@
     finally { $("pw-btn").disabled = false; }
   });
 
+
+  // ---------- 横向条形（分类 / 人物 / 情绪 / 工具） ----------
+  function barRows(el, rows, { color } = {}) {
+    if (!rows.length) { el.innerHTML = `<div class="muted-empty">暂无数据</div>`; return; }
+    const max = Math.max(1, ...rows.map((r) => r.count));
+    el.innerHTML = rows.map((r) =>
+      `<div class="bar-row"><div><span>${r.dot ? `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${r.dot};margin-right:6px"></i>` : ""}${esc(r.label)}</span>${r.note ? ` <span class="sub">${esc(r.note)}</span>` : ""}` +
+      `<div class="track"><div class="fill" style="width:${(r.count / max) * 100}%;background:${r.color || color || "var(--series-1)"}"></div></div></div>` +
+      `<span style="text-align:right;font-variant-numeric:tabular-nums">${fmtInt(r.count)}</span></div>`).join("");
+  }
+
+  // ---------- 记忆可视化 ----------
+  const CAT_COLORS = ["var(--cat-1)", "var(--cat-2)", "var(--cat-3)", "var(--cat-4)", "var(--cat-5)", "var(--cat-6)", "var(--cat-7)"];
+  const REL_DASH = { wikilink: "", shared_person: "5 4", shared_chapter: "1.5 4" };
+  const REL_LABEL = { wikilink: "双链", shared_person: "共同人物", shared_chapter: "同一章节" };
+  let overview = null;
+  let catColor = {};
+  const hiddenCats = new Set();
+  const graphView = { k: 1, x: 0, y: 0 };
+  let graphLayout = null;
+  let selectedNode = null;
+
+  async function loadMemory() {
+    const inc = $("g-sensitive").checked;
+    overview = await api(`/api/memories/overview?include_sensitive=${inc}`);
+    catColor = {};
+    overview.categories.forEach((c, i) => { catColor[c.id] = CAT_COLORS[i % CAT_COLORS.length]; });
+    const g = overview.graph;
+    $("m-total").textContent = fmtInt(overview.total);
+    $("m-hidden").textContent = overview.hidden_sensitive ? `另有 ${overview.hidden_sensitive} 篇 sensitive 未显示` : "已包含全部记忆";
+    $("m-edges").textContent = fmtInt(g.edges.length);
+    const byRel = {};
+    g.edges.forEach((e) => { byRel[e.relation_type] = (byRel[e.relation_type] || 0) + 1; });
+    $("m-edges-hint").textContent = Object.entries(byRel).map(([k, v]) => `${REL_LABEL[k] || k} ${v}`).join(" · ") || "暂无关联";
+    $("m-people").textContent = fmtInt(new Set(g.nodes.flatMap((n) => n.people || [])).size);
+    $("m-people-hint").textContent = overview.people[0] ? `最常出现：${overview.people[0].name}` : "";
+    $("m-high").textContent = fmtInt(overview.importance.filter((i) => i.level >= 8).reduce((a, b) => a + b.count, 0));
+
+    barRows($("m-cats"), overview.categories.map((c) => ({ label: c.label, count: c.count, color: catColor[c.id], dot: catColor[c.id] })));
+    const mpts = overview.months.map((m) => ({ t: m.month, count: m.count }));
+    chart($("c-months"), mpts, { type: "bar", label: "每月记录的经历", fmtX: (t) => t, series: [{ key: "count", name: "记忆", color: "var(--series-1)", unit: " 篇" }] });
+    table($("t-months"), mpts, [{ key: "count", name: "篇数" }], (t) => t, "月份");
+    barRows($("m-people-list"), overview.people.map((p) => ({ label: p.name, count: p.count })));
+    barRows($("m-emotions"), overview.emotions.map((e) => ({ label: e.name, count: e.count })));
+    $("m-snapshots").innerHTML = overview.snapshots.length
+      ? `<table><thead><tr><th>时间</th><th>版本</th><th>说明</th></tr></thead><tbody>` +
+        overview.snapshots.map((x) => `<tr><td>${esc(String(x.date).slice(0, 16))}</td><td class="mono">${esc(x.hash)}</td><td>${esc(x.message)}</td></tr>`).join("") + `</tbody></table>`
+      : `<div class="muted-empty">暂无快照</div>`;
+    graphLayout = null;
+    renderGraph();
+  }
+
+  function graphFilter() {
+    const rels = new Set([...document.querySelectorAll("[data-rel]")].filter((x) => x.checked).map((x) => x.dataset.rel));
+    const showIsolated = $("g-isolated").checked;
+    const g = overview.graph;
+    const nodeOk = new Set(g.nodes.filter((n) => !hiddenCats.has(n.category)).map((n) => n.id));
+    const edges = g.edges.filter((e) => rels.has(e.relation_type) && nodeOk.has(e.source) && nodeOk.has(e.target));
+    const linked = new Set(edges.flatMap((e) => [e.source, e.target]));
+    const nodes = g.nodes.filter((n) => nodeOk.has(n.id) && (showIsolated || linked.has(n.id)));
+    return { nodes, edges };
+  }
+
+  function layoutGraph(nodes, edges, W, H) {
+    // 轻量力导向布局：斥力 + 弹簧 + 同分类聚拢 + 向心力，固定迭代次数，结果按节点 id 缓存。
+    const prev = graphLayout || {};
+    const cats = overview.categories.map((c) => c.id);
+    const anchor = {};
+    cats.forEach((c, i) => {
+      const a = (i / cats.length) * Math.PI * 2 - Math.PI / 2;
+      anchor[c] = { x: W / 2 + Math.cos(a) * W * 0.26, y: H / 2 + Math.sin(a) * H * 0.26 };
+    });
+    const P = nodes.map((n, i) => {
+      const old = prev[n.id];
+      const an = anchor[n.category] || { x: W / 2, y: H / 2 };
+      return old ? { ...old, id: n.id } : { id: n.id, x: an.x + Math.cos(i * 2.4) * 30, y: an.y + Math.sin(i * 2.4) * 30, vx: 0, vy: 0, cat: n.category };
+    });
+    const idx = Object.fromEntries(P.map((p, i) => [p.id, i]));
+    const L = edges.map((e) => [idx[e.source], idx[e.target], e.weight || 0.6]).filter(([a, b]) => a != null && b != null);
+    const iters = Object.keys(prev).length ? 60 : 260;
+    const rep = 3600;
+    for (let it = 0; it < iters; it++) {
+      const alpha = 1 - it / iters;
+      for (let i = 0; i < P.length; i++) {
+        const a = P[i];
+        for (let j = i + 1; j < P.length; j++) {
+          const b = P[j];
+          let dx = a.x - b.x, dy = a.y - b.y;
+          let d2 = dx * dx + dy * dy || 0.01;
+          if (d2 > 160000) continue;
+          const f = (rep / d2) * alpha;
+          const d = Math.sqrt(d2);
+          dx /= d; dy /= d;
+          a.vx += dx * f; a.vy += dy * f; b.vx -= dx * f; b.vy -= dy * f;
+        }
+      }
+      for (const [i, j, w] of L) {
+        const a = P[i], b = P[j];
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const d = Math.sqrt(dx * dx + dy * dy) || 0.01;
+        const f = (d - 90) * 0.015 * w * alpha;
+        a.vx += (dx / d) * f; a.vy += (dy / d) * f; b.vx -= (dx / d) * f; b.vy -= (dy / d) * f;
+      }
+      for (const p of P) {
+        const an = anchor[p.cat] || { x: W / 2, y: H / 2 };
+        p.vx += (an.x - p.x) * 0.003 + (W / 2 - p.x) * 0.0015;
+        p.vy += (an.y - p.y) * 0.003 + (H / 2 - p.y) * 0.0015;
+        p.vx *= 0.82; p.vy *= 0.82;
+        p.x += Math.max(-12, Math.min(12, p.vx));
+        p.y += Math.max(-12, Math.min(12, p.vy));
+      }
+    }
+    graphLayout = Object.fromEntries(P.map((p) => [p.id, p]));
+    return graphLayout;
+  }
+
+  function fitGraph(pts, W, H) {
+    if (!pts.length) { Object.assign(graphView, { k: 1, x: 0, y: 0 }); return; }
+    const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const k = Math.max(0.3, Math.min(3, Math.min((W - 160) / Math.max(1, x1 - x0), (H - 80) / Math.max(1, y1 - y0))));
+    graphView.k = k;
+    graphView.x = W / 2 - ((x0 + x1) / 2) * k;
+    graphView.y = H / 2 - ((y0 + y1) / 2) * k;
+  }
+
+  function applyGraphTransform() {
+    // 只缩放位置，不缩放圆点与文字，放大后标签不会挤在一起。
+    if (!graphLayout) return;
+    const { k, x, y } = graphView;
+    const sx = (p) => (p.x * k + x).toFixed(1), sy = (p) => (p.y * k + y).toFixed(1);
+    const el = $("graph");
+    el.querySelectorAll("g.node").forEach((g) => {
+      const p = graphLayout[g.dataset.id];
+      if (p) g.setAttribute("transform", `translate(${sx(p)},${sy(p)})`);
+    });
+    el.querySelectorAll("line.edge").forEach((l) => {
+      const a = graphLayout[l.dataset.s], b = graphLayout[l.dataset.t];
+      if (!a || !b) return;
+      l.setAttribute("x1", sx(a)); l.setAttribute("y1", sy(a)); l.setAttribute("x2", sx(b)); l.setAttribute("y2", sy(b));
+    });
+  }
+
+  function renderGraph() {
+    if (!overview) return;
+    const el = $("graph");
+    const W = el.clientWidth || 700, H = el.clientHeight || 540;
+    const { nodes, edges } = graphFilter();
+    $("g-sub").textContent = `${nodes.length} 篇记忆 · ${edges.length} 条关联`;
+    const counts = {};
+    overview.graph.nodes.forEach((n) => { counts[n.category] = (counts[n.category] || 0) + 1; });
+    $("g-legend").innerHTML = overview.categories.filter((c) => counts[c.id]).map((c) =>
+      `<button type="button" class="legend-item ${hiddenCats.has(c.id) ? "off" : ""}" data-cat="${esc(c.id)}" title="点击显示/隐藏"><i style="background:${catColor[c.id]}"></i>${esc(c.label)} <span class="n">${counts[c.id]}</span></button>`).join("");
+    const fresh = !graphLayout;
+    const pos = layoutGraph(nodes, edges, W, H);
+    if (fresh) fitGraph(nodes.map((n) => pos[n.id]), W, H);
+    const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
+    const r = (n) => 3.5 + (n.importance || 5) * 0.75;
+    const topLabels = new Set(nodes.slice().sort((a, b) => (b.degree + b.importance) - (a.degree + a.importance)).slice(0, 14).map((n) => n.id));
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="记忆知识图谱"><g>`;
+    for (const e of edges) {
+      const a = pos[e.source], b = pos[e.target];
+      if (!a || !b) continue;
+      svg += `<line class="edge" data-s="${esc(e.source)}" data-t="${esc(e.target)}" x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}"${REL_DASH[e.relation_type] ? ` stroke-dasharray="${REL_DASH[e.relation_type]}"` : ""}/>`;
+    }
+    for (const n of nodes) {
+      const p = pos[n.id];
+      svg += `<g class="node" data-id="${esc(n.id)}" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})"><circle r="${r(n)}" fill="${catColor[n.category] || "var(--text-muted)"}"/>` +
+        (topLabels.has(n.id) ? `<text x="${r(n) + 4}" y="3.5">${esc(n.title.slice(0, 16))}</text>` : "") + `</g>`;
+    }
+    svg += `</g></svg>`;
+    el.querySelector("svg")?.remove();
+    el.insertAdjacentHTML("afterbegin", nodes.length ? svg : `<svg viewBox="0 0 ${W} ${H}"><text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="var(--text-muted)" font-size="12">${overview.total ? "当前筛选下没有关联，可勾选「显示孤立记忆」" : "记忆库还是空的"}</text></svg>`);
+    applyGraphTransform();
+    bindGraph(byId);
+    highlightGraph();
+    $("g-table").innerHTML = nodes.length
+      ? `<table><thead><tr><th>标题</th><th>分类</th><th class="num">显著性</th><th class="num">关联数</th><th>发生时间</th></tr></thead><tbody>` +
+        nodes.slice().sort((a, b) => b.degree - a.degree).map((n) => `<tr><td><button class="linklike" data-open="${esc(n.id)}">${esc(n.title)}</button></td><td>${esc(n.category_label)}</td><td class="num">${n.importance}</td><td class="num">${n.degree}</td><td>${esc(n.event_time || "—")}</td></tr>`).join("") + `</tbody></table>`
+      : `<div class="muted-empty">暂无数据</div>`;
+  }
+
+  function highlightGraph() {
+    const el = $("graph");
+    const q = $("g-search").value.trim().toLowerCase();
+    const sel = selectedNode;
+    const neighbors = new Set();
+    if (sel) {
+      neighbors.add(sel);
+      el.querySelectorAll("line.edge").forEach((l) => {
+        const hit = l.dataset.s === sel || l.dataset.t === sel;
+        l.classList.toggle("hl", hit);
+        if (hit) { neighbors.add(l.dataset.s); neighbors.add(l.dataset.t); }
+      });
+    } else {
+      el.querySelectorAll("line.edge.hl").forEach((l) => l.classList.remove("hl"));
+    }
+    const nodes = Object.fromEntries(overview.graph.nodes.map((n) => [n.id, n]));
+    el.querySelectorAll("g.node").forEach((g) => {
+      const n = nodes[g.dataset.id];
+      const match = q && n && `${n.title} ${(n.people || []).join(" ")} ${n.id}`.toLowerCase().includes(q);
+      const dim = (sel && !neighbors.has(g.dataset.id)) || (q && !match);
+      g.classList.toggle("dim", !!dim);
+      const text = g.querySelector("text");
+      if ((match || (sel && neighbors.has(g.dataset.id))) && !text) {
+        const c = g.querySelector("circle");
+        g.insertAdjacentHTML("beforeend", `<text class="tmp" x="${+c.getAttribute("r") + 4}" y="3.5">${esc(n.title.slice(0, 16))}</text>`);
+      } else if (!match && !(sel && neighbors.has(g.dataset.id))) {
+        g.querySelector("text.tmp")?.remove();
+      }
+    });
+    el.querySelectorAll("line.edge").forEach((l) => {
+      l.classList.toggle("dim", !!(sel && !(l.dataset.s === sel || l.dataset.t === sel)) || !!q);
+    });
+  }
+
+  function showNodeDetail(id) {
+    selectedNode = id;
+    const n = overview.graph.nodes.find((x) => x.id === id);
+    if (!n) return;
+    const links = overview.graph.edges.filter((e) => e.source === id || e.target === id);
+    const nb = links.map((e) => ({ id: e.source === id ? e.target : e.source, rel: e.relation_type, label: e.label }));
+    const titleOf = Object.fromEntries(overview.graph.nodes.map((x) => [x.id, x.title]));
+    $("g-detail").innerHTML =
+      `<h3>${esc(n.title)}</h3><div class="path">${esc(n.id)}</div>` +
+      `<div class="kv"><span class="chip" style="background:${catColor[n.category]};color:#fff">${esc(n.category_label)}</span>显著性 ${n.importance}/10 · ${esc(n.event_time || "时间未知")}</div>` +
+      (n.people?.length ? `<div class="kv">人物：${n.people.map((p) => `<span class="chip">${esc(p)}</span>`).join("")}</div>` : "") +
+      (n.emotions?.length ? `<div class="kv">情绪：${n.emotions.map((p) => `<span class="chip">${esc(p)}</span>`).join("")}</div>` : "") +
+      (n.snippet ? `<div class="snippet">${esc(n.snippet)}…</div>` : "") +
+      `<div class="kv"><b>关联 ${nb.length} 篇</b></div>` +
+      (nb.length ? `<ul>${nb.slice(0, 30).map((x) => `<li><a data-node="${esc(x.id)}">${esc(titleOf[x.id] || x.id)}</a> <span class="sub">${esc(REL_LABEL[x.rel] || x.rel)}${x.rel !== "wikilink" && x.label ? "：" + esc(x.label) : ""}</span></li>`).join("")}</ul>` : `<div class="muted-empty">没有关联的记忆</div>`) +
+      `<div class="log-actions"><button class="small" data-edit="${esc(n.id)}">编辑这篇记忆</button><button class="small" data-mcp-path="${esc(n.id)}">查看 MCP 记录</button></div>`;
+    highlightGraph();
+  }
+
+  function bindGraph(byId) {
+    const el = $("graph"), svg = el.querySelector("svg"), tip = $("g-tip");
+    if (!svg) return;
+    let drag = null;
+    svg.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("g.node")) return;
+      drag = { x: e.clientX, y: e.clientY, ox: graphView.x, oy: graphView.y, moved: false };
+      svg.classList.add("dragging");
+      svg.setPointerCapture(e.pointerId);
+    });
+    svg.addEventListener("pointermove", (e) => {
+      if (drag) {
+        const rect = svg.getBoundingClientRect(), s = (el.clientWidth || 700) / rect.width;
+        graphView.x = drag.ox + (e.clientX - drag.x) * s;
+        graphView.y = drag.oy + (e.clientY - drag.y) * s;
+        drag.moved = drag.moved || Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 3;
+        applyGraphTransform();
+        return;
+      }
+      const g = e.target.closest("g.node");
+      if (!g) { tip.style.display = "none"; return; }
+      const n = byId[g.dataset.id];
+      const rect = el.getBoundingClientRect();
+      tip.innerHTML = `<div class="t">${esc(n.category_label)}</div><div class="row"><span class="sw" style="background:${catColor[n.category]}"></span><b>${esc(n.title)}</b></div><div class="row">显著性 ${n.importance}/10 · 关联 ${n.degree}</div>`;
+      tip.style.display = "block";
+      tip.style.left = Math.min(rect.width - tip.offsetWidth - 4, e.clientX - rect.left + 12) + "px";
+      tip.style.top = Math.max(4, e.clientY - rect.top - tip.offsetHeight - 8) + "px";
+    });
+    const end = () => { drag = null; svg.classList.remove("dragging"); };
+    svg.addEventListener("pointerup", (e) => {
+      const wasDrag = drag && drag.moved;
+      end();
+      if (wasDrag) return;
+      const g = e.target.closest("g.node");
+      if (g) showNodeDetail(g.dataset.id);
+      else if (selectedNode) { selectedNode = null; highlightGraph(); }
+    });
+    svg.addEventListener("pointerleave", () => { tip.style.display = "none"; });
+    svg.addEventListener("wheel", (e) => {
+      if (!(e.ctrlKey || e.metaKey)) return; // 普通滚轮留给页面滚动；⌘/Ctrl+滚轮或触控板捏合才缩放
+      e.preventDefault();
+      const rect = svg.getBoundingClientRect(), s = (el.clientWidth || 700) / rect.width;
+      const mx = (e.clientX - rect.left) * s, my = (e.clientY - rect.top) * s;
+      const k2 = Math.max(0.3, Math.min(4, graphView.k * (e.deltaY < 0 ? 1.12 : 1 / 1.12)));
+      graphView.x = mx - ((mx - graphView.x) * k2) / graphView.k;
+      graphView.y = my - ((my - graphView.y) * k2) / graphView.k;
+      graphView.k = k2;
+      applyGraphTransform();
+    }, { passive: false });
+  }
+
+  function zoomBy(f) {
+    const el = $("graph"), W = el.clientWidth || 700, H = el.clientHeight || 540;
+    const k2 = Math.max(0.3, Math.min(4, graphView.k * f));
+    graphView.x = W / 2 - ((W / 2 - graphView.x) * k2) / graphView.k;
+    graphView.y = H / 2 - ((H / 2 - graphView.y) * k2) / graphView.k;
+    graphView.k = k2;
+    applyGraphTransform();
+  }
+  $("g-zin").addEventListener("click", () => zoomBy(1.25));
+  $("g-zout").addEventListener("click", () => zoomBy(0.8));
+  $("g-reset").addEventListener("click", () => { graphLayout = null; renderGraph(); });
+  $("g-search").addEventListener("input", () => overview && highlightGraph());
+  document.querySelectorAll("[data-rel]").forEach((x) => x.addEventListener("change", renderGraph));
+  $("g-isolated").addEventListener("change", renderGraph);
+  $("g-sensitive").addEventListener("change", () => loadMemory().catch(handleError));
+  $("g-legend").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-cat]");
+    if (!b) return;
+    hiddenCats.has(b.dataset.cat) ? hiddenCats.delete(b.dataset.cat) : hiddenCats.add(b.dataset.cat);
+    renderGraph();
+  });
+  $("g-table").addEventListener("click", (e) => { const id = e.target.dataset.open; if (id) showNodeDetail(id); });
+  $("g-detail").addEventListener("click", (e) => {
+    const t = e.target;
+    if (t.dataset.node) showNodeDetail(t.dataset.node);
+    if (t.dataset.edit) openEditor(t.dataset.edit);
+    if (t.dataset.mcpPath) { $("f-path").value = t.dataset.mcpPath; $("f-kind").value = ""; location.hash = "#mcp"; }
+  });
+
+  // ---------- 记忆编辑器（网页后台直接修改） ----------
+  let editorPath = null;
+  async function openEditor(path) {
+    try {
+      const doc = await api(`/api/memories/file?path=${encodeURIComponent(path)}`);
+      editorPath = doc.path;
+      $("editor-path").textContent = doc.path;
+      $("editor-text").value = doc.raw;
+      $("editor").classList.remove("hidden");
+      $("editor-text").focus();
+    } catch (err) { handleError(err); }
+  }
+  const closeEditor = () => { $("editor").classList.add("hidden"); editorPath = null; };
+  $("editor-close").addEventListener("click", closeEditor);
+  $("editor-cancel").addEventListener("click", closeEditor);
+  $("editor").addEventListener("click", (e) => { if (e.target.id === "editor") closeEditor(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && editorPath) closeEditor(); });
+  $("editor-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("editor-save").disabled = true;
+    try {
+      await api("/api/memories/file", { method: "PUT", body: JSON.stringify({ path: editorPath, content: $("editor-text").value, commit_message: `admin: 网页后台编辑 ${editorPath}` }) });
+      toast("已保存");
+      closeEditor();
+      if (currentView === "mcp") await loadMCP(); else if (currentView === "memory") await loadMemory();
+    } catch (err) { handleError(err); }
+    finally { $("editor-save").disabled = false; }
+  });
+
+  // ---------- MCP 记录 ----------
+  let mcpNextBefore = null;
+  let openLogId = null;
+  const fmtFull = (iso) => iso ? new Date(iso).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "—";
+  const MCP_URL_FULL = `${location.origin}/mcp`;
+  $("x-url").textContent = MCP_URL_FULL;
+  $("x-claude").textContent = `claude mcp add --transport http decision-memory ${MCP_URL_FULL}`;
+  document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", () => copyText($(b.dataset.copy).textContent)));
+
+  async function loadMCP() {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    const st = await api(`/api/mcp/stats?days=14&tz=${encodeURIComponent(tz)}`);
+    const t = st.totals;
+    $("x-calls").textContent = fmtInt(t.calls);
+    $("x-last").textContent = st.last_call_at ? `最近一次 ${fmtDate(st.last_call_at)}` : "还没有 Agent 调用过";
+    $("x-writes").textContent = fmtInt(t.writes);
+    $("x-reverted").textContent = t.reverted ? `其中 ${t.reverted} 次已撤销` : `读取 ${fmtInt(t.reads)} 次`;
+    $("x-errors").textContent = fmtInt(t.errors);
+    $("x-err-rate").textContent = t.calls ? `失败率 ${((t.errors / t.calls) * 100).toFixed(1)}%` : "";
+    $("x-p95").innerHTML = `${fmtInt(Math.round(t.p95_ms))}<small>ms</small>`;
+    $("x-connects").textContent = `${fmtInt(t.connects)} 次建立连接`;
+    const pts = st.series.map((d) => ({ t: d.day, read: d.read, write: d.write, errors: d.errors }));
+    const fd = (d) => d.slice(5).replace("-", "/");
+    chart($("c-mcp"), pts, { type: "bar", label: "每日 MCP 调用", fmtX: fd, series: [
+      { key: "read", name: "读取", color: "var(--cat-1)", unit: " 次" },
+      { key: "write", name: "写入", color: "var(--cat-2)", unit: " 次" },
+    ] });
+    table($("t-mcp"), pts, [{ key: "read", name: "读取" }, { key: "write", name: "写入" }, { key: "errors", name: "失败" }], (d) => d, "日期");
+    barRows($("x-tools"), st.tools.map((x) => ({ label: x.label, note: x.errors ? `失败 ${x.errors}` : x.tool, count: x.count, color: x.kind === "write" ? "var(--cat-2)" : "var(--cat-1)" })));
+    $("x-clients").innerHTML = st.clients.length
+      ? `<table><thead><tr><th>客户端</th><th class="num">调用</th><th class="num">写入</th></tr></thead><tbody>` +
+        st.clients.map((c) => `<tr><td>${esc(c.label)}</td><td class="num">${fmtInt(c.count)}</td><td class="num">${fmtInt(c.writes)}</td></tr>`).join("") + `</tbody></table>`
+      : `<div class="muted-empty">近 14 天没有客户端调用</div>`;
+    await loadLogs(false);
+  }
+
+  function logQuery(before) {
+    const q = new URLSearchParams({ limit: "40" });
+    if ($("f-kind").value) q.set("kind", $("f-kind").value);
+    if ($("f-status").value) q.set("status", $("f-status").value);
+    if ($("f-path").value.trim()) q.set("path", $("f-path").value.trim());
+    if (before) q.set("before_id", before);
+    return `/api/mcp/logs?${q}`;
+  }
+
+  function logRow(i) {
+    const kindBadge = i.kind === "write" ? `<span class="badge write">写入</span>` : i.kind === "connect" ? `<span class="badge muted">连接</span>` : `<span class="badge read">读取</span>`;
+    const status = !i.ok ? `<span class="badge err">失败</span>` : i.reverted ? `<span class="badge muted">已撤销</span>` : i.tool === "revert" ? `<span class="badge muted">撤销操作</span>` : `<span class="state ok">成功</span>`;
+    const target = i.path || (i.args && (i.args.query || i.args.client)) || "";
+    return `<tr class="log-row" data-log="${i.id}"><td>${esc(fmtFull(i.created_at))}</td><td>${esc(i.client_label)}</td><td>${kindBadge} ${esc(i.tool_label)}</td>` +
+      `<td style="max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(target)}">${esc(target) || "—"}</td><td>${status}</td><td class="num">${Math.round(i.duration_ms)} ms</td></tr>`;
+  }
+
+  async function loadLogs(append) {
+    const res = await api(logQuery(append ? mcpNextBefore : 0));
+    mcpNextBefore = res.next_before_id;
+    const rows = res.items.map(logRow).join("");
+    if (!append) {
+      openLogId = null;
+      $("x-logs").innerHTML = res.items.length
+        ? `<table><thead><tr><th>时间</th><th>客户端</th><th>操作</th><th>对象</th><th>状态</th><th class="num">耗时</th></tr></thead><tbody id="x-log-body">${rows}</tbody></table>`
+        : `<div class="muted-empty">没有符合条件的记录</div>`;
+    } else {
+      $("x-log-body").insertAdjacentHTML("beforeend", rows);
+    }
+    $("x-more").classList.toggle("hidden", !mcpNextBefore);
+  }
+
+  function renderDiff(diff) {
+    return diff.split("\n").map((l) => {
+      const cls = l.startsWith("+++") || l.startsWith("---") ? "hunk" : l.startsWith("@@") ? "hunk" : l.startsWith("+") ? "add" : l.startsWith("-") ? "del" : "";
+      return cls ? `<span class="${cls}">${esc(l)}</span>` : esc(l) + "\n";
+    }).join("");
+  }
+
+  async function toggleLog(id) {
+    const body = $("x-log-body");
+    body.querySelectorAll("tr.log-detail-row").forEach((r) => r.remove());
+    body.querySelectorAll("tr.log-row.open").forEach((r) => r.classList.remove("open"));
+    if (openLogId === id) { openLogId = null; return; }
+    openLogId = id;
+    const row = body.querySelector(`tr[data-log="${id}"]`);
+    row.classList.add("open");
+    const d = await api(`/api/mcp/logs/${id}`);
+    const args = JSON.stringify(d.args, null, 2);
+    const actions = [];
+    if (d.can_revert) actions.push(`<button class="small danger" data-revert="${d.id}">${d.created_file ? "撤销（删除这篇新建的记忆）" : "撤销此次修改"}</button>`);
+    if (d.path && d.path_exists) actions.push(`<button class="small" data-edit="${esc(d.path)}">编辑这篇记忆</button>`);
+    if (d.revertable && !d.can_revert && d.revert_block_reason) actions.push(`<span class="sub">${esc(d.revert_block_reason)}</span>`);
+    if (d.reverted) actions.push(`<span class="sub">已由 ${esc(d.reverted_by)} 于 ${esc(fmtFull(d.reverted_at))} 撤销</span>`);
+    const html = `<tr class="log-detail-row"><td colspan="6"><div class="log-detail">` +
+      `<div class="meta"><span>记录</span><span>#${d.id} · ${esc(d.method)} · ${esc(d.tool)}</span>` +
+      `<span>客户端</span><span>${esc(d.client_label)}${d.client_id ? ` <code>${esc(d.client_id)}</code>` : ""}</span>` +
+      (d.path ? `<span>记忆</span><span><code>${esc(d.path)}</code>${d.action ? ` · ${esc(d.action)}` : ""}${d.snapshot ? ` · 快照 <code>${esc(d.snapshot)}</code>` : ""}</span>` : "") +
+      `<span>结果</span><span>${d.ok ? `成功 · 返回 ${fmtInt(d.result_chars)} 字` : `<span class="state down">${esc(d.error)}</span>`}</span></div>` +
+      `<div class="sub" style="margin-bottom:4px">调用参数</div><pre class="args">${esc(args)}</pre>` +
+      (d.diff ? `<div class="sub" style="margin:10px 0 4px">记忆改动（私密段落已隐藏）</div><pre class="diff">${renderDiff(d.diff)}</pre>` : "") +
+      (actions.length ? `<div class="log-actions">${actions.join("")}</div>` : "") +
+      `</div></td></tr>`;
+    row.insertAdjacentHTML("afterend", html);
+  }
+
+  $("x-logs").addEventListener("click", async (e) => {
+    const t = e.target;
+    try {
+      if (t.dataset.revert) {
+        if (!confirm("把这篇记忆恢复到这次 MCP 修改之前？撤销本身也会记录下来。")) return;
+        t.disabled = true;
+        const r = await api(`/api/mcp/logs/${t.dataset.revert}/revert`, { method: "POST", body: JSON.stringify({ source: "admin" }) });
+        toast(r.deleted ? "已撤销，新建的记忆已删除" : "已撤销，记忆已恢复");
+        await loadMCP();
+        return;
+      }
+      if (t.dataset.edit) { openEditor(t.dataset.edit); return; }
+      const row = t.closest("tr.log-row");
+      if (row) await toggleLog(Number(row.dataset.log));
+    } catch (err) { handleError(err); }
+  });
+  ["f-kind", "f-status"].forEach((id) => $(id).addEventListener("change", () => loadLogs(false).catch(handleError)));
+  $("f-path").addEventListener("keydown", (e) => { if (e.key === "Enter") loadLogs(false).catch(handleError); });
+  $("f-refresh").addEventListener("click", () => loadMCP().catch(handleError));
+  $("x-more").addEventListener("click", () => loadLogs(true).catch(handleError));
+
   // ---------- routing / auth ----------
   function handleError(err) {
     if (err instanceof AuthError) { localStorage.removeItem(TOKEN_KEY); showLogin(err.message); return; }
@@ -695,7 +1343,7 @@
   function viewFromHash() {
     const v = (location.hash || "#status").slice(1);
     if (v === "accounts" && !(me && me.is_admin)) return "status";
-    return ["status", "invites", "accounts", "me"].includes(v) ? v : "status";
+    return ["status", "memory", "mcp", "invites", "accounts", "me"].includes(v) ? v : "status";
   }
 
   async function showView(v) {
@@ -704,6 +1352,8 @@
     document.querySelectorAll("#tabs a").forEach((a) => a.classList.toggle("active", a.dataset.view === v));
     try {
       if (v === "status") await loadStatus();
+      if (v === "memory") await loadMemory();
+      if (v === "mcp") await loadMCP();
       if (v === "invites") await loadInvites();
       if (v === "accounts") await loadAccounts();
       if (v === "me") renderMe();
@@ -774,7 +1424,10 @@
   });
 
   window.addEventListener("hashchange", () => { if (me) showView(viewFromHash()); });
-  window.addEventListener("resize", () => { if (lastStatus && currentView === "status") renderStatus(lastStatus); });
+  window.addEventListener("resize", () => {
+    if (lastStatus && currentView === "status") renderStatus(lastStatus);
+    if (overview && currentView === "memory") { graphLayout = null; renderGraph(); }
+  });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && me && currentView === "status") loadStatus().catch(handleError); });
 
   if (localStorage.getItem(TOKEN_KEY)) enter(); else showLogin();

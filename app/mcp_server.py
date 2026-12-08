@@ -6,29 +6,39 @@ import hmac
 import html
 import json
 import re
+import time
 from typing import Any
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Form, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
+from . import mcp_audit
 from .config import APP_VERSION, load_config
 from .db import (
     consume_oauth_code,
     create_oauth_code,
     get_conn,
+    get_oauth_token_client,
     get_oauth_token_scopes,
     issue_oauth_token,
     oauth_redirect_is_registered,
     register_oauth_client,
 )
 from .git_backup import create_snapshot, trigger_basic_memory_reindex
-from .memory_store import MemoryStore, strip_private_blocks
+from .memory_store import CATEGORY_ORDER, PRIVATE_BLOCK_RE, SYSTEM_PREFIX, MemoryStore, strip_private_blocks
 from .search_index import get_timeline, hybrid_search, sync_vault_index
 
 router = APIRouter()
 
 MCP_PROTOCOL_VERSION = "2025-03-26"
+MCP_INSTRUCTIONS = (
+    "这是用户的个人成长记忆库。回答人生选择或深度自我问题前先调用 get_core_self；"
+    "用 search_memories / list_memories 找记忆，get_memory 读全文。"
+    "写入前先向用户确认：新建用 save_memory(action=create)，局部修改用 edit_memory，随手想法用 add_inbox_note。"
+    "sensitive 文档与 <private> 段落受隐私保护，不能读取或修改。每次调用都会记入审计日志，用户可在 App 与网页后台查看并撤销修改。"
+)
 CHAT_HISTORY_SCOPE = "chat_history"
 
 MCP_TOOLS: list[dict[str, Any]] = [
@@ -82,6 +92,28 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "annotations": {"readOnlyHint": True, "destructiveHint": False},
     },
     {
+        "name": "list_memories",
+        "description": (
+            "按分类浏览记忆库目录：返回每篇记忆的路径、标题、分类、发生时间、显著性与摘要（不含 sensitive 文档）。"
+            "需要修改某篇记忆前，可先用它找到准确路径，再用 get_memory 读全文。"
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "category": {
+                    "type": "string",
+                    "description": "分类目录，如 02-经历与感受；不传或 all 表示全部",
+                    "default": "all",
+                },
+                "query": {"type": "string", "description": "可选，按标题/路径/人物关键词过滤"},
+                "limit": {"type": "integer", "default": 30, "minimum": 1, "maximum": 100},
+                "offset": {"type": "integer", "default": 0, "minimum": 0},
+            },
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": True, "destructiveHint": False},
+    },
+    {
         "name": "get_timeline",
         "description": "按发生时间顺序获取用户的人生章节、重要经历与感受、过往决策和认知演变时间轴。",
         "inputSchema": {
@@ -113,6 +145,9 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "description": (
             "在征得用户明确半自动确认后，将结构化个人记忆写入本地 Markdown 记忆库并自动生成外置 Git 快照。"
             "写入前请先向用户展示 3-5 行摘要（修改 00-核心自我/ 需说明前后变化与证据）。"
+            "action=create 只能新建（同名文件已存在会失败）；update 会整篇覆盖，必须先用 get_memory 读过全文，"
+            "且含 <private> 私密段落的记忆不允许整篇覆盖——局部修改请用 edit_memory。"
+            "每次写入都会记入审计日志，用户可在 App 或网页后台查看并撤销。"
         ),
         "inputSchema": {
             "type": "object",
@@ -133,6 +168,26 @@ MCP_TOOLS: list[dict[str, Any]] = [
                 "commit_message": {"type": "string", "description": "本次写入的简短说明"},
             },
             "required": ["path", "content"],
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": False, "destructiveHint": False},
+    },
+    {
+        "name": "edit_memory",
+        "description": (
+            "精确修改已有记忆的一段文字：把 old_text（必须在原文中恰好出现一次）替换为 new_text，其余内容保持不变。"
+            "先用 get_memory 读取全文再复制要改的原句；被隐私规则隐藏的段落不能修改。"
+            "适合补充一句、改正事实或更新状态；修改会生成 Git 快照并记入审计日志，用户可撤销。"
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "description": "记忆库内相对路径"},
+                "old_text": {"type": "string", "minLength": 1, "description": "要替换的原文片段，需与原文完全一致且唯一"},
+                "new_text": {"type": "string", "description": "替换后的新文字；传空字符串表示删除这段"},
+                "commit_message": {"type": "string", "description": "本次修改的简短说明"},
+            },
+            "required": ["path", "old_text", "new_text"],
             "additionalProperties": False,
         },
         "annotations": {"readOnlyHint": False, "destructiveHint": False},
@@ -195,17 +250,26 @@ def _resolve_base_url(request: Request) -> str:
     return f"{proto}://{host}".rstrip("/")
 
 
-def _mcp_scopes(request: Request) -> set[str]:
+def _bearer(request: Request) -> str:
+    auth = request.headers.get("authorization") or ""
+    return auth[7:].strip() if auth.lower().startswith("bearer ") else (request.headers.get("x-access-token") or "").strip()
+
+
+def _mcp_auth(request: Request) -> tuple[set[str], dict[str, str]]:
+    """Return (scopes, identity) for the caller; identity feeds the audit log."""
     cfg = load_config()
     if not cfg.access_token:
-        return {"mcp"}
-    auth = request.headers.get("authorization") or ""
-    token = auth[7:].strip() if auth.lower().startswith("bearer ") else (request.headers.get("x-access-token") or "").strip()
+        return {"mcp"}, {"auth_kind": "open", "client_name": "本机（未设访问密码）"}
+    token = _bearer(request)
     if not token:
-        return set()
+        return set(), {}
     if hmac.compare_digest(token, cfg.access_token):
-        return {"mcp", CHAT_HISTORY_SCOPE}
-    return get_oauth_token_scopes(token)
+        return {"mcp", CHAT_HISTORY_SCOPE}, {"auth_kind": "password", "client_name": "访问密码直连"}
+    scopes = get_oauth_token_scopes(token)
+    if not scopes:
+        return set(), {}
+    client = get_oauth_token_client(token)
+    return scopes, {"auth_kind": "oauth", **client}
 
 
 # ---------- OAuth 2.1 Discovery & PKCE Endpoints (Official ChatGPT Developer Mode Spec) ----------
@@ -454,9 +518,85 @@ def _read_chat_history(name: str, args: dict[str, Any]) -> str:
     return json.dumps(result, ensure_ascii=False)
 
 
-def _execute_mcp_tool(name: str, args: dict[str, Any]) -> str:
+WRITABLE_TOP_DIRS = {key for key, _ in CATEGORY_ORDER if key != SYSTEM_PREFIX}
+
+
+def _writable_target(store: MemoryStore, path: str) -> tuple[Any, str]:
+    full = store.resolve_safe_path(path)
+    rel = full.relative_to(store.vault_path).as_posix()
+    top = rel.split("/", 1)[0]
+    if "/" not in rel or top not in WRITABLE_TOP_DIRS:
+        raise ValueError(
+            "只能写入标准分类目录：" + "、".join(sorted(WRITABLE_TOP_DIRS)) + "（_系统协议 与根目录文件不允许通过 MCP 修改）"
+        )
+    return full, rel
+
+
+def _guard_existing(store: MemoryStore, rel: str) -> str:
+    doc = store.read_doc(rel)
+    if doc.privacy == "sensitive":
+        raise PermissionError(f"[[{rel}]] 标记为 privacy: sensitive，MCP 不能读取也不能修改")
+    return doc.raw
+
+
+def _finish_write(store: MemoryStore, rel: str, message: str, audit: dict[str, Any], before: str | None, action: str) -> dict[str, Any]:
+    full = store.resolve_safe_path(rel)
+    after = full.read_text(encoding="utf-8") if full.exists() else None
+    snap = create_snapshot(store.vault_path, message)
+    sync_vault_index(store)
+    trigger_basic_memory_reindex()
+    audit.update(
+        path=rel,
+        action=action,
+        before=before,
+        after=after,
+        snapshot=snap.get("hash", "") if isinstance(snap, dict) else "",
+    )
+    return {"ok": True, "path": rel, "action": action, "snapshot": snap, "diff": mcp_audit.privacy_diff(rel, before, after)[:4000]}
+
+
+def _list_memories(store: MemoryStore, args: dict[str, Any]) -> str:
+    category = str(args.get("category") or "all").strip()
+    query = str(args.get("query") or "").strip().lower()
+    limit = max(1, min(100, int(args.get("limit") or 30)))
+    offset = max(0, int(args.get("offset") or 0))
+    docs = [d for d in store.scan_all(include_system=False) if d.privacy != "sensitive"]
+    if category and category != "all":
+        docs = [d for d in docs if d.category == category]
+    if query:
+        docs = [d for d in docs if query in f"{d.title}\n{d.rel_path}\n{' '.join(d.people)}".lower()]
+    docs.sort(key=lambda d: (d.category, -(d.mtime or 0)))
+    page = docs[offset : offset + limit]
+    items = []
+    for d in page:
+        s = d.to_summary()
+        items.append(
+            {
+                "path": s["path"],
+                "title": s["title"],
+                "category": s["category_label"],
+                "event_time": s["event_time"],
+                "importance": s["importance"],
+                "people": s["people"],
+                "snippet": strip_private_blocks(s["snippet"]),
+            }
+        )
+    return json.dumps(
+        {
+            "total": len(docs),
+            "offset": offset,
+            "next_offset": offset + limit if offset + limit < len(docs) else None,
+            "categories": [k for k, _ in CATEGORY_ORDER if k != SYSTEM_PREFIX],
+            "items": items,
+        },
+        ensure_ascii=False,
+    )
+
+
+def _execute_mcp_tool(name: str, args: dict[str, Any], audit: dict[str, Any] | None = None) -> str:
     cfg = load_config()
     store = MemoryStore(cfg.vault_path)
+    audit = audit if audit is not None else {}
 
     if name == "get_core_self":
         protocol = store.read_protocol_prompt()
@@ -496,9 +636,13 @@ def _execute_mcp_tool(name: str, args: dict[str, Any]) -> str:
     if name == "get_memory":
         path = str(args.get("path") or "").strip()
         doc = store.read_doc(path)
+        audit["path"] = doc.rel_path
         if doc.privacy == "sensitive":
             return f"文档 [[{doc.rel_path}]] 标记为 privacy: sensitive，已按隐私规则拦截。"
         return f"# [[{doc.rel_path}]] — {doc.title}\n\n{store.sanitize_for_llm(doc, allow_sensitive=False)}"
+
+    if name == "list_memories":
+        return _list_memories(store, args)
 
     if name == "get_timeline":
         start_date = str(args.get("start_date") or "").strip()
@@ -510,32 +654,82 @@ def _execute_mcp_tool(name: str, args: dict[str, Any]) -> str:
 
     if name == "add_inbox_note":
         text = str(args.get("text") or "").strip()
+        if not text:
+            raise ValueError("速记内容不能为空")
         mood = str(args.get("mood") or "").strip()
+        inbox = store.resolve_safe_path("99-收件箱/inbox.md")
+        before = inbox.read_text(encoding="utf-8") if inbox.exists() else None
         saved = store.append_inbox(text, mood)
-        snap = create_snapshot(store.vault_path, "mcp-inbox: 通过远程 MCP 速记追加")
-        sync_vault_index(store)
-        trigger_basic_memory_reindex()
-        return json.dumps({"ok": True, "path": saved, "snapshot": snap}, ensure_ascii=False)
+        result = _finish_write(store, saved, "mcp-inbox: 通过远程 MCP 速记追加", audit, before, "append")
+        result.pop("diff", None)
+        return json.dumps(result, ensure_ascii=False)
 
     if name == "save_memory":
         path = str(args.get("path") or "").strip()
         action = str(args.get("action") or "create").strip().lower()
         if action not in {"create", "update", "append"}:
-            action = "create"
+            raise ValueError("action 只能是 create / update / append")
         content = str(args.get("content") or "")
-        commit_msg = str(args.get("commit_message") or f"mcp: 写入 {path}")
-        saved = store.write_doc(path, content, action=action)
-        snap = create_snapshot(store.vault_path, commit_msg)
-        sync_vault_index(store)
-        trigger_basic_memory_reindex()
-        return json.dumps({"ok": True, "path": saved, "snapshot": snap}, ensure_ascii=False)
+        if not content.strip():
+            raise ValueError("content 不能为空")
+        full, rel = _writable_target(store, path)
+        audit.update(path=rel, action=action)
+        before = None
+        if full.exists():
+            before = _guard_existing(store, rel)
+            if action == "create":
+                raise FileExistsError(
+                    f"[[{rel}]] 已存在。请先 get_memory 读取全文，再用 edit_memory 局部修改，或用 action=append 追加"
+                )
+            if action == "update" and PRIVATE_BLOCK_RE.search(before):
+                raise PermissionError(
+                    f"[[{rel}]] 含有 <private> 私密段落，你看到的是隐藏后的版本，整篇覆盖会丢失这些内容；请改用 edit_memory 或 append"
+                )
+        if "[已根据本地隐私规则隐藏]" in content and action != "append":
+            raise ValueError("内容里包含隐私占位符，说明是从隐藏后的版本复制的；请用 edit_memory 只改需要改的那一段")
+        commit_msg = str(args.get("commit_message") or f"mcp: 写入 {rel}")
+        store.write_doc(rel, content, action=action if before is not None else "create")
+        return json.dumps(
+            _finish_write(store, rel, commit_msg, audit, before, action if before is not None else "create"),
+            ensure_ascii=False,
+        )
+
+    if name == "edit_memory":
+        path = str(args.get("path") or "").strip()
+        old_text = str(args.get("old_text") or "")
+        new_text = str(args.get("new_text") or "")
+        if not old_text:
+            raise ValueError("old_text 不能为空")
+        if old_text == new_text:
+            raise ValueError("old_text 与 new_text 相同，无需修改")
+        full, rel = _writable_target(store, path)
+        audit.update(path=rel, action="edit")
+        if not full.exists():
+            raise FileNotFoundError(f"记忆不存在: {rel}；新建请用 save_memory")
+        before = _guard_existing(store, rel)
+        count = before.count(old_text)
+        if count == 0:
+            hint = "（原文含被隐藏的私密段落，隐藏部分无法修改）" if PRIVATE_BLOCK_RE.search(before) else ""
+            raise ValueError(f"在 [[{rel}]] 中找不到 old_text，请先 get_memory 复制准确原文{hint}")
+        if count > 1:
+            raise ValueError(f"old_text 在 [[{rel}]] 中出现了 {count} 次，请多带一些上下文使其唯一")
+        idx = before.index(old_text)
+        span = (idx, idx + len(old_text))
+        for m in PRIVATE_BLOCK_RE.finditer(before):
+            if m.start() < span[1] and span[0] < m.end():
+                raise PermissionError("不能修改 <private> 私密段落")
+        if "<private>" in new_text.lower():
+            raise ValueError("不能通过 MCP 写入 <private> 标记")
+        full.write_text(before[: span[0]] + new_text + before[span[1] :], encoding="utf-8")
+        commit_msg = str(args.get("commit_message") or f"mcp: 修改 {rel}")
+        return json.dumps(_finish_write(store, rel, commit_msg, audit, before, "edit"), ensure_ascii=False)
 
     raise ValueError(f"未知 MCP 工具: {name}")
 
 
 @router.post("/mcp")
 async def mcp_endpoint(request: Request) -> Response:
-    scopes = _mcp_scopes(request)
+    scopes, identity = _mcp_auth(request)
     if "mcp" not in scopes:
         base = _resolve_base_url(request)
         return JSONResponse(
@@ -562,6 +756,24 @@ async def mcp_endpoint(request: Request) -> Response:
         return Response(status_code=202)
 
     if method == "initialize":
+        client_info = params.get("clientInfo") or {}
+        if isinstance(client_info, dict) and client_info.get("name"):
+            identity = {**identity, "client_name": identity.get("client_name") or str(client_info.get("name"))[:80]}
+        info = client_info if isinstance(client_info, dict) else {}
+        try:
+            await run_in_threadpool(
+                mcp_audit.record,
+                method="initialize",
+                tool="initialize",
+                args={
+                    "client": str(info.get("name", "")),
+                    "version": str(info.get("version", "")),
+                    "protocol": str(params.get("protocolVersion", "")),
+                },
+                identity=identity,
+            )
+        except Exception:  # pragma: no cover
+            pass
         return JSONResponse(
             content={
                 "jsonrpc": "2.0",
@@ -570,6 +782,7 @@ async def mcp_endpoint(request: Request) -> Response:
                     "protocolVersion": MCP_PROTOCOL_VERSION,
                     "capabilities": {"tools": {"listChanged": False}},
                     "serverInfo": {"name": "decision-advisor-mcp", "version": APP_VERSION},
+                    "instructions": MCP_INSTRUCTIONS,
                 },
             }
         )
@@ -584,34 +797,50 @@ async def mcp_endpoint(request: Request) -> Response:
     if method == "tools/call":
         tool_name = str(params.get("name") or "")
         tool_args = params.get("arguments") or {}
+        if not isinstance(tool_args, dict):
+            tool_args = {}
+        audit: dict[str, Any] = {}
+        started = time.perf_counter()
+
+        def log(ok: bool, error: str = "", chars: int = 0) -> None:
+            mcp_audit.record(
+                method="tools/call",
+                tool=tool_name,
+                args=tool_args,
+                identity=identity,
+                ok=ok,
+                error=error,
+                duration_ms=(time.perf_counter() - started) * 1000,
+                result_chars=chars,
+                path=str(audit.get("path") or ""),
+                action=str(audit.get("action") or ""),
+                snapshot=str(audit.get("snapshot") or ""),
+                before=audit.get("before"),
+                after=audit.get("after"),
+            )
+
         try:
             if tool_name in CHAT_TOOL_NAMES:
                 if CHAT_HISTORY_SCOPE not in scopes:
                     raise PermissionError("此连接未获聊天原文读取授权")
-                text = _read_chat_history(tool_name, tool_args)
+                text = await run_in_threadpool(_read_chat_history, tool_name, tool_args)
             else:
-                text = _execute_mcp_tool(tool_name, tool_args)
-            return JSONResponse(
-                content={
-                    "jsonrpc": "2.0",
-                    "id": req_id,
-                    "result": {
-                        "content": [{"type": "text", "text": text}],
-                        "isError": False,
-                    },
-                }
-            )
+                text = await run_in_threadpool(_execute_mcp_tool, tool_name, tool_args, audit)
+            is_error, error = False, ""
         except Exception as exc:
-            return JSONResponse(
-                content={
-                    "jsonrpc": "2.0",
-                    "id": req_id,
-                    "result": {
-                        "content": [{"type": "text", "text": f"工具执行失败: {exc}"}],
-                        "isError": True,
-                    },
-                }
-            )
+            text = f"工具执行失败: {exc}"
+            is_error, error = True, f"{type(exc).__name__}: {exc}"
+        try:
+            await run_in_threadpool(log, not is_error, error, 0 if is_error else len(text))
+        except Exception:  # pragma: no cover - audit must never break the tool call
+            pass
+        return JSONResponse(
+            content={
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "result": {"content": [{"type": "text", "text": text}], "isError": is_error},
+            }
+        )
 
     return JSONResponse(
         content={

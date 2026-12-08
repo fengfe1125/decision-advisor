@@ -33,6 +33,8 @@ struct ContentView: View {
                             MemoriesView()
                         case .inbox:
                             InboxView()
+                        case .mcpLog:
+                            MCPLogView()
                         case .settings:
                             SettingsView()
                         }

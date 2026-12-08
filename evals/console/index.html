@@ -419,21 +419,40 @@
     toast(err.message || String(err));
   }
 
-  /* ---------- 导出全部记忆 (GET /api/personas/{id}/export, same ZIP as the app's vault archive) ---------- */
-  async function exportPersona(pid, label) {
-    toast(`正在打包「${label || pid}」的记忆库…`);
+  /* ---------- 导出全部记忆 / 完整评测包 ---------- */
+  async function downloadWithAuth(url, fallbackName, label) {
+    toast(`正在打包「${label || fallbackName}」…`);
     try {
-      const r = await fetch(`/api/personas/${encodeURIComponent(pid)}/export`, { headers: { "X-Access-Token": localStorage.getItem(TOKEN_KEY) || "" }, cache: "no-store" });
+      const r = await fetch(url, { headers: { "X-Access-Token": localStorage.getItem(TOKEN_KEY) || "" }, cache: "no-store" });
       if (r.status === 401) throw new AuthError("登录已失效，请重新登录");
       if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.detail || `导出失败（${r.status}）`); }
       const blob = await r.blob();
       const m = (r.headers.get("content-disposition") || "").match(/filename\*=UTF-8''([^;]+)/);
-      const name = m ? decodeURIComponent(m[1]) : `${label || pid}-记忆库.zip`;
-      const url = URL.createObjectURL(blob), a = document.createElement("a");
-      a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      const name = m ? decodeURIComponent(m[1]) : fallbackName;
+      const objUrl = URL.createObjectURL(blob), a = document.createElement("a");
+      a.href = objUrl; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(objUrl), 30000);
       toast(`已导出 ${name}（${Math.max(1, Math.round(blob.size / 1024))} KB）`);
     } catch (err) { handleError(err); }
+  }
+  async function previewWithAuth(url) {
+    const win = window.open("", "_blank");
+    try {
+      const r = await fetch(url, { headers: { "X-Access-Token": localStorage.getItem(TOKEN_KEY) || "" }, cache: "no-store" });
+      if (r.status === 401) throw new AuthError("登录已失效，请重新登录");
+      if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.detail || `打开失败（${r.status}）`); }
+      const blob = await r.blob();
+      if (win) {
+        const objUrl = URL.createObjectURL(blob);
+        win.location = objUrl;
+        setTimeout(() => URL.revokeObjectURL(objUrl), 120000);
+      } else toast("请允许浏览器弹窗后重试");
+    } catch (err) { if (win) win.close(); handleError(err); }
+  }
+  async function exportPersona(pid, label, full = false) {
+    const url = full ? `/api/personas/${encodeURIComponent(pid)}/export/full` : `/api/personas/${encodeURIComponent(pid)}/export`;
+    const fallback = full ? `${label || pid}-完整评测报告.zip` : `${label || pid}-记忆库.zip`;
+    await downloadWithAuth(url, fallback, label || pid);
   }
   async function toggleExportPanel(open) {
     const panel = $("exportPanel"), btn = $("exportBtn");
@@ -444,13 +463,19 @@
     try {
       const items = (await api("/api/personas")).items;
       panel.innerHTML = items.length
-        ? `<div class="hint" style="margin:0 6px 6px">下载测试人物的全部 Markdown 记忆（含沙盒里的改动），格式与 App 的记忆库归档相同。</div>${items.map((p) => `<div class="ex-row"><div class="ex-main"><b>${esc(p.name)}</b><span>${p.files} 个记忆 · ${esc(p.summary || "")}</span></div><button type="button" class="small" data-export="${esc(p.id)}" data-name="${esc(p.name)}">导出 ZIP</button></div>`).join("")}`
+        ? `<div class="hint" style="margin:0 6px 6px">支持导出完整包（报告/导图/GPT生图/聊天/工具/提示词注入/记忆库）或仅记忆库归档。</div>${items.map((p) => `<div class="ex-row"><div class="ex-main"><b>${esc(p.name)}</b><span>${p.files} 个记忆 · ${esc(p.summary || "")}</span></div><div style="display:flex;gap:4px;flex-wrap:wrap"><button type="button" class="small" data-pv="/api/personas/${esc(p.id)}/export/report?format=html&inline=1">报告</button><button type="button" class="small" data-pv="/api/personas/${esc(p.id)}/export/mindmap?format=html&inline=1">导图</button><button type="button" class="small" data-export-full="${esc(p.id)}" data-name="${esc(p.name)}">完整 ZIP</button><button type="button" class="small" data-export="${esc(p.id)}" data-name="${esc(p.name)}">仅记忆</button></div></div>`).join("")}`
         : '<div class="hint">还没有测试人物。到「手机版 · 测试人物」里生成一个。</div>';
     } catch (err) { panel.innerHTML = `<div class="err">${esc(err.message)}</div>`; if (err instanceof AuthError) handleError(err); }
   }
   document.addEventListener("click", (e) => {
+    const exf = e.target.closest("[data-export-full]");
+    if (exf) { exportPersona(exf.dataset.exportFull, exf.dataset.name, true); return; }
     const ex = e.target.closest("[data-export]");
-    if (ex) { exportPersona(ex.dataset.export, ex.dataset.name); return; }
+    if (ex) { exportPersona(ex.dataset.export, ex.dataset.name, false); return; }
+    const pv = e.target.closest("[data-pv]");
+    if (pv) { previewWithAuth(pv.dataset.pv); return; }
+    const exr = e.target.closest("[data-export-run]");
+    if (exr) { downloadWithAuth(`/api/runs/${encodeURIComponent(exr.dataset.exportRun)}/export`, `eval-${exr.dataset.exportRun}-完整导出.zip`, exr.dataset.exportRun); return; }
     if (e.target.closest("#exportBtn")) { toggleExportPanel(); return; }
     if (!e.target.closest("#exportPanel")) toggleExportPanel(false);
   });
@@ -706,7 +731,7 @@
       `<div class="stat"><div class="label">${esc(a)} · ${esc((run.start?.arms || {})[a] || "")}</div><div class="value">${pct(ok / n)} <small>${ok}/${n}</small></div></div>`).join("");
     $("runHead").innerHTML = `
       <div class="line"><a class="btn" href="#runs">← 运行记录</a><span class="title">${esc(m.title || run.start?.title || "")}</span>${statusBadge(run.status)}
-        <span class="spacer" style="flex:1"></span>${m.persona && !(m.eval === "persona-generate" && running) ? `<button type="button" data-export="${esc(m.persona)}" data-name="${esc(run.end?.persona?.name || "测试人物")}" title="下载这个测试人物的全部 Markdown 记忆">导出人物记忆</button>` : ""}${running ? `<button class="danger" type="button" id="stopBtn">停止评测</button>` : ""}</div>
+        <span class="spacer" style="flex:1"></span><button type="button" data-export-run="${esc(run.id)}" title="下载完整评测包（报告/API调用/提示词注入/日志）">导出评测 ZIP</button>${m.persona && !(m.eval === "persona-generate" && running) ? `<button type="button" data-export-full="${esc(m.persona)}" data-name="${esc(run.end?.persona?.name || "测试人物")}" title="下载这个测试人物的完整报告与所有记录">完整导出 ZIP</button><button type="button" data-export="${esc(m.persona)}" data-name="${esc(run.end?.persona?.name || "测试人物")}" title="下载这个测试人物的全部 Markdown 记忆">仅记忆</button>` : ""}${running ? `<button class="danger" type="button" id="stopBtn">停止评测</button>` : ""}</div>
       <div class="kv"><span>模型 <b class="mono">${esc(p.model)}</b></span><span>来源 <b>${esc(KIND_LABEL[p.kind] || p.kind)}</b></span><span>每场景 <b>${p.trials}</b> 次</span>
         <span>Embedding <b>${esc(p.embedding)}</b></span>${p.only?.length ? `<span>场景 <b>${esc(p.only.join("、"))}</b></span>` : ""}${p.parts?.length ? `<span>部分 <b>${esc(p.parts.join(" "))}</b></span>` : ""}
         <span>开始 <b>${fmtTime(m.started_at)}</b></span><span>用时 <b>${m.started_at ? dur(m.started_at, m.ended_at) : "—"}</b></span></div>

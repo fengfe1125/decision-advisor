@@ -27,7 +27,9 @@
 | 记忆库整库导出 | `GET /api/vault/export` | 返回纯 Markdown `.zip` 压缩包，用于一键备份到本地 iCloud |
 | 远程配置 & 测试 | `GET/PUT /api/config`、`POST /api/config/test` | 统一管理云端模型 API Key、访问密码与向量引擎 |
 | ChatGPT 订阅授权登录 | `POST /api/chatgpt-oauth/start`、`GET /auth/callback`、`POST /api/chatgpt-oauth/complete-callback`、`POST /api/chatgpt-oauth/models/refresh`、`POST /api/chatgpt-oauth/logout` | OpenAI 官方 Sign in with ChatGPT（OAuth 2.0 PKCE + `chatgpt.tokens.use.direct`），直连调用用户 ChatGPT 套餐额度与模型 |
-| ChatGPT 远程 MCP | `POST /mcp` + `/.well-known/oauth-*` | OAuth 2.1 PKCE，直接接入官方 ChatGPT 网页与 iPhone App |
+| ChatGPT 远程 MCP | `POST /mcp` + `/.well-known/oauth-*` | OAuth 2.1 PKCE，直接接入官方 ChatGPT 网页与 iPhone App；Claude Code 等 Agent 同样适用 |
+| MCP 调用记录与撤销 | `GET /api/mcp/logs`、`GET /api/mcp/logs/{id}`、`POST /api/mcp/logs/{id}/revert`、`GET /api/mcp/stats` | 查看 Agent 的每次 MCP 调用与记忆改动 diff，撤销写入（v0.49） |
+| 记忆可视化概览 | `GET /api/memories/overview` | 分类/月份/人物/情绪分布 + 知识图谱 + 最近快照（v0.49） |
 
 ---
 

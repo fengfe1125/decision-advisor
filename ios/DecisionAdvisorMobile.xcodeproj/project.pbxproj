@@ -11,6 +11,7 @@
 		320D86821AF0F15C4A60A1A4 /* AdvisorComposer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4D1133C7E278E792992E12D /* AdvisorComposer.swift */; };
 		4156708F457BCDEA495BA1FC /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 5B85F9F5CCFFF86E3751898B /* InfoPlist.xcstrings */; };
 		4688543D9F8429705794BAA5 /* AdvisorStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5C3E1EE2EAD1007E0C8FDB0 /* AdvisorStore.swift */; };
+		616A57F83BCD1CB27CC056AF /* AdvisorMCPLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C3D4F52C331535F96D03900 /* AdvisorMCPLog.swift */; };
 		63A719955AB3C8DFE7658287 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4D3FF0ECF35748154CE3DEC1 /* Assets.xcassets */; };
 		716D9F13CD436218806863E4 /* AdvisorModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26DBDFF4B5FEE6F583133906 /* AdvisorModel.swift */; };
 		757412D08CB36C58CDC61E79 /* AdvisorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6E963ED3A223936EFB08CB9 /* AdvisorApp.swift */; };
@@ -29,6 +30,7 @@
 		57EBD7035847CED0237CD913 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
 		5B85F9F5CCFFF86E3751898B /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		8B09BB1C971058DE82F584CD /* AdvisorHistoryDrawer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdvisorHistoryDrawer.swift; sourceTree = "<group>"; };
+		8C3D4F52C331535F96D03900 /* AdvisorMCPLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdvisorMCPLog.swift; sourceTree = "<group>"; };
 		8CCFC482C91E3EFD392FFE6C /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
 		B0DACED03132865420225C68 /* DecisionAdvisorMobile.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = DecisionAdvisorMobile.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B5C3E1EE2EAD1007E0C8FDB0 /* AdvisorStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdvisorStore.swift; sourceTree = "<group>"; };
@@ -48,6 +50,7 @@
 				B6E963ED3A223936EFB08CB9 /* AdvisorApp.swift */,
 				C4D1133C7E278E792992E12D /* AdvisorComposer.swift */,
 				8B09BB1C971058DE82F584CD /* AdvisorHistoryDrawer.swift */,
+				8C3D4F52C331535F96D03900 /* AdvisorMCPLog.swift */,
 				26DBDFF4B5FEE6F583133906 /* AdvisorModel.swift */,
 				FA66DD495EF8B29D66E8AC15 /* AdvisorSettings.swift */,
 				EEE8F443EF52C41C68AC8506 /* AdvisorSettingsModels.swift */,
@@ -163,6 +166,7 @@
 				757412D08CB36C58CDC61E79 /* AdvisorApp.swift in Sources */,
 				320D86821AF0F15C4A60A1A4 /* AdvisorComposer.swift in Sources */,
 				F5B4DCF27B63CACD2A240B3E /* AdvisorHistoryDrawer.swift in Sources */,
+				616A57F83BCD1CB27CC056AF /* AdvisorMCPLog.swift in Sources */,
 				716D9F13CD436218806863E4 /* AdvisorModel.swift in Sources */,
 				E1391158704BC14227CC82E3 /* AdvisorSettings.swift in Sources */,
 				F0E8D82803DA4FA332C61209 /* AdvisorSettingsModels.swift in Sources */,

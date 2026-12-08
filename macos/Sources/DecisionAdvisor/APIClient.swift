@@ -307,6 +307,37 @@ final class APIClient: Sendable {
         let _: DelResp = try await perform("/api/memories/file?\(comps.percentEncodedQuery ?? "")", method: "DELETE")
     }
 
+    // MARK: - MCP Audit Log (v0.49)
+
+    func fetchMCPLogs(kind: String = "", status: String = "", path: String = "", beforeId: Int? = nil) async throws -> MCPLogsResponse {
+        var comps = URLComponents()
+        var items = [URLQueryItem(name: "limit", value: "50")]
+        if !kind.isEmpty { items.append(URLQueryItem(name: "kind", value: kind)) }
+        if !status.isEmpty { items.append(URLQueryItem(name: "status", value: status)) }
+        if !path.isEmpty { items.append(URLQueryItem(name: "path", value: path)) }
+        if let beforeId { items.append(URLQueryItem(name: "before_id", value: String(beforeId))) }
+        comps.queryItems = items
+        return try await perform("/api/mcp/logs?\(comps.percentEncodedQuery ?? "")")
+    }
+
+    func fetchMCPLog(id: Int) async throws -> MCPLogEntry {
+        try await perform("/api/mcp/logs/\(id)")
+    }
+
+    func fetchMCPStats(days: Int = 14) async throws -> MCPStatsResponse {
+        var comps = URLComponents()
+        comps.queryItems = [
+            URLQueryItem(name: "days", value: String(days)),
+            URLQueryItem(name: "tz", value: TimeZone.current.identifier),
+        ]
+        return try await perform("/api/mcp/stats?\(comps.percentEncodedQuery ?? "")")
+    }
+
+    func revertMCPLog(id: Int) async throws -> MCPRevertResponse {
+        let data = try JSONSerialization.data(withJSONObject: ["source": "macos"])
+        return try await perform("/api/mcp/logs/\(id)/revert", method: "POST", body: data)
+    }
+
     func downloadVaultArchive() async throws -> Data {
         let req = try makeRequest("/api/vault/export", method: "GET")
         let data: Data

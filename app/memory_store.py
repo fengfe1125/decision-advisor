@@ -11,9 +11,340 @@ from typing import Any
 
 import yaml
 
+from .memory_links import link_target
+
 PRIVATE_BLOCK_RE = re.compile(r"<private>.*?</private>", re.DOTALL | re.IGNORECASE)
 WIKILINK_RE = re.compile(r"\[\[([^\]]+)\]\]")
 FRONTMATTER_RE = re.compile(r"^---\s*\n(.*?)\n---\s*\n?(.*)$", re.DOTALL)
+# Trailing annotations only: `周建民（爸爸）`, `周建民｜爸爸`, `周建民 / 爸爸`, `周建民 - 爸爸`. `·` and a bare
+# hyphen are part of names (`安娜·卡列尼娜`, `Jean-Paul`), so they are not separators.
+_PERSON_ANNOTATION_RE = re.compile(r"(?:[（(]([^）)]*)[）)]|\s*[|｜/／—]\s*(.*)|\s+-\s+(.*))$")
+
+# Common Chinese relationship/role prefixes attached directly in front of a person's name
+# (e.g. `妈妈沈秋梅` -> role `妈妈` + canonical `沈秋梅`, `前同事罗嘉` -> `前同事` + `罗嘉`).
+# Ordered longest-first so compound prefixes match before shorter ones.
+_RELATION_PREFIXES: tuple[str, ...] = (
+    "直属主管",
+    "直属领导",
+    "前同事",
+    "男朋友",
+    "女朋友",
+    "咨询师",
+    "合伙人",
+    "妈妈",
+    "母亲",
+    "老妈",
+    "我妈",
+    "爸爸",
+    "父亲",
+    "老爸",
+    "我爸",
+    "爷爷",
+    "奶奶",
+    "外公",
+    "外婆",
+    "姥姥",
+    "姥爷",
+    "哥哥",
+    "姐姐",
+    "弟弟",
+    "妹妹",
+    "伴侣",
+    "老公",
+    "老婆",
+    "男友",
+    "女友",
+    "爱人",
+    "妻子",
+    "丈夫",
+    "对象",
+    "好友",
+    "闺蜜",
+    "发小",
+    "朋友",
+    "同事",
+    "主管",
+    "领导",
+    "上司",
+    "老板",
+    "导师",
+    "老师",
+    "师父",
+    "医生",
+    "室友",
+    "房东",
+    "客户",
+)
+
+_CJK_NAME_RE = re.compile(r"^[\u4e00-\u9fff]{2,4}$")
+
+_KINSHIP_SYNONYM_GROUPS: tuple[tuple[str, ...], ...] = (
+    ("妈妈", "母亲", "老妈", "我妈"),
+    ("爸爸", "父亲", "老爸", "我爸"),
+    ("伴侣", "对象", "爱人"),
+    ("老公", "丈夫"),
+    ("老婆", "妻子"),
+    ("男友", "男朋友"),
+    ("女友", "女朋友"),
+    ("爷爷", "祖父"),
+    ("奶奶", "祖母"),
+    ("外公", "姥爷"),
+    ("外婆", "姥姥"),
+)
+
+_KINSHIP_SYNONYM_MAP: dict[str, tuple[str, ...]] = {
+    alias: group for group in _KINSHIP_SYNONYM_GROUPS for alias in group
+}
+
+# Only high-specificity roles (family/partner) are safe to resolve from a bare title like `妈妈` -> `沈秋梅`
+# when unique in the vault; generic roles like `同事`/`朋友` are kept literal unless explicitly paired.
+_UNIQUE_RESOLVABLE_ROLES: frozenset[str] = frozenset(_KINSHIP_SYNONYM_MAP.keys()) | frozenset(
+    {"哥哥", "姐姐", "弟弟", "妹妹", "直属主管", "直属领导"}
+)
+
+_SELF_PRONOUNS: frozenset[str] = frozenset({"我", "本人", "自己", "用户", "我本人"})
+
+_NON_SELF_NAME_WORDS: frozenset[str] = frozenset(
+    {
+        "自己", "本人", "用户", "目前", "现在", "平时", "主要", "负责", "一个", "本地",
+        "自由", "上班", "全职", "兼职", "售后", "运营", "交付", "跟单", "员工", "女生",
+        "男生", "男人", "女人", "孩子", "学生", "老师", "医生", "主管", "经理", "总监",
+        "程序", "设计", "产品", "妈妈", "爸爸", "母亲", "父亲", "伴侣", "对象", "朋友",
+        "同事", "领导", "老板", "就行", "就好", "即可", "可以", "比较", "自在", "名字",
+    }
+)
+
+_SELF_NAME_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"(?:叫我|称呼我(?:为)?)[「「“\"'\s]*([\u4e00-\u9fff]{2,3})(?=(?:就好|就行|即可|就可以|都可以|也行|吧|了|[」”\"'，。、！？\s]|$))"),
+    re.compile(r"我叫[「“\"'\s]*([\u4e00-\u9fff]{2,4})(?=(?:[」”\"'，。、！？\s]|今年|\d+岁|在|是|$))"),
+    re.compile(r"(?:姓名|称呼(?:偏好)?)[：:\s]+[「“\"']*([\u4e00-\u9fff]{2,4})(?=(?:[」”\"'，。、！？\s]|$))"),
+    re.compile(r"我是[「“\"'\s]*([\u4e00-\u9fff]{2,3})(?=(?:[，。、]|今年|\d+岁))"),
+)
+
+_RELATION_BODY_ROLE_RE = re.compile(
+    r"(?:^|[，。；\n\s])(?:([\u4e00-\u9fff]{2,4})\s*是\s*(?:我的?|用户的?)\s*(妈妈|母亲|老妈|爸爸|父亲|老爸|伴侣|对象|爱人|老公|老婆|丈夫|妻子|男友|女友|男朋友|女朋友|直属主管|直属领导|哥哥|姐姐|弟弟|妹妹))"
+)
+
+
+def split_person_role_and_name(name: str) -> tuple[str, list[str]]:
+    """Split a raw person label into ``(canonical_name, roles)``.
+
+    Examples:
+    - ``周建民（爸爸）`` -> ``("周建民", ["爸爸"])``
+    - ``周建民｜爸爸`` -> ``("周建民", ["爸爸"])``
+    - ``妈妈沈秋梅`` -> ``("沈秋梅", ["妈妈"])``
+    - ``妈妈`` -> ``("妈妈", ["妈妈"])``
+    - ``安娜·卡列尼娜`` -> ``("安娜·卡列尼娜", [])``
+    """
+    raw = str(name or "").strip()
+    if not raw:
+        return "", []
+
+    roles: list[str] = []
+    cleaned = raw
+    m = _PERSON_ANNOTATION_RE.search(cleaned)
+    if m:
+        note = next((g.strip() for g in m.groups() if g and g.strip()), "")
+        if note:
+            for part in re.split(r"[、，,/／|｜\s]+", note):
+                part = part.strip()
+                if part and part not in roles:
+                    roles.append(part)
+        stripped = cleaned[: m.start()].strip()
+        if stripped:
+            cleaned = stripped
+
+    for prefix in _RELATION_PREFIXES:
+        if cleaned.startswith(prefix) and len(cleaned) > len(prefix):
+            rest = cleaned[len(prefix) :].lstrip("：: ·-")
+            if _CJK_NAME_RE.match(rest):
+                if prefix not in roles:
+                    roles.append(prefix)
+                cleaned = rest
+                break
+
+    if cleaned in _UNIQUE_RESOLVABLE_ROLES and cleaned not in roles:
+        roles.append(cleaned)
+    return cleaned or raw, roles
+
+
+def normalize_person_name(name: str) -> str:
+    """Strip relationship annotations and prefixes: `周建民（爸爸）` -> `周建民`, `妈妈沈秋梅` -> `沈秋梅`."""
+    canonical, _ = split_person_role_and_name(name)
+    return canonical
+
+
+def extract_self_names(docs: list[MemoryDoc]) -> set[str]:
+    """Extract the user's own name / preferred form of address from ``00-核心自我/identity.md``."""
+    names: set[str] = set()
+    for d in docs:
+        if d.rel_path != "00-核心自我/identity.md":
+            continue
+        text = strip_private_blocks(d.body)
+        for pat in _SELF_NAME_PATTERNS:
+            for m in pat.finditer(text):
+                cand = m.group(1).strip()
+                # Trim accidental trailing modal particles if a shorter 2-char name had one attached
+                cand = re.sub(r"(?:就好|就行|即可|也行)$", "", cand).strip()
+                if len(cand) < 2 or len(cand) > 4:
+                    continue
+                if cand in _NON_SELF_NAME_WORDS or cand in _RELATION_PREFIXES:
+                    continue
+                if any(cand.startswith(bad) for bad in ("一个", "目前", "现在", "平时", "今年")):
+                    continue
+                names.add(cand)
+    return names
+
+
+@dataclass
+class PersonRegistry:
+    """Vault-wide canonical person entities, unambiguous role aliases, and user self-names."""
+
+    canonical_to_path: dict[str, str] = field(default_factory=dict)
+    alias_to_canonical: dict[str, str] = field(default_factory=dict)
+    canonical_aliases: dict[str, set[str]] = field(default_factory=dict)
+    self_names: set[str] = field(default_factory=set)
+
+    def is_self(self, name: str) -> bool:
+        raw = str(name or "").strip()
+        if not raw:
+            return True
+        if raw in _SELF_PRONOUNS or raw in self.self_names:
+            return True
+        norm = normalize_person_name(raw)
+        return norm in _SELF_PRONOUNS or norm in self.self_names
+
+    def resolve(self, name: str) -> str:
+        """Resolve a raw person mention to its canonical name, or ``""`` if it is the user."""
+        raw = str(name or "").strip()
+        if not raw or self.is_self(raw):
+            return ""
+        if raw in self.alias_to_canonical:
+            resolved = self.alias_to_canonical[raw]
+            return "" if resolved in self.self_names else resolved
+        norm = normalize_person_name(raw)
+        if not norm or norm in _SELF_PRONOUNS or norm in self.self_names:
+            return ""
+        if norm in self.alias_to_canonical:
+            resolved = self.alias_to_canonical[norm]
+            return "" if resolved in self.self_names else resolved
+        return norm
+
+    def clean_people(self, raw_people: list[str]) -> list[str]:
+        out: list[str] = []
+        seen: set[str] = set()
+        for item in raw_people:
+            resolved = self.resolve(str(item))
+            if resolved and resolved not in seen:
+                seen.add(resolved)
+                out.append(resolved)
+        return out
+
+
+def build_person_registry(docs: list[MemoryDoc]) -> PersonRegistry:
+    """Build a deterministic person entity & alias registry from vault documents."""
+    canonical_to_path: dict[str, str] = {}
+    alias_candidates: dict[str, set[str]] = {}
+    canonical_aliases: dict[str, set[str]] = {}
+
+    def _add_alias(alias: str, canonical: str) -> None:
+        a = alias.strip()
+        if not a or a == canonical or a in _SELF_PRONOUNS:
+            return
+        alias_candidates.setdefault(a, set()).add(canonical)
+
+    for d in docs:
+        if d.category != "03-重要关系":
+            continue
+        stem = Path(d.rel_path).stem
+        stem_canon, stem_roles = split_person_role_and_name(stem)
+        title_canon, title_roles = split_person_role_and_name(d.title)
+        # Prefer a real person name over a bare role word
+        if stem_canon and stem_canon not in _UNIQUE_RESOLVABLE_ROLES:
+            canonical = stem_canon
+        elif title_canon and title_canon not in _UNIQUE_RESOLVABLE_ROLES:
+            canonical = title_canon
+        else:
+            canonical = stem_canon or title_canon
+
+        # Also check body opener like `沈秋梅是我的妈妈`
+        body_roles: list[str] = []
+        body_head = strip_private_blocks(d.body)[:400]
+        for m in _RELATION_BODY_ROLE_RE.finditer(body_head):
+            b_name, b_role = m.group(1).strip(), m.group(2).strip()
+            if not canonical or canonical in _UNIQUE_RESOLVABLE_ROLES:
+                canonical = b_name
+            if b_name == canonical or b_name in (stem_canon, title_canon):
+                if b_role not in body_roles:
+                    body_roles.append(b_role)
+
+        if not canonical or len(canonical) < 2:
+            continue
+
+        canonical_to_path[canonical] = d.rel_path
+        canonical_aliases.setdefault(canonical, set()).add(canonical)
+        for raw_variant in (stem, d.title, stem_canon, title_canon):
+            if raw_variant and raw_variant != canonical:
+                _add_alias(raw_variant, canonical)
+
+        roles = list(dict.fromkeys(stem_roles + title_roles + body_roles))
+        for role in roles:
+            if role in _UNIQUE_RESOLVABLE_ROLES:
+                _add_alias(role, canonical)
+                for syn in _KINSHIP_SYNONYM_MAP.get(role, ()):
+                    _add_alias(syn, canonical)
+                # Also map combined prefix forms like `妈妈沈秋梅` -> `沈秋梅`
+                _add_alias(f"{role}{canonical}", canonical)
+
+    # Keep only 1-to-1 unambiguous aliases
+    alias_to_canonical: dict[str, str] = {}
+    for alias, targets in alias_candidates.items():
+        if len(targets) == 1:
+            target = next(iter(targets))
+            alias_to_canonical[alias] = target
+            canonical_aliases.setdefault(target, set()).add(alias)
+
+    # Extract user self-names, never colliding with a known relationship person
+    self_names = extract_self_names(docs) - set(canonical_to_path.keys())
+    return PersonRegistry(
+        canonical_to_path=canonical_to_path,
+        alias_to_canonical=alias_to_canonical,
+        canonical_aliases=canonical_aliases,
+        self_names=self_names,
+    )
+
+
+def normalize_frontmatter_people(content: str, registry: PersonRegistry | None = None) -> str:
+    """Deterministically normalize the ``people`` list in YAML frontmatter (remove self-names,
+    strip role prefixes/annotations, map unambiguous kinship aliases to canonical names)."""
+    text = (content or "").lstrip("\ufeff")
+    match = FRONTMATTER_RE.match(text)
+    if not match:
+        return content
+    fm_raw, body = match.group(1), match.group(2)
+    try:
+        fm = yaml.safe_load(fm_raw)
+        if not isinstance(fm, dict) or "people" not in fm:
+            return content
+    except Exception:
+        return content
+
+    raw_people = fm.get("people")
+    if isinstance(raw_people, str):
+        raw_list = [raw_people] if raw_people.strip() else []
+    elif isinstance(raw_people, list):
+        raw_list = [str(x).strip() for x in raw_people if str(x).strip()]
+    else:
+        return content
+
+    reg = registry or PersonRegistry()
+    cleaned = reg.clean_people(raw_list)
+    if cleaned == raw_list:
+        return content
+
+    fm["people"] = cleaned
+    dumped = yaml.safe_dump(fm, allow_unicode=True, sort_keys=False).strip()
+    return f"---\n{dumped}\n---\n{body}"
 
 CATEGORY_ORDER = [
     ("00-核心自我", "核心自我"),
@@ -89,6 +420,95 @@ def parse_markdown_doc(raw: str) -> tuple[dict[str, Any], str]:
     except Exception:
         parsed = {}
     return parsed, body
+
+
+_CORE_DEFAULT_TITLES: dict[str, str] = {
+    "00-核心自我/identity.md": "我是谁与当下阶段",
+    "00-核心自我/values.md": "核心价值观",
+    "00-核心自我/boundaries.md": "边界与红线",
+    "00-核心自我/patterns.md": "情绪与决策模式",
+    "00-核心自我/goals.md": "当下课题与目标",
+}
+
+_STRICT_PRIVATE_DIRS = {"00-核心自我", "03-重要关系"}
+
+
+def ensure_frontmatter(
+    rel_path: str,
+    content: str,
+    *,
+    title: str = "",
+    privacy: str = "",
+    recorded_at: str = "",
+) -> str:
+    """Deterministically ensure a memory markdown file carries valid YAML frontmatter
+    and privacy metadata (e.g. ``00-核心自我/values.md`` created without ``---``).
+
+    Skips ``_系统协议/`` and preserves existing frontmatter fields and exact body text.
+    """
+    text = (content or "").lstrip("\ufeff")
+    if not text.strip():
+        return content
+    norm_path = rel_path.strip().lstrip("/").replace("\\", "/")
+    top_dir = norm_path.split("/", 1)[0]
+    if top_dir == "_系统协议":
+        return content
+
+    today = recorded_at or datetime.now().strftime("%Y-%m-%d")
+    req_privacy = privacy.strip().lower() if privacy else ""
+    if req_privacy not in {"public", "normal", "private", "sensitive"}:
+        req_privacy = ""
+
+    match = FRONTMATTER_RE.match(text)
+    if match:
+        fm_raw, body = match.group(1), match.group(2)
+        try:
+            fm = yaml.safe_load(fm_raw)
+            if not isinstance(fm, dict):
+                fm = {}
+        except Exception:
+            fm = {}
+        extra_lines: list[str] = []
+        if not fm.get("title"):
+            resolved_title = _CORE_DEFAULT_TITLES.get(norm_path) or title or _extract_title({}, body, norm_path)
+            extra_lines.append(f"title: {yaml.safe_dump(resolved_title, allow_unicode=True).strip()}")
+        cur_priv = str(fm.get("privacy") or "").strip().lower()
+        target_priv = cur_priv or req_privacy or "private"
+        if top_dir in _STRICT_PRIVATE_DIRS and target_priv not in {"private", "sensitive"}:
+            target_priv = "private"
+        if not cur_priv:
+            extra_lines.append(f"privacy: {target_priv}")
+        elif target_priv != cur_priv:
+            fm_raw = re.sub(
+                r"(?m)^privacy:\s*.*$",
+                f"privacy: {target_priv}",
+                fm_raw,
+                count=1,
+            )
+        if top_dir in {"02-经历与感受", "04-决策实验室"} and not fm.get("recorded_at"):
+            extra_lines.append(f"recorded_at: {today}")
+        if not extra_lines and target_priv == cur_priv:
+            return content
+        new_fm = fm_raw.rstrip("\n")
+        if extra_lines:
+            new_fm = (new_fm + "\n" if new_fm else "") + "\n".join(extra_lines)
+        return f"---\n{new_fm}\n---\n{body}"
+
+    # No frontmatter block at all: prepend a clean, minimal YAML header.
+    resolved_title = _CORE_DEFAULT_TITLES.get(norm_path) or title or _extract_title({}, text, norm_path)
+    final_priv = req_privacy or "private"
+    if top_dir in _STRICT_PRIVATE_DIRS and final_priv not in {"private", "sensitive"}:
+        final_priv = "private"
+    fm_lines = [
+        f"title: {yaml.safe_dump(resolved_title, allow_unicode=True).strip()}",
+        f"privacy: {final_priv}",
+    ]
+    if top_dir not in {"00-核心自我"}:
+        fm_lines.append(f"recorded_at: {today}")
+    if top_dir in {"02-经历与感受", "04-决策实验室"}:
+        fm_lines.append("source: chat")
+    header = "---\n" + "\n".join(fm_lines) + "\n---\n\n"
+    return header + text.lstrip("\n")
 
 
 def _infer_category(rel_path: str) -> tuple[str, str]:
@@ -199,7 +619,7 @@ class MemoryStore:
         if isinstance(raw_people, str):
             raw_people = [raw_people]
         people = [str(p) for p in raw_people if p]
-        wikilinks = [m.strip() for m in WIKILINK_RE.findall(body)]
+        wikilinks = list(dict.fromkeys(t for t in (link_target(m) for m in WIKILINK_RE.findall(body)) if t))
         return MemoryDoc(
             rel_path=rel_path,
             title=title,

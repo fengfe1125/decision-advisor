@@ -4,6 +4,7 @@ enum AdvisorSection: String, CaseIterable, Identifiable, Sendable {
     case chat = "顾问对话"
     case memories = "记忆库"
     case inbox = "速记收件箱"
+    case mcpLog = "MCP 记录"
     case settings = "设置"
 
     var id: String { rawValue }
@@ -14,6 +15,7 @@ enum AdvisorSection: String, CaseIterable, Identifiable, Sendable {
         case .chat: return String(localized: "顾问对话")
         case .memories: return String(localized: "记忆库")
         case .inbox: return String(localized: "速记收件箱")
+        case .mcpLog: return String(localized: "MCP 记录")
         case .settings: return String(localized: "设置")
         }
     }
@@ -23,12 +25,13 @@ enum AdvisorSection: String, CaseIterable, Identifiable, Sendable {
         case .chat: return "bubble.left.and.text.bubble.right"
         case .memories: return "book.closed"
         case .inbox: return "tray.and.arrow.down"
+        case .mcpLog: return "point.3.connected.trianglepath.dotted"
         case .settings: return "gearshape"
         }
     }
 
     /// 侧边栏主导航中显示的分区（设置移到底部账号栏）。
-    static var navigationCases: [AdvisorSection] { [.chat, .memories, .inbox] }
+    static var navigationCases: [AdvisorSection] { [.chat, .memories, .inbox, .mcpLog] }
 }
 
 enum SettingsTab: String, CaseIterable, Identifiable, Sendable {

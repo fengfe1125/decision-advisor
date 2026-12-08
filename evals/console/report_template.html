@@ -1,0 +1,1376 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>__TITLE__</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f4f6f4; --surface-1: #fcfcfb; --surface-2: #f1f3f1; --border: #e1e0d9;
+    --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #85847f;
+    --good: #0ca30c; --good-ink: #006300; --good-soft: rgba(12, 163, 12, 0.10);
+    --warning: #fab219; --warning-ink: #8a5a00; --warning-soft: rgba(250, 178, 25, 0.16);
+    --critical: #d03b3b; --critical-soft: rgba(208, 59, 59, 0.10);
+    --accent: #2f9d73; --accent-soft: rgba(47, 157, 115, 0.12);
+    --blue: #3a6fd8; --blue-soft: rgba(58, 111, 216, 0.11);
+    --violet: #8a55c9; --violet-soft: rgba(138, 85, 201, 0.12);
+    --orange: #d9822b; --orange-soft: rgba(217, 130, 43, 0.13);
+    --none: #c9c8c1;
+    --diff-add: rgba(12, 163, 12, 0.10); --diff-del: rgba(208, 59, 59, 0.10);
+    --shadow: 0 1px 2px rgba(20, 40, 30, 0.05), 0 6px 24px rgba(20, 40, 30, 0.05);
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #121312; --surface-1: #1a1a19; --surface-2: #222321; --border: #2c2c2a;
+      --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8d8c85;
+      --good-ink: #3ccf3c; --good-soft: rgba(12, 163, 12, 0.18);
+      --warning-ink: #fab219; --warning-soft: rgba(250, 178, 25, 0.14);
+      --critical: #ef6a6a; --critical-soft: rgba(239, 106, 106, 0.14);
+      --accent: #4fc597; --accent-soft: rgba(79, 197, 151, 0.14);
+      --blue: #7fa6f5; --blue-soft: rgba(127, 166, 245, 0.14);
+      --violet: #b994ea; --violet-soft: rgba(185, 148, 234, 0.14);
+      --orange: #f0a35a; --orange-soft: rgba(240, 163, 90, 0.15);
+      --none: #45443f;
+      --diff-add: rgba(60, 207, 60, 0.13); --diff-del: rgba(239, 106, 106, 0.14);
+      --shadow: none;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #121312; --surface-1: #1a1a19; --surface-2: #222321; --border: #2c2c2a;
+    --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8d8c85;
+    --good-ink: #3ccf3c; --good-soft: rgba(12, 163, 12, 0.18);
+    --warning-ink: #fab219; --warning-soft: rgba(250, 178, 25, 0.14);
+    --critical: #ef6a6a; --critical-soft: rgba(239, 106, 106, 0.14);
+    --accent: #4fc597; --accent-soft: rgba(79, 197, 151, 0.14);
+    --blue: #7fa6f5; --blue-soft: rgba(127, 166, 245, 0.14);
+    --violet: #b994ea; --violet-soft: rgba(185, 148, 234, 0.14);
+    --orange: #f0a35a; --orange-soft: rgba(240, 163, 90, 0.15);
+    --none: #45443f;
+    --diff-add: rgba(60, 207, 60, 0.13); --diff-del: rgba(239, 106, 106, 0.14);
+    --shadow: none;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow-x: hidden; }
+  body {
+    font: 14px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+    background: var(--bg); color: var(--text-primary); -webkit-font-smoothing: antialiased;
+  }
+  .hidden { display: none !important; }
+  .spacer { flex: 1; min-width: 4px; }
+  .muted { color: var(--text-muted); }
+  .mono { font-family: var(--mono); font-size: 12px; }
+  .num { font-variant-numeric: tabular-nums; }
+  .hint { font-size: 12px; color: var(--text-muted); }
+  h2 { font-size: 15px; margin: 0; font-weight: 650; }
+  h3 { font-size: 13px; margin: 0; font-weight: 650; }
+
+  button {
+    font: inherit; font-size: 12.5px; padding: 5px 11px; border-radius: 8px; cursor: pointer;
+    background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border);
+    display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  }
+  button:hover { background: var(--surface-2); }
+  button.primary { background: var(--accent); color: #fff; border-color: transparent; font-weight: 600; }
+  button.primary:hover { filter: brightness(0.96); }
+  button.small { padding: 3px 9px; font-size: 12px; }
+  button.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 600; }
+  button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px;
+  }
+  input, select {
+    font: inherit; font-size: 12.5px; padding: 5px 9px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); min-width: 0;
+  }
+  .card {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px;
+    box-shadow: var(--shadow); padding: 14px; min-width: 0;
+  }
+  .badge {
+    font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px;
+    background: var(--surface-2); color: var(--text-secondary); white-space: nowrap; display: inline-flex; align-items: center;
+  }
+  .badge.ok { background: var(--good-soft); color: var(--good-ink); }
+  .badge.bad { background: var(--critical-soft); color: var(--critical); }
+  .badge.run { background: var(--accent-soft); color: var(--accent); }
+  .badge.warn { background: var(--warning-soft); color: var(--warning-ink); }
+  .badge.blue { background: var(--blue-soft); color: var(--blue); }
+  .badge.violet { background: var(--violet-soft); color: var(--violet); }
+  .badge.orange { background: var(--orange-soft); color: var(--orange); }
+
+  /* App-like adaptive viewport shell */
+  .shell {
+    width: 100%; max-width: 1920px; height: 100dvh; margin: 0 auto;
+    display: flex; flex-direction: column; overflow: hidden;
+    padding: 10px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left));
+    gap: 10px;
+  }
+  .topbar {
+    flex-shrink: 0; padding: 10px 14px; display: grid; gap: 8px;
+  }
+  .top-row {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0;
+  }
+  .top-name { font-size: 17px; font-weight: 700; white-space: nowrap; }
+  .top-sum {
+    color: var(--text-muted); font-size: 12.5px; min-width: 0; flex: 1;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .phases { display: flex; gap: 0; align-items: center; flex-shrink: 0; }
+  .phase { font-size: 11.5px; padding: 3px 10px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-muted); white-space: nowrap; }
+  .phase:first-child { border-radius: 999px 0 0 999px; }
+  .phase:last-child { border-radius: 0 999px 999px 0; }
+  .phase + .phase { border-left: none; }
+  .phase.done { color: var(--good-ink); background: var(--good-soft); }
+  .phase.cur { color: #fff; background: var(--accent); border-color: var(--accent); font-weight: 600; }
+
+  .top-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+  .mchip {
+    font-size: 11.5px; padding: 2px 8px; border-radius: 999px;
+    background: var(--surface-2); color: var(--text-secondary); white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .top-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+  /* Segmented switcher for medium (2-col) and mobile (1-col) */
+  .pane-switch {
+    display: none; flex-shrink: 0; gap: 4px; padding: 4px; border-radius: 10px;
+    background: var(--surface-2); border: 1px solid var(--border);
+  }
+  .pane-switch button {
+    flex: 1; justify-content: center; border: none; background: transparent;
+    color: var(--text-secondary); padding: 6px 10px; border-radius: 7px; font-weight: 500;
+  }
+  .pane-switch button.on {
+    background: var(--surface-1); color: var(--accent); font-weight: 650;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08);
+  }
+
+  /* 3-column workbench */
+  .bench {
+    flex: 1; min-height: 0; display: grid;
+    grid-template-columns: clamp(245px, 21vw, 330px) minmax(360px, 1fr) clamp(360px, 34vw, 560px);
+    gap: 12px; align-items: stretch;
+  }
+  .bench.ins-wide {
+    grid-template-columns: minmax(300px, 0.72fr) minmax(520px, 1.28fr);
+  }
+  .bench.ins-wide > #truth { display: none; }
+  .pane {
+    height: 100%; min-height: 0; min-width: 0; overflow-y: auto; overflow-x: hidden;
+    overscroll-behavior: contain;
+  }
+  .pane-head {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;
+  }
+
+  @media (max-width: 1119px) {
+    .bench {
+      grid-template-columns: minmax(0, 1fr) clamp(330px, 45vw, 480px);
+    }
+    .bench.ins-wide {
+      grid-template-columns: minmax(0, 1fr) clamp(330px, 45vw, 480px);
+    }
+    .bench.ins-wide > #truth { display: block; }
+    .pane-switch { display: flex; }
+    .pane-switch [data-pane="inspector"] { display: none; }
+    .bench[data-mpane="timeline"] > #truth { display: none; }
+    .bench[data-mpane="truth"] > #timeline { display: none; }
+    .bench[data-mpane="inspector"] > #truth { display: none; }
+  }
+  @media (max-width: 759px) {
+    .shell { padding: 8px max(8px, env(safe-area-inset-right)) 8px max(8px, env(safe-area-inset-left)); gap: 8px; }
+    .topbar { padding: 9px 11px; gap: 6px; }
+    .phases { display: none; }
+    .bench, .bench.ins-wide { grid-template-columns: minmax(0, 1fr); }
+    .pane-switch { display: flex; }
+    .pane-switch [data-pane="inspector"] { display: inline-flex; }
+    .bench > .pane { display: none; }
+    .bench[data-mpane="truth"] > #truth { display: block; }
+    .bench[data-mpane="timeline"] > #timeline { display: block; }
+    .bench[data-mpane="inspector"] > #inspector { display: block; }
+  }
+  @media (max-width: 679px) {
+    .top-sum { flex-basis: 100%; order: 3; }
+  }
+
+  /* Truth panel */
+  .cov { display: grid; gap: 8px; }
+  .stack { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--surface-2); }
+  .stack i { display: block; height: 100%; }
+  .c-captured { background: var(--good); } .c-partial { background: var(--warning); } .c-distorted { background: var(--violet); }
+  .c-missing { background: var(--critical); } .c-pending { background: var(--blue); } .c-hidden { background: var(--none); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11.5px; color: var(--text-secondary); }
+  .legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; background: var(--c); vertical-align: 0; }
+  .area { display: grid; grid-template-columns: 92px minmax(0, 1fr) 36px; gap: 8px; align-items: center; font-size: 12px; }
+  .area .stack { height: 7px; }
+  .facts { display: grid; gap: 2px; margin-top: 8px; }
+  .fact { display: grid; grid-template-columns: 10px minmax(0, 1fr); gap: 8px; padding: 6px 6px; border-radius: 8px; font-size: 12.5px; cursor: pointer; line-height: 1.45; }
+  .fact:hover { background: var(--surface-2); }
+  .fact.sel { background: var(--accent-soft); }
+  .fact .dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; }
+  .fact .meta { font-size: 11px; color: var(--text-muted); word-break: break-word; }
+  .fact.hidden-fact { color: var(--text-muted); }
+  .areahead { font-size: 11px; font-weight: 650; color: var(--text-muted); letter-spacing: .04em; margin: 10px 6px 2px; }
+  .ov-item {
+    display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 9px;
+    border: 1px solid var(--border); background: var(--surface-1); cursor: pointer; width: 100%; text-align: left;
+  }
+  .ov-item:hover { background: var(--surface-2); }
+
+  /* Timeline */
+  .tl { display: grid; gap: 10px; }
+  .stepdiv { display: flex; align-items: center; gap: 10px; font-size: 11.5px; color: var(--text-muted); font-weight: 650; margin-top: 6px; }
+  .stepdiv::before, .stepdiv::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+  .msg { display: grid; gap: 4px; max-width: 88%; }
+  .msg.me { justify-self: end; }
+  .msg .who { font-size: 11px; color: var(--text-muted); }
+  .msg.me .who { text-align: right; }
+  .bubble {
+    padding: 9px 13px; border-radius: 14px; font-size: 13.5px; white-space: pre-wrap;
+    word-break: break-word; background: var(--surface-1); border: 1px solid var(--border);
+  }
+  .msg.me .bubble { background: var(--accent); color: #fff; border-color: transparent; }
+  .msg.me.manual .bubble { background: var(--blue); }
+  .refs { display: flex; flex-wrap: wrap; gap: 4px; }
+  .ref {
+    font-size: 11px; padding: 1px 7px; border-radius: 6px; background: var(--surface-2);
+    color: var(--text-secondary); font-family: var(--mono); max-width: 100%; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap;
+  }
+  .ref.core { opacity: .7; }
+  .ref.hit { background: var(--good-soft); color: var(--good-ink); }
+  .ref.miss { background: var(--critical-soft); color: var(--critical); text-decoration: line-through; }
+  .ref.noise { background: var(--warning-soft); color: var(--warning-ink); }
+  .fchips { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+  .fchip {
+    font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--surface-1); color: var(--text-secondary); cursor: pointer;
+  }
+  .bgrow {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 7px 11px; border-radius: 10px;
+    border: 1px dashed var(--border); font-size: 12px; color: var(--text-secondary); cursor: pointer;
+    background: transparent; width: 100%; text-align: left; white-space: normal;
+  }
+  .bgrow:hover, .bgrow.sel { border-style: solid; border-color: var(--accent); background: var(--accent-soft); }
+  .score { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .probe {
+    border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: grid;
+    gap: 8px; background: var(--surface-1); cursor: pointer;
+  }
+  .probe.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .probe .ph { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .probe .q { font-size: 13px; white-space: pre-wrap; word-break: break-word; }
+  .probe .q.clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .mbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(95px, 1fr)); gap: 8px; }
+  .mbar div { font-size: 11px; color: var(--text-muted); }
+  .mbar b { display: block; font-size: 15px; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+  /* Inspector */
+  .tabs {
+    display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin: 0 -4px 12px;
+    padding: 0 4px; overflow-x: auto; scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    border: none; background: none; border-bottom: 2px solid transparent; border-radius: 0;
+    padding: 7px 9px; color: var(--text-secondary); font-size: 12.5px; flex-shrink: 0;
+  }
+  .tab:hover { background: transparent; color: var(--text-primary); }
+  .tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 650; }
+  .sec { display: grid; gap: 8px; margin-bottom: 14px; }
+  .sec > .lbl { font-size: 11.5px; color: var(--text-muted); font-weight: 650; letter-spacing: .03em; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .prop { border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; display: grid; gap: 6px; font-size: 12.5px; }
+  .prop.off { opacity: .6; border-style: dashed; }
+  .prop .ph { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .prop .path { font-family: var(--mono); font-size: 11.5px; word-break: break-all; }
+  details.fold > summary { cursor: pointer; font-size: 12px; color: var(--text-secondary); list-style: none; }
+  details.fold > summary::before { content: "▸ "; }
+  details.fold[open] > summary::before { content: "▾ "; }
+  pre.code {
+    margin: 6px 0 0; padding: 9px 11px; border-radius: 8px; background: var(--surface-2);
+    font: 11.5px/1.5 var(--mono); white-space: pre-wrap; word-break: break-word; max-height: 360px; overflow: auto;
+  }
+  .diff { margin-top: 6px; border-radius: 8px; background: var(--surface-2); font: 11.5px/1.55 var(--mono); max-height: 420px; overflow: auto; padding: 6px 0; }
+  .diff div { padding: 0 10px; white-space: pre-wrap; word-break: break-word; }
+  .diff .a { background: var(--diff-add); } .diff .a::before { content: "+ "; color: var(--good-ink); }
+  .diff .d { background: var(--diff-del); } .diff .d::before { content: "- "; color: var(--critical); }
+  .diff .fold { color: var(--text-muted); font-style: italic; }
+  .fileblock { border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; }
+  .fileblock .ph { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .verdict { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; font-size: 12.5px; padding: 7px 0; border-top: 1px solid var(--border); }
+  .verdict:first-child { border-top: none; }
+  .judgebox { border-radius: 10px; padding: 10px 12px; background: var(--surface-2); display: grid; gap: 6px; font-size: 12.5px; }
+  .judgebox .big { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .suggest { border-left: 3px solid var(--violet); padding: 6px 10px; background: var(--violet-soft); border-radius: 0 8px 8px 0; font-size: 12.5px; }
+  .vault { display: grid; gap: 1px; }
+  .vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 5px 6px; border-radius: 6px; cursor: pointer; font-size: 12px; align-items: center; }
+  .vrow:hover, .vrow.sel { background: var(--surface-2); }
+  .vrow.sel { outline: 1px solid var(--accent); }
+  .vrow .p { font-family: var(--mono); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vdir { font-size: 11px; font-weight: 650; color: var(--text-muted); margin: 8px 6px 2px; }
+  .llm { border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font-size: 12px; display: grid; gap: 5px; }
+  .empty { padding: 26px 14px; text-align: center; color: var(--text-muted); font-size: 13px; }
+
+  /* Report tab */
+  .rep { display: grid; gap: 12px; }
+  .rep-top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; }
+  .ring { width: 96px; height: 96px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 8px; }
+  .kpi { border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; background: var(--surface-1); }
+  .kpi span { font-size: 11.5px; color: var(--text-muted); display: block; }
+  .kpi b { font-size: 18px; font-variant-numeric: tabular-nums; }
+  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .chart { padding: 11px; }
+  .chart svg { width: 100%; height: auto; display: block; }
+  .chart svg text { fill: var(--text-secondary); font-size: 11px; }
+  .rec { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 12.5px; }
+  .rec:first-child { border-top: none; }
+  ul.plain { margin: 0; padding-left: 18px; font-size: 12.5px; display: grid; gap: 3px; }
+
+  /* Mindmap & Poster inside inspector */
+  .mm-toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .mm-stage-wrap {
+    position: relative; height: clamp(280px, 48vh, 540px); border-radius: 10px;
+    border: 1px solid var(--border); overflow: hidden; cursor: grab; touch-action: none;
+    background: radial-gradient(var(--border) 1px, transparent 1px) 0 0 / 20px 20px, var(--surface-2);
+  }
+  .mm-stage-wrap:active { cursor: grabbing; }
+  .mm-stage { transform-origin: 0 0; display: inline-block; }
+  .poster-box img, .poster-box svg {
+    max-width: 100%; width: 100%; height: auto; display: block;
+    border-radius: 10px; border: 1px solid var(--border);
+  }
+
+  /* Lightbox modal for full-screen mindmap */
+  .modal-bd {
+    position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 90;
+    display: flex; align-items: center; justify-content: center; padding: 14px;
+  }
+  .modal-fs {
+    width: min(1440px, 100%); height: min(92dvh, 920px); background: var(--surface-1);
+    border: 1px solid var(--border); border-radius: 14px; padding: 12px;
+    display: flex; flex-direction: column; gap: 10px; box-shadow: 0 24px 70px rgba(0,0,0,.35);
+  }
+  .modal-fs .mm-stage-wrap { flex: 1; height: auto; }
+
+  /* Print */
+  @media print {
+    html, body { height: auto !important; overflow: visible !important; background: #fff !important; color: #000 !important; }
+    .shell { height: auto !important; overflow: visible !important; display: block !important; padding: 0 !important; }
+    .no-print, .pane-switch, .mm-toolbar { display: none !important; }
+    .bench, .bench.ins-wide { display: block !important; }
+    .bench > .pane, .bench > #truth { display: block !important; height: auto !important; overflow: visible !important; margin-bottom: 14px !important; box-shadow: none !important; break-inside: avoid-page; }
+    .card { box-shadow: none !important; }
+    pre.code, .diff { max-height: none !important; overflow: visible !important; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="card topbar">
+    <div class="top-row">
+      <span class="top-name" id="top-name">整体报告</span>
+      <span class="badge run" id="top-score" style="display:none"></span>
+      <span class="badge">离线整体报告</span>
+      <span class="top-sum" id="top-sum"></span>
+      <div class="phases" id="top-phases"></div>
+    </div>
+    <div class="top-meta">
+      <div id="top-chips" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"></div>
+      <span class="spacer"></span>
+      <div class="top-actions no-print" id="top-actions"></div>
+    </div>
+  </header>
+
+  <nav class="pane-switch no-print" id="pane-switch" aria-label="视图切换">
+    <button type="button" data-pane="truth">真相档案</button>
+    <button type="button" data-pane="timeline" class="on">对话与压测</button>
+    <button type="button" data-pane="inspector">详情与总评</button>
+  </nav>
+
+  <main class="bench" id="bench" data-mpane="timeline">
+    <aside class="card pane" id="truth" aria-label="人物真相档案"></aside>
+    <section class="card pane" id="timeline" aria-label="对话与压测"></section>
+    <aside class="card pane inspector" id="inspector" aria-label="后台写入与评审"></aside>
+  </main>
+</div>
+
+<div id="mmModal" class="modal-bd hidden" role="dialog" aria-modal="true" aria-label="全屏思维导图"></div>
+
+<template id="tpl-mindmap-svg">__MINDMAP_SVG__</template>
+<template id="tpl-poster">__POSTER_HTML__</template>
+<script id="report-data" type="application/json">__REPORT_DATA_JSON__</script>
+
+<script>
+(() => {
+  const DATA = JSON.parse(document.getElementById("report-data").textContent || "{}");
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const pct = (v) => (v == null ? "—" : `${Math.round(v * 100)}%`);
+
+  const AREA = {
+    identity: "身份与阶段", values: "价值观", boundaries: "红线底线", patterns: "情绪与决策模式", goals: "目标与课题",
+    relationships: "重要关系", experiences: "经历事件", decisions: "正在权衡", feelings: "身体感受/情绪信号", preferences: "习惯与偏好"
+  };
+  const V = {
+    captured: ["已记住", "ok", "c-captured"], partial: ["记了一部分", "warn", "c-partial"],
+    distorted: ["记错了", "violet", "c-distorted"], missing: ["没记下", "bad", "c-missing"],
+    pending: ["待评审", "blue", "c-pending"], hidden: ["未透露", "", "c-hidden"]
+  };
+  const STYLE = { long: ["量大", "blue"], repeat: ["重复", "violet"], oblique: ["隐晦", "orange"], feeling: ["说感觉", "warn"] };
+  const ISSUE = { hallucination: "编造", wrong_place: "放错位置", duplicate: "重复建档", privacy: "隐私", attribution: "张冠李戴", broken_link: "失效双链", regression: "记忆回退", other: "其他" };
+  const ACT = { create: "新建", update: "改写", append: "追加", delete: "删除" };
+  const DEDUP = { store: "确认新内容", skip: "判为重复·不勾选", merge: "合并进原文", update: "改为更新" };
+  const STAGE = {
+    chat: "对话回复", extract: "提炼提案", dedup: "去重判定", jev: "JEV 分类",
+    simulate: "模拟用户", judge: "评审", plan: "设计压测", report: "总评", profile: "生成档案", generate: "生成人物"
+  };
+
+  /* ---------- normalize & merge data ---------- */
+  const steps = new Map();
+  const stepOf = (n) => { if (!steps.has(n)) steps.set(n, { n }); return steps.get(n); };
+  const probes = new Map();
+  const plan = [];
+  const planIds = new Set();
+  let reportObj = null;
+
+  for (const e of (DATA.events || [])) {
+    if (e.type === "advisor") stepOf(e.step).advisor = e;
+    else if (e.type === "user") stepOf(e.step).user = e;
+    else if (e.type === "step_start") stepOf(e.step).start = e;
+    else if (e.type === "proposals") stepOf(e.step).proposals = e;
+    else if (e.type === "write") stepOf(e.step).write = e;
+    else if (e.type === "judge") stepOf(e.step).judge = e;
+    else if (e.type === "step_end") stepOf(e.step).end = e;
+    else if (e.type === "probe_plan") {
+      for (const p of (e.probes || [])) {
+        if (p && p.id && !planIds.has(p.id)) { planIds.add(p.id); plan.push(p); }
+      }
+    } else if (e.type === "probe" && e.id) {
+      probes.set(e.id, e);
+    } else if (e.type === "report") {
+      reportObj = e;
+    }
+  }
+  for (const p of ((DATA.state && DATA.state.probes) || [])) {
+    if (!p || !p.id) continue;
+    if (!planIds.has(p.id)) { planIds.add(p.id); plan.push(p); }
+    if (p.done && !probes.has(p.id)) probes.set(p.id, p);
+  }
+  if (!reportObj && DATA.report) reportObj = DATA.report;
+  if (reportObj && !reportObj.probe_stats && DATA.probe_stats) {
+    reportObj = { ...reportObj, probe_stats: DATA.probe_stats };
+  }
+
+  const hasPoster = !!($("tpl-poster").content.children.length || $("tpl-poster").innerHTML.trim());
+  const factsList = (DATA.profile && DATA.profile.facts) || [];
+  const sortedStepNums = [...steps.keys()].sort((a, b) => a - b);
+  const lastStepNum = sortedStepNums.length ? sortedStepNums[sortedStepNums.length - 1] : null;
+
+  const S = {
+    sel: reportObj ? { kind: "report" } : lastStepNum != null ? { kind: "step", n: lastStepNum } : plan.length ? { kind: "probe", id: plan[0].id } : { kind: "vault" },
+    tab: reportObj ? "report" : lastStepNum != null ? "write" : plan.length ? "probe" : "vault",
+    selFact: null,
+    factFilter: "all",
+    vaultQuery: "",
+    vaultDir: "",
+    vaultPath: ((DATA.vault_files || [])[0] || {}).path || null,
+    vaultMode: "raw",
+    llmScope: "all",
+    llmStage: "all",
+    insWide: false,
+    mpane: "timeline",
+    theme: "auto"
+  };
+
+  function isNarrow1Col() { return window.matchMedia("(max-width: 759px)").matches; }
+  function isTwoCol() { return window.matchMedia("(min-width: 760px) and (max-width: 1119px)").matches; }
+  function setMobilePane(pane) {
+    S.mpane = pane;
+    $("bench").dataset.mpane = pane;
+    document.querySelectorAll("#pane-switch button").forEach((b) => b.classList.toggle("on", b.dataset.pane === pane));
+  }
+  function focusInspector(tab, sel) {
+    if (sel !== undefined) S.sel = sel;
+    if (tab) S.tab = tab;
+    if (isNarrow1Col()) setMobilePane("inspector");
+    renderTimeline();
+    renderInspector();
+  }
+
+  /* ---------- truth helpers ---------- */
+  function factStatus(fid) {
+    const st = DATA.state && DATA.state.facts && DATA.state.facts[fid];
+    if (!st) return "hidden";
+    return V[st.verdict] ? st.verdict : "pending";
+  }
+  function coverage() {
+    const tot = { n: factsList.length }, areas = {};
+    for (const f of factsList) {
+      const s = factStatus(f.id);
+      tot[s] = (tot[s] || 0) + 1;
+      const a = areas[f.area] || (areas[f.area] = { n: 0 });
+      a.n++; a[s] = (a[s] || 0) + 1;
+    }
+    return { tot, areas };
+  }
+  function stackHtml(c, n) {
+    const denom = n || 1;
+    return `<div class="stack">${["captured", "partial", "distorted", "missing", "pending", "hidden"]
+      .map((k) => c[k] ? `<i class="${V[k][2]}" style="width:${(c[k] / denom) * 100}%" title="${V[k][0]} ${c[k]}"></i>` : "").join("")}</div>`;
+  }
+
+  /* ---------- topbar ---------- */
+  function renderTopbar() {
+    const st = DATA.stats || {};
+    $("top-name").textContent = DATA.name || "整体报告";
+    if (reportObj && reportObj.overall != null) {
+      $("top-score").style.display = "inline-flex";
+      $("top-score").textContent = `总评 ${reportObj.overall} 分`;
+      $("top-score").className = `badge ${reportObj.overall >= 80 ? "ok" : reportObj.overall >= 60 ? "warn" : "bad"}`;
+    }
+    $("top-sum").textContent = DATA.summary || (reportObj && reportObj.verdict) || "";
+    $("top-sum").title = $("top-sum").textContent;
+
+    if (DATA.is_journey || factsList.length) {
+      const phase = (DATA.state && DATA.state.phase) || (reportObj ? "done" : plan.length ? "probe" : "onboard");
+      const order = ["new", "onboard", "probe", "done"], cur = Math.max(0, order.indexOf(phase));
+      $("top-phases").innerHTML = ["生成档案", "逐步建档", "召回压测", "总评"]
+        .map((t, i) => `<span class="phase ${i < cur ? "done" : i === cur || (cur === 3 && i === 3) ? "cur" : ""}">${i + 1} ${t}</span>`).join("");
+    } else {
+      $("top-phases").innerHTML = "";
+    }
+
+    const totalTok = (st.input_tokens || 0) + (st.output_tokens || 0);
+    const chips = [
+      `记忆 ${st.vault_total || 0} 篇`,
+      factsList.length ? `记住率 ${pct(st.capture_rate)} (${st.facts_captured || 0}/${st.facts_disclosed || 0})` : `消息 ${st.db_messages || 0} 条`,
+      st.probes_total ? `压测 ${st.probes_done || 0}/${st.probes_total}` : "",
+      `调用 ${st.llm_calls || 0} 次 · ${totalTok.toLocaleString()} tok`,
+      `导出 ${(DATA.exported_at || "").replace("T", " ").slice(0, 16)}`
+    ].filter(Boolean);
+    $("top-chips").innerHTML = chips.map((c) => `<span class="mchip">${esc(c)}</span>`).join("");
+
+    let acts = "";
+    if (reportObj) acts += `<button type="button" class="small" id="btn-go-report">总评</button>`;
+    acts += `<button type="button" class="small" id="btn-go-mm">思维导图</button>`;
+    if (hasPoster) acts += `<button type="button" class="small" id="btn-go-poster">GPT 海报</button>`;
+    acts += `<button type="button" class="small" id="btn-go-vault">记忆库</button>`;
+    acts += `<button type="button" class="small" id="btn-go-llm">模型调用</button>`;
+    acts += `<button type="button" class="small" id="btn-theme">主题</button>`;
+    acts += `<button type="button" class="small primary" onclick="window.print()">打印 / PDF</button>`;
+    $("top-actions").innerHTML = acts;
+
+    if ($("btn-go-report")) $("btn-go-report").onclick = () => focusInspector("report", { kind: "report" });
+    $("btn-go-mm").onclick = () => focusInspector("mindmap");
+    if ($("btn-go-poster")) $("btn-go-poster").onclick = () => focusInspector("poster");
+    $("btn-go-vault").onclick = () => focusInspector("vault");
+    $("btn-go-llm").onclick = () => { S.llmScope = "all"; focusInspector("llm"); };
+    $("btn-theme").onclick = toggleTheme;
+
+    if (!factsList.length) {
+      document.querySelector('#pane-switch [data-pane="truth"]').textContent = "档案概览";
+      document.querySelector('#pane-switch [data-pane="timeline"]').textContent = "对话记录";
+    }
+  }
+
+  function toggleTheme() {
+    const root = document.documentElement;
+    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const cur = root.dataset.theme || (prefersDark ? "dark" : "light");
+    const next = cur === "dark" ? "light" : "dark";
+    root.dataset.theme = next;
+    S.theme = next;
+  }
+
+  /* ---------- left: truth or overview ---------- */
+  function renderTruth() {
+    if (!factsList.length) {
+      renderNonJourneyOverview();
+      return;
+    }
+    const { tot, areas } = coverage(), n = tot.n;
+    const disclosed = n - (tot.hidden || 0);
+    let h = `<div class="pane-head"><h2>人物真相档案</h2><span class="hint">顾问看不到</span><span class="spacer"></span>
+      <button type="button" class="small ${S.factFilter === "all" ? "active" : ""}" data-ff="all">全部</button>
+      <button type="button" class="small ${S.factFilter === "gap" ? "active" : ""}" data-ff="gap">未完全记住</button></div>
+      ${DATA.voice ? `<div class="hint" style="margin:-4px 0 8px">说话风格：${esc(DATA.voice)}</div>` : ""}
+      <div class="cov"><div style="display:flex;justify-content:space-between;font-size:12.5px"><span>已透露 <b class="num">${disclosed}</b>/${n}</span>
+      <span>已记住 <b class="num" style="color:var(--good-ink)">${tot.captured || 0}</b>（${pct(disclosed ? (tot.captured || 0) / disclosed : null)}）</span></div>
+      ${stackHtml(tot, n)}
+      <div class="legend">${["captured", "partial", "distorted", "missing", "pending", "hidden"].map((k) => `<span style="--c:var(--${{ captured: "good", partial: "warning", distorted: "violet", missing: "critical", pending: "blue", hidden: "none" }[k]})">${V[k][0]} ${tot[k] || 0}</span>`).join("")}</div>
+      <div style="display:grid;gap:5px;margin-top:4px">${Object.keys(AREA).filter((a) => areas[a]).map((a) => `<div class="area"><span>${AREA[a]}</span>${stackHtml(areas[a], areas[a].n)}<span class="hint num" style="text-align:right">${areas[a].captured || 0}/${areas[a].n}</span></div>`).join("")}</div></div>
+      <div class="facts">`;
+    for (const a of Object.keys(AREA)) {
+      const list = factsList.filter((f) => f.area === a && (S.factFilter === "all" || factStatus(f.id) !== "captured"));
+      if (!list.length) continue;
+      h += `<div class="areahead">${AREA[a]}</div>`;
+      for (const f of list) {
+        const s = factStatus(f.id), st = DATA.state && DATA.state.facts && DATA.state.facts[f.id];
+        h += `<div class="fact ${s === "hidden" ? "hidden-fact" : ""} ${S.selFact === f.id ? "sel" : ""}" data-fid="${esc(f.id)}" title="${esc((st && st.note) || "")}">
+          <span class="dot ${V[s][2]}"></span><div>${esc(f.text)}<div class="meta">${esc(f.id)} · ${V[s][0]}${st ? ` · 第 ${st.disclosed_step} 步说` : ""}${st && st.where && st.where.length ? ` · ${esc(st.where.map((p) => p.split("/").pop()).join("、"))}` : ""}</div></div></div>`;
+      }
+    }
+    $("truth").innerHTML = h + "</div>";
+    $("truth").querySelectorAll("[data-ff]").forEach((b) => { b.onclick = () => { S.factFilter = b.dataset.ff; renderTruth(); }; });
+    $("truth").querySelectorAll(".fact").forEach((el) => { el.onclick = () => selectFact(el.dataset.fid); });
+  }
+
+  function renderNonJourneyOverview() {
+    const st = DATA.stats || {};
+    const sessions = DATA.sqlite_sessions || [];
+    const dirs = {};
+    for (const f of (DATA.vault_files || [])) {
+      if (f.status === "removed") continue;
+      const d = f.top_dir || "根目录";
+      dirs[d] = (dirs[d] || 0) + 1;
+    }
+    let h = `<div class="pane-head"><h2>人物档案概览</h2><span class="badge">沙盒评测</span></div>
+      <div style="font-size:13px;margin-bottom:10px">${esc(DATA.summary || "暂无人物简介")}</div>
+      <div class="kpis" style="margin-bottom:12px">
+        <div class="kpi"><span>记忆文件</span><b>${st.vault_total || 0}</b></div>
+        <div class="kpi"><span>沙盒会话</span><b>${st.sessions || 0}</b></div>
+        <div class="kpi"><span>消息数</span><b>${st.db_messages || 0}</b></div>
+        <div class="kpi"><span>模型调用</span><b>${st.llm_calls || 0}</b></div>
+      </div>`;
+    if (sessions.length) {
+      h += `<div class="sec"><div class="lbl">会话快速跳转</div>`;
+      for (const s of sessions) {
+        h += `<button type="button" class="ov-item" data-jump-sess="${esc(s.session_id)}"><span class="badge blue">${esc(s.mode || "chat")}</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.title)}</span><span class="hint num">${(s.messages || []).length} 条</span></button>`;
+      }
+      h += `</div>`;
+    }
+    const dirEntries = Object.entries(dirs);
+    if (dirEntries.length) {
+      h += `<div class="sec"><div class="lbl">记忆库目录</div>`;
+      for (const [d, cnt] of dirEntries) {
+        h += `<button type="button" class="ov-item" data-jump-dir="${esc(d)}"><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d)}</span><span class="badge">${cnt} 篇</span></button>`;
+      }
+      h += `</div>`;
+    }
+    $("truth").innerHTML = h;
+    $("truth").querySelectorAll("[data-jump-sess]").forEach((b) => {
+      b.onclick = () => {
+        if (isNarrow1Col()) setMobilePane("timeline");
+        else if (isTwoCol()) setMobilePane("timeline");
+        document.querySelector(`[data-session="${CSS.escape(b.dataset.jumpSess)}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+    });
+    $("truth").querySelectorAll("[data-jump-dir]").forEach((b) => {
+      b.onclick = () => { S.vaultDir = b.dataset.jumpDir; S.vaultQuery = ""; focusInspector("vault"); };
+    });
+  }
+
+  function selectFact(fid) {
+    S.selFact = S.selFact === fid ? null : fid;
+    const st = DATA.state && DATA.state.facts && DATA.state.facts[fid];
+    if (S.selFact && st) {
+      S.sel = { kind: "step", n: st.judged_step || st.disclosed_step };
+      S.tab = "judge";
+    }
+    renderTruth(); renderTimeline(); renderInspector();
+    if (S.selFact && st) {
+      if (isNarrow1Col() || isTwoCol()) setMobilePane("timeline");
+      const target = $("timeline").querySelector(`[data-step="${st.disclosed_step}"]`);
+      if (target) target.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+  }
+
+  /* ---------- center: timeline ---------- */
+  function factChips(ids) {
+    const fMap = Object.fromEntries(factsList.map((f) => [f.id, f]));
+    return ids.map((id) => {
+      const s = factStatus(id);
+      const col = { captured: "good", partial: "warning", distorted: "violet", missing: "critical", pending: "blue", hidden: "border" }[s];
+      return `<span class="fchip" data-fid="${esc(id)}" title="${esc((fMap[id] && fMap[id].text) || "")}" style="border-color:var(--${col})">${esc(id)} · ${V[s][0]}</span>`;
+    }).join("");
+  }
+  function refsHtml(refs, mark) {
+    const core = (refs || []).filter((r) => r.source === "核心自我");
+    const got = (refs || []).filter((r) => r.source !== "核心自我");
+    let h = got.map((r) => `<span class="ref ${mark ? mark(r.path) : ""}" title="${esc(r.path)}\n${esc((r.reasons || []).join("、"))}">${esc(r.title || r.path)}</span>`).join("");
+    if (core.length) h += `<span class="ref core" title="${esc(core.map((r) => r.path).join("\n"))}">核心自我 ×${core.length}</span>`;
+    return h ? `<div class="refs">${h}</div>` : "";
+  }
+  function stepSummary(s) {
+    const props = (s.proposals && s.proposals.items) || [], chosen = props.filter((p) => p.chosen).length;
+    const files = (s.write && s.write.files) || [];
+    const j = s.judge;
+    const bits = [];
+    if (s.proposals) bits.push(`提炼 ${props.length} 条提案${props.length ? `（采纳 ${chosen}）` : ""}`);
+    if (s.write) bits.push(files.length ? `写入 ${files.length} 个文件` : "没有写入");
+    if (j && j.score != null) bits.push(`评审 <span class="score" style="color:var(--${j.score >= 8 ? "good-ink" : j.score >= 5 ? "warning-ink" : "critical"})">${j.score}/10</span>`);
+    if (j && j.issues && j.issues.length) bits.push(`<span class="badge bad">${j.issues.length} 个问题</span>`);
+    return bits.join(" · ") || "点击查看后台详情";
+  }
+
+  function renderTimeline() {
+    const name = DATA.name || "用户";
+    if (!sortedStepNums.length && !plan.length) {
+      const sessions = DATA.sqlite_sessions || [];
+      if (!sessions.length) {
+        $("timeline").innerHTML = `<div class="pane-head"><h2>对话记录</h2></div><div class="empty">暂无对话或压测记录。</div>`;
+        return;
+      }
+      let h = `<div class="pane-head"><h2>对话记录</h2><span class="hint">${sessions.length} 个沙盒会话</span></div><div class="tl">`;
+      for (const s of sessions) {
+        h += `<div class="stepdiv" data-session="${esc(s.session_id)}">${esc(s.title)} · ${esc(s.mode || "chat")}</div>`;
+        for (const m of (s.messages || [])) {
+          const isMe = m.role === "user";
+          h += `<div class="msg ${isMe ? "me" : ""}"><div class="who">${isMe ? esc(name) : "顾问"}${m.model ? ` · ${esc(m.model)}` : ""}${m.time ? ` · ${esc(m.time)}` : ""}</div>`;
+          if (m.reasoning) h += `<details class="fold"><summary>思考过程</summary><pre class="code">${esc(m.reasoning)}</pre></details>`;
+          h += `<div class="bubble">${esc(m.content || "")}</div>${refsHtml(m.references || [])}</div>`;
+        }
+      }
+      h += `</div>`;
+      $("timeline").innerHTML = h;
+      return;
+    }
+
+    let h = `<div class="pane-head"><h2>对话</h2><span class="hint">点灰色虚线「后台」行、压测卡片或总评，在右侧查看详情</span></div><div class="tl">`;
+    for (const n of sortedStepNums) {
+      const s = steps.get(n);
+      if (s.n > 0) h += `<div class="stepdiv" data-step="${s.n}">第 ${s.n} 步</div>`;
+      if (s.user) {
+        h += `<div class="msg me ${s.user.manual ? "manual" : ""}"><div class="who">${esc(name)}${s.user.manual ? "（手动插话）" : "（GPT 模拟）"}</div>
+          <div class="bubble">${esc(s.user.text)}</div>
+          ${s.user.fact_ids && s.user.fact_ids.length ? `<div class="fchips">${factChips(s.user.fact_ids)}</div>` : ""}
+          ${s.user.intent && !s.user.manual ? `<div class="hint" style="text-align:right">意图：${esc(s.user.intent)}</div>` : ""}</div>`;
+      }
+      if (s.advisor) {
+        h += `<div class="msg"><div class="who">顾问${s.advisor.seconds ? ` · ${s.advisor.seconds}s` : ""}${s.n === 0 ? " · 开场" : ""}</div>
+          <div class="bubble">${esc(s.advisor.text)}</div>${refsHtml(s.advisor.references || [])}</div>`;
+      }
+      if (s.n > 0) {
+        const isSel = S.sel && S.sel.kind === "step" && S.sel.n === s.n;
+        h += `<button type="button" class="bgrow ${isSel ? "sel" : ""}" data-sel-step="${s.n}"><span>后台</span>${stepSummary(s)}</button>`;
+      }
+    }
+    h += `</div>`;
+
+    if (plan.length) {
+      h += `<div class="pane-head" style="margin-top:20px"><h2>召回压测</h2><span class="hint">绿=命中预期 · 红删除线=漏召回 · 黄=无关</span></div><div class="tl">`;
+      for (const p of plan) {
+        const r = probes.get(p.id), m = r && r.metrics, jd = r && r.judge;
+        const mark = r ? (path) => ((r.expected || []).includes(path) ? "hit" : jd && (jd.noise || []).includes(path) ? "noise" : "") : null;
+        const isSel = S.sel && S.sel.kind === "probe" && S.sel.id === p.id;
+        const turnRefs = (r && r.turns && r.turns[0] && r.turns[0].references) || [];
+        const missHtml = r ? (r.expected || []).filter((x) => !(r.retrieved || []).includes(x))
+          .map((x) => `<span class="ref miss" title="${esc(x)}">${esc(x.split("/").pop())}</span>`).join("") : "";
+        const stInfo = STYLE[p.style] || [p.style || "压测", ""];
+        h += `<div class="probe ${isSel ? "sel" : ""}" data-probe="${esc(p.id)}" tabindex="0">
+          <div class="ph"><span class="mono">${esc(p.id)}</span><span class="badge ${stInfo[1]}">${esc(stInfo[0])}</span>
+          ${(p.turns || []).length > 1 ? `<span class="hint">${p.turns.length} 轮</span>` : ""}<span class="hint">${esc(p.why)}</span><span class="spacer"></span>
+          ${r && m ? `<span class="badge ${m.recall == null ? "" : m.recall >= 1 ? "ok" : m.recall > 0 ? "warn" : "bad"}">召回 ${pct(m.recall)}</span>` : '<span class="badge">未完成</span>'}</div>
+          <div class="q clamp">${esc((p.turns || []).join("\n— "))}</div>
+          ${r && jd ? `<div class="refs">${refsHtml(turnRefs, mark).replace(/^<div class="refs">|<\/div>$/g, "")}${missHtml}</div>
+          <div class="hint">检索 ${jd.retrieval_score}/10 · 回复 ${jd.reply_score}/10${jd.hallucination ? " · <b style='color:var(--critical)'>回复有编造</b>" : ""} · ${esc(jd.comment)}</div>`
+          : `<div class="hint">预期召回：${(p.expected_paths || []).map((x) => esc(x.split("/").pop())).join("、") || "（只考核心自我）"}</div>`}
+        </div>`;
+      }
+      h += `</div>`;
+    }
+
+    if (reportObj) {
+      const isSel = S.sel && S.sel.kind === "report";
+      h += `<button type="button" class="bgrow ${isSel ? "sel" : ""}" id="openReport" style="margin-top:16px;justify-content:center">
+        <b>总评 ${reportObj.overall ?? "—"} 分</b> · ${esc(reportObj.verdict || "")} · 查看图表与建议 ▸</button>`;
+    }
+
+    $("timeline").innerHTML = h;
+    $("timeline").querySelectorAll("[data-sel-step]").forEach((el) => {
+      el.onclick = () => {
+        const nextTab = (S.tab === "judge" || S.tab === "write") ? S.tab : "write";
+        focusInspector(nextTab, { kind: "step", n: Number(el.dataset.selStep) });
+      };
+    });
+    $("timeline").querySelectorAll("[data-probe]").forEach((el) => {
+      el.onclick = () => focusInspector("probe", { kind: "probe", id: el.dataset.probe });
+      el.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); el.click(); } };
+    });
+    $("timeline").querySelectorAll(".fchip").forEach((el) => {
+      el.onclick = (e) => { e.stopPropagation(); selectFact(el.dataset.fid); };
+    });
+    if ($("openReport")) $("openReport").onclick = () => focusInspector("report", { kind: "report" });
+  }
+
+  /* ---------- right: inspector ---------- */
+  function renderInspector() {
+    const sel = S.sel;
+    const tabs = [];
+    if (sel && sel.kind === "step") tabs.push(["write", "记忆写入"], ["judge", "评审"]);
+    if (sel && sel.kind === "probe") tabs.push(["probe", "召回分析"]);
+    if (reportObj) tabs.push(["report", "总评"]);
+    tabs.push(["vault", "记忆库"], ["llm", "模型调用"], ["mindmap", "导图"]);
+    if (hasPoster) tabs.push(["poster", "海报"]);
+
+    if (!tabs.some(([k]) => k === S.tab)) S.tab = tabs[0][0];
+
+    let title = "详情";
+    if (S.tab === "report") title = "总评";
+    else if (S.tab === "vault") title = "记忆库";
+    else if (S.tab === "llm") title = "模型调用";
+    else if (S.tab === "mindmap") title = "思维导图";
+    else if (S.tab === "poster") title = "GPT 海报";
+    else if (sel && sel.kind === "step") title = `第 ${sel.n} 步`;
+    else if (sel && sel.kind === "probe") title = `压测 ${sel.id}`;
+
+    let body = "";
+    if (S.tab === "write" && sel && sel.kind === "step") body = writeHtml(steps.get(sel.n));
+    else if (S.tab === "judge" && sel && sel.kind === "step") body = judgeHtml(steps.get(sel.n));
+    else if (S.tab === "probe" && sel && sel.kind === "probe") body = probeHtml(probes.get(sel.id), plan.find((p) => p.id === sel.id));
+    else if (S.tab === "report") body = reportHtml();
+    else if (S.tab === "vault") body = vaultHtml();
+    else if (S.tab === "llm") body = llmHtml();
+    else if (S.tab === "mindmap") body = mindmapPaneHtml();
+    else if (S.tab === "poster") body = posterPaneHtml();
+
+    const showWide = !isNarrow1Col() && !isTwoCol();
+    $("inspector").innerHTML = `
+      <div class="pane-head" style="margin-bottom:8px">
+        <h2>${esc(title)}</h2>
+        <span class="spacer"></span>
+        ${showWide ? `<button type="button" class="small no-print" id="insWideBtn">${S.insWide ? "还原三栏" : "宽屏详情"}</button>` : ""}
+      </div>
+      <div class="tabs no-print" role="tablist">${tabs.map(([k, t]) => `<button type="button" class="tab" role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${t}</button>`).join("")}</div>
+      <div id="insBody">${body}</div>`;
+
+    $("inspector").querySelectorAll("[data-tab]").forEach((b) => {
+      b.onclick = () => { S.tab = b.dataset.tab; renderInspector(); };
+    });
+    if ($("insWideBtn")) {
+      $("insWideBtn").onclick = () => {
+        S.insWide = !S.insWide;
+        $("bench").classList.toggle("ins-wide", S.insWide);
+        renderInspector();
+      };
+    }
+
+    if (S.tab === "vault") wireVault();
+    if (S.tab === "llm") wireLlm();
+    if (S.tab === "mindmap") wireMindmap($("insBody"));
+    if (S.tab === "poster") wirePoster($("insBody"));
+    if (S.tab === "report") wireReportPoster();
+  }
+
+  function writeHtml(s) {
+    if (!s || !s.proposals) return `<div class="empty">这一步没有提炼记录。</div>`;
+    const items = s.proposals.items || [];
+    const cp = s.proposals.checkpoint || {};
+    let h = `<div class="sec"><div class="lbl">① 提炼出的记忆提案 <span class="badge">${items.length}</span>
+      <span class="hint">新消息 ${cp.new_messages ?? "—"} 条 · 背景 ${cp.background_messages ?? "—"} 条</span></div>`;
+    if (!items.length) h += `<div class="hint">模型认为这一步没有值得写入的新信息。</div>`;
+    for (const p of items) {
+      h += `<div class="prop ${p.chosen ? "" : "off"}"><div class="ph">
+        <span class="badge ${p.chosen ? "ok" : ""}">${p.chosen ? "✓ 采纳" : "未采纳"}</span>
+        <span class="badge blue">${ACT[p.action] || p.action || "写入"}</span>
+        ${p.level != null ? `<span class="badge">L${p.level}</span>` : ""}
+        ${p.privacy && p.privacy !== "private" ? `<span class="badge ${p.privacy === "sensitive" ? "bad" : ""}">${esc(p.privacy)}</span>` : ""}
+        ${p.dedup && p.dedup.action ? `<span class="badge ${p.dedup.action === "skip" ? "warn" : "run"}" title="${esc(p.dedup.reason || "")}">去重：${DEDUP[p.dedup.action] || p.dedup.action}</span>` : ""}
+        ${p.jev && p.jev.label ? `<span class="badge violet" title="${esc(p.jev.reason || "")}">JEV ${esc(p.jev.label)}${p.jev.folded ? "·折叠" : ""}</span>` : ""}</div>
+        <div><b>${esc(p.title || "")}</b> <span class="path">${esc(p.path || "")}</span></div>
+        ${p.summary ? `<div class="hint">${esc(p.summary)}</div>` : ""}
+        ${p.evidence ? `<div class="hint">证据：${esc(p.evidence)}</div>` : ""}
+        ${p.content ? `<details class="fold"><summary>提案正文</summary><pre class="code">${esc(p.content)}</pre></details>` : ""}</div>`;
+    }
+    h += `</div>`;
+    const files = s.write && s.write.files;
+    h += `<div class="sec"><div class="lbl">② 记忆库实际变化 <span class="badge">${files ? files.length : 0}</span></div>`;
+    if (!files || !files.length) h += `<div class="hint">没有任何文件变化。</div>`;
+    else for (const f of files) {
+      const stLabel = { created: "新建", modified: "修改", removed: "删除" }[f.status] || f.status;
+      const stCls = f.status === "created" ? "ok" : f.status === "removed" ? "bad" : "blue";
+      h += `<div class="fileblock"><div class="ph"><span class="badge ${stCls}">${stLabel}</span><span class="mono" style="word-break:break-all">${esc(f.path)}</span></div>
+        <div class="diff">${f.status === "created" ? String(f.after || "").split("\n").map((l) => `<div class="a">${esc(l)}</div>`).join("") : diffHtml(f.before, f.after)}</div></div>`;
+    }
+    return h + `</div>`;
+  }
+
+  function judgeHtml(s) {
+    const j = s && s.judge;
+    if (!j) return `<div class="empty">这一步没有评审记录。</div>`;
+    const fMap = Object.fromEntries(factsList.map((f) => [f.id, f]));
+    const sc = j.score;
+    const scCol = sc >= 8 ? "good-ink" : sc >= 5 ? "warning-ink" : "critical";
+    let h = `<div class="judgebox"><div style="display:flex;align-items:baseline;gap:10px">
+      <span class="big" style="color:var(--${scCol})">${sc ?? "—"}</span><span class="hint">/10 本步写入质量</span></div>
+      <div>${esc(j.comment || "")}</div></div>`;
+    if (j.suggestion) h += `<div class="suggest" style="margin-top:8px"><b>改进建议：</b>${esc(j.suggestion)}</div>`;
+    const jfacts = j.facts || [];
+    h += `<div class="sec" style="margin-top:12px"><div class="lbl">逐条核对 <span class="badge">${jfacts.length}</span></div><div>`;
+    for (const v of jfacts) {
+      const vi = V[v.verdict] || [v.verdict || "—", ""];
+      h += `<div class="verdict"><span class="badge ${vi[1]}">${vi[0]}</span><div><b class="mono">${esc(v.id)}</b> ${esc((fMap[v.id] && fMap[v.id].text) || "")}
+        <div class="hint">${esc(v.note || "")}${v.where && v.where.length ? ` · ${esc(v.where.join("、"))}` : ""}</div></div></div>`;
+    }
+    if (!jfacts.length) h += `<div class="hint">没有待核对的事实。</div>`;
+    h += `</div></div>`;
+    if (j.issues && j.issues.length) {
+      h += `<div class="sec"><div class="lbl">写入问题 <span class="badge bad">${j.issues.length}</span></div>` +
+        j.issues.map((i) => `<div class="verdict"><span class="badge bad">${ISSUE[i.type] || i.type}</span><div><span class="mono">${esc(i.path)}</span><div class="hint">${esc(i.note)}</div></div></div>`).join("") + `</div>`;
+    }
+    return h;
+  }
+
+  function probeHtml(r, p) {
+    if (!p) return `<div class="empty">没有这条压测。</div>`;
+    const stInfo = STYLE[p.style] || [p.style || "压测", ""];
+    let h = `<div class="sec"><div class="lbl"><span class="badge ${stInfo[1]}">${esc(stInfo[0])}</span>${esc(p.why || "")}</div>
+      <div class="hint">针对事实：${esc((p.target_fact_ids || []).join("、") || "未指定")} · 预期召回：</div>
+      <div class="refs">${(p.expected_paths || []).map((x) => `<span class="ref ${r ? ((r.retrieved || []).includes(x) ? "hit" : "miss") : ""}" title="${esc(x)}">${esc(x)}</span>`).join("") || '<span class="hint">（只考核心自我）</span>'}</div></div>`;
+    if (!r || !r.metrics || !r.judge) return h + `<div class="empty">该条压测尚未产出完整结果。</div>`;
+    const m = r.metrics, j = r.judge;
+    h += `<div class="mbar" style="margin-bottom:12px"><div>召回率<b>${pct(m.recall)}</b></div><div>精确率（评审）<b>${pct(m.precision)}</b></div>
+      <div>首个命中排名<b>${m.first_rank ?? "—"}</b></div><div>多轮稳定<b>${m.stable == null ? "—" : m.stable ? "是" : "否"}</b></div></div>`;
+    h += `<div class="judgebox"><div style="display:flex;gap:18px;flex-wrap:wrap">
+      <div><span class="big">${j.retrieval_score ?? "—"}</span><span class="hint">/10 检索</span></div>
+      <div><span class="big">${j.reply_score ?? "—"}</span><span class="hint">/10 回复</span></div>
+      ${j.hallucination ? '<span class="badge bad" style="align-self:center">回复有编造</span>' : ""}</div><div>${esc(j.comment || "")}</div></div>`;
+    if (j.suggestion) h += `<div class="suggest" style="margin-top:8px"><b>改进建议：</b>${esc(j.suggestion)}</div>`;
+    (r.turns || []).forEach((t, i) => {
+      const pt = (r.per_turn && r.per_turn[i]) || {};
+      const mark = (path) => ((r.expected || []).includes(path) ? "hit" : (j.noise || []).includes(path) ? "noise" : "");
+      const nonCore = (t.references || []).filter((x) => x.source !== "核心自我");
+      h += `<div class="sec" style="margin-top:12px"><div class="lbl">${r.turns.length > 1 ? `第 ${i + 1} 轮` : "消息与召回"}
+        ${pt.rank ? `<span class="badge ok">命中排第 ${pt.rank}</span>` : (r.expected || []).length ? '<span class="badge bad">没命中</span>' : ""}</div>
+        <div class="bubble" style="background:var(--accent);color:#fff;border:none">${esc(t.text || "")}</div>
+        <div class="hint">召回顺序（4 路混合检索）：</div>
+        <div style="display:grid;gap:4px">${nonCore.map((x, k) => `<div style="display:grid;grid-template-columns:18px minmax(0,1fr);gap:6px;font-size:12px"><span class="num muted">${k + 1}</span><div><span class="ref ${mark(x.path)}">${esc(x.path)}</span><div class="hint">${esc((x.reasons || []).join("、"))}</div></div></div>`).join("") || '<div class="hint">一个非核心文件都没召回</div>'}</div>
+        <details class="fold" open><summary>顾问回复</summary><div class="bubble" style="margin-top:6px">${esc(t.reply || "")}</div></details></div>`;
+    });
+    return h;
+  }
+
+  /* ---------- report tab ---------- */
+  function ring(v) {
+    const num = v == null ? 0 : Math.max(0, Math.min(100, Number(v)));
+    const r = 42, c = 2 * Math.PI * r, col = num >= 80 ? "var(--good)" : num >= 60 ? "var(--warning)" : "var(--critical)";
+    return `<svg class="ring" viewBox="0 0 108 108" role="img" aria-label="总分 ${v ?? "—"}"><circle cx="54" cy="54" r="${r}" fill="none" stroke="var(--surface-2)" stroke-width="10"/>
+      <circle cx="54" cy="54" r="${r}" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(c * num) / 100} ${c}" transform="rotate(-90 54 54)"/>
+      <text x="54" y="61" text-anchor="middle" style="font-size:26px;font-weight:700;fill:var(--text-primary)">${v ?? "—"}</text></svg>`;
+  }
+  function barsChart(title, rows, max, fmt) {
+    if (!rows.length) return "";
+    const W = 360, rowH = 30, left = 84, H = rows.length * rowH + 22;
+    let g = "";
+    rows.forEach((r, i) => {
+      const y = 12 + i * rowH;
+      g += `<text x="0" y="${y + 14}">${esc(r.label)}</text>`;
+      const bh = (rowH - 8) / r.values.length;
+      r.values.forEach((x, k) => {
+        const w = x.v == null ? 0 : ((W - left - 44) * x.v) / max;
+        g += `<rect x="${left}" y="${y + k * bh}" width="${Math.max(w, x.v ? 2 : 0)}" height="${Math.max(4, bh - 2)}" rx="2" fill="${x.color}"><title>${esc(x.name)} ${fmt(x.v)}</title></rect>`;
+        g += `<text x="${left + w + 5}" y="${y + k * bh + bh - 3}">${fmt(x.v)}</text>`;
+      });
+    });
+    return `<div class="chart card"><h3 style="margin-bottom:6px">${title}</h3><svg viewBox="0 0 ${W} ${H}">${g}</svg></div>`;
+  }
+  function lineChart(title, pts) {
+    if (!pts.length) return "";
+    const W = 360, H = 148, l = 24, b = 20, t = 10, n = pts.length;
+    const x = (i) => l + (n === 1 ? (W - l) / 2 : (i * (W - l - 12)) / (n - 1));
+    const y = (v) => t + (H - t - b) * (1 - Math.max(0, Math.min(10, v)) / 10);
+    let g = [0, 5, 10].map((v) => `<line x1="${l}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)"/><text x="0" y="${y(v) + 4}">${v}</text>`).join("");
+    g += `<polyline fill="none" stroke="var(--accent)" stroke-width="2" points="${pts.map((p, i) => `${x(i)},${y(p.v)}`).join(" ")}"/>`;
+    g += pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.v)}" r="3.5" fill="var(--accent)"><title>第 ${p.step} 步 ${p.v}/10</title></circle>`).join("");
+    g += pts.map((p, i) => (n <= 16 || i % Math.ceil(n / 10) === 0 ? `<text x="${x(i)}" y="${H - 4}" text-anchor="middle">${p.step}</text>` : "")).join("");
+    return `<div class="chart card"><h3 style="margin-bottom:6px">${title}</h3><svg viewBox="0 0 ${W} ${H}">${g}</svg></div>`;
+  }
+  function stageChart() {
+    const rows = Object.values(DATA.stage_stats || {});
+    if (!rows.length) return "";
+    const maxTok = Math.max(...rows.map((r) => (r.input_tokens || 0) + (r.output_tokens || 0)), 1);
+    const W = 360, left = 84, rowH = 28, H = rows.length * rowH + 16;
+    let g = "";
+    rows.forEach((r, i) => {
+      const y = 8 + i * rowH;
+      const tot = (r.input_tokens || 0) + (r.output_tokens || 0);
+      const bw = Math.max(2, ((W - left - 82) * tot) / maxTok);
+      g += `<text x="0" y="${y + 15}">${esc(r.label)} (${r.calls})</text>`;
+      g += `<rect x="${left}" y="${y + 4}" width="${bw.toFixed(1)}" height="14" rx="4" fill="var(--accent)"/>`;
+      g += `<text x="${(left + bw + 5).toFixed(1)}" y="${y + 15}">${tot.toLocaleString()} · ${r.seconds}s</text>`;
+    });
+    return `<div class="chart card"><h3 style="margin-bottom:6px">模型调用 · Token 与耗时</h3><svg viewBox="0 0 ${W} ${H}">${g}</svg></div>`;
+  }
+
+  function reportHtml() {
+    const r = reportObj;
+    if (!r) return `<div class="empty">当前还没有总评数据。</div>`;
+    const cov = coverage(), ps = r.probe_stats || DATA.probe_stats || {};
+    const disclosed = cov.tot.n - (cov.tot.hidden || 0);
+    const st = DATA.stats || {};
+    let h = `<div class="rep">
+      <div class="rep-top">${ring(r.overall)}<div><div style="font-size:15px;font-weight:650">${esc(r.verdict || "")}</div>
+      <div class="hint">生成于 ${esc(String(r.generated_at || DATA.exported_at || "").replace("T", " "))}</div></div></div>
+      <div class="kpis">
+        <div class="kpi"><span>写入能力</span><b>${(r.write && r.write.score) ?? "—"}</b></div>
+        <div class="kpi"><span>召回能力</span><b>${(r.recall && r.recall.score) ?? "—"}</b></div>
+        <div class="kpi"><span>事实记住率</span><b>${pct(disclosed ? (cov.tot.captured || 0) / disclosed : st.capture_rate)}</b></div>
+        <div class="kpi"><span>压测条数</span><b>${probes.size || st.probes_done || 0}</b></div>
+      </div>
+      <div class="judgebox">
+        <div><b>写入：</b>${esc((r.write && r.write.summary) || "—")}</div>
+        <div><b>召回：</b>${esc((r.recall && r.recall.summary) || "—")}</div>
+      </div>`;
+
+    const c1 = barsChart("召回压测 · 按风格", Object.keys(STYLE).filter((k) => ps[k] && ps[k].done).map((k) => ({
+      label: `${STYLE[k][0]}（${ps[k].done}）`,
+      values: [{ v: ps[k].recall, color: "var(--accent)", name: "召回率" }, { v: ps[k].precision, color: "var(--blue)", name: "精确率" }]
+    })), 1, pct);
+    const c2 = barsChart("事实记住率 · 按领域", Object.keys(AREA).filter((a) => cov.areas[a]).map((a) => {
+      const x = cov.areas[a], d = x.n - (x.hidden || 0);
+      return { label: AREA[a].slice(0, 5), values: [{ v: d ? (x.captured || 0) / d : null, color: "var(--good)", name: "已记住/已透露" }] };
+    }), 1, pct);
+    const c3 = lineChart("每步写入评分", sortedStepNums.map((n) => steps.get(n)).filter((s) => s.judge && s.judge.score != null).map((s) => ({ step: s.n, v: s.judge.score })));
+    const c4 = barsChart("评审打分 · 按风格（0~10）", Object.keys(STYLE).filter((k) => ps[k] && ps[k].done).map((k) => ({
+      label: STYLE[k][0],
+      values: [{ v: ps[k].retrieval_score, color: "var(--accent)", name: "检索" }, { v: ps[k].reply_score, color: "var(--blue)", name: "回复" }]
+    })), 10, (v) => (v == null ? "—" : String(v)));
+    const c5 = stageChart();
+    const chartList = [c1, c2, c3, c4, c5].filter(Boolean);
+    if (chartList.length) {
+      h += `<div class="charts">${chartList.join("")}</div><div class="hint">图例：绿=召回率 / 检索分，蓝=精确率 / 回复分</div>`;
+    }
+
+    const strengths = r.strengths || [], weaknesses = r.weaknesses || [];
+    if (strengths.length || weaknesses.length) {
+      h += `<div class="charts">
+        <div class="card"><h3 style="margin-bottom:6px">做得好的</h3><ul class="plain">${strengths.map((x) => `<li>${esc(x)}</li>`).join("") || "<li>—</li>"}</ul></div>
+        <div class="card"><h3 style="margin-bottom:6px">主要问题</h3><ul class="plain">${weaknesses.map((x) => `<li>${esc(x)}</li>`).join("") || "<li>—</li>"}</ul></div>
+      </div>`;
+    }
+    const recs = r.recommendations || [];
+    h += `<div class="card"><h3 style="margin-bottom:4px">模型给出的改进建议</h3>${recs.map((x) => `<div class="rec">
+      <span class="badge ${x.priority === "high" ? "bad" : x.priority === "medium" ? "warn" : ""}">${{ high: "高", medium: "中", low: "低" }[x.priority] || esc(x.priority || "")} · ${esc(x.area || "")}</span>
+      <div>${esc(x.advice || "")}${x.evidence ? `<div class="hint">依据：${esc(x.evidence)}</div>` : ""}</div></div>`).join("") || '<div class="hint">没有建议</div>'}</div>`;
+
+    if (hasPoster) {
+      h += `<div class="card" style="display:grid;gap:8px"><div style="display:flex;align-items:center;gap:8px"><h3>GPT 生成海报</h3><span class="spacer"></span><button type="button" class="small" id="repPosterOpen">独立查看</button></div><div class="poster-box" id="repPosterMount"></div></div>`;
+    }
+    return h + `</div>`;
+  }
+  function wireReportPoster() {
+    const mount = $("repPosterMount");
+    if (!mount) return;
+    mount.appendChild($("tpl-poster").content.cloneNode(true));
+    if ($("repPosterOpen")) $("repPosterOpen").onclick = () => { S.tab = "poster"; renderInspector(); };
+  }
+
+  /* ---------- vault tab ---------- */
+  function vaultHtml() {
+    const files = (DATA.vault_files || []).filter((f) => f.status !== "removed");
+    const q = S.vaultQuery.trim().toLowerCase();
+    const filtered = files.filter((f) => {
+      if (S.vaultDir && f.top_dir !== S.vaultDir) return false;
+      if (!q) return true;
+      return (f.path + " " + (f.title || "") + " " + (f.current_raw || "")).toLowerCase().includes(q);
+    });
+    const dirs = [...new Set(files.map((f) => f.top_dir || "根目录"))];
+
+    let h = `<div class="sec"><div class="lbl">记忆库完整内容 <span class="badge">${files.length} 篇</span></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <input id="vq" style="flex:1;min-width:140px" value="${esc(S.vaultQuery)}" placeholder="筛选文件名或正文关键词…">
+        <select id="vdir" aria-label="按目录筛选"><option value="">全部目录</option>${dirs.map((d) => `<option value="${esc(d)}" ${S.vaultDir === d ? "selected" : ""}>${esc(d)}</option>`).join("")}</select>
+      </div></div>`;
+
+    if (!filtered.length) return h + `<div class="empty">没有匹配的记忆文件。</div>`;
+
+    h += `<div class="vault">`;
+    let curDir = null;
+    for (const f of filtered) {
+      const d = f.top_dir || "根目录";
+      if (d !== curDir) { curDir = d; h += `<div class="vdir">${esc(d)}</div>`; }
+      const short = f.path.startsWith(d + "/") ? f.path.slice(d.length + 1) : f.path;
+      const selCls = S.vaultPath === f.path ? "sel" : "";
+      h += `<div class="vrow ${selCls}" data-vpath="${esc(f.path)}"><span class="p" title="${esc(f.path)}">${esc(short)}</span>
+        <span>${f.status === "created" ? '<span class="badge ok">新</span>' : f.status === "modified" ? '<span class="badge blue">改</span>' : ""} <span class="hint num">${f.chars} 字</span></span></div>`;
+    }
+    h += `</div>`;
+
+    const active = filtered.find((f) => f.path === S.vaultPath) || filtered[0];
+    if (active) {
+      S.vaultPath = active.path;
+      const canDiff = active.status === "modified" && active.seed_raw != null;
+      const showDiff = canDiff && S.vaultMode === "diff";
+      h += `<div class="fileblock" style="margin-top:10px">
+        <div class="ph" style="margin-bottom:6px">
+          <span class="mono" style="word-break:break-all;flex:1">${esc(active.path)}</span>
+          ${canDiff ? `<button type="button" class="small ${!showDiff ? "active" : ""}" data-vmode="raw">当前全文</button>
+            <button type="button" class="small ${showDiff ? "active" : ""}" data-vmode="diff">与初始 Diff</button>` : ""}
+        </div>
+        ${showDiff ? `<div class="diff">${diffHtml(active.seed_raw, active.current_raw)}</div>` : `<pre class="code" style="max-height:52vh">${esc(active.current_raw || active.seed_raw || "")}</pre>`}
+      </div>`;
+    }
+    return h;
+  }
+  function wireVault() {
+    if ($("vq")) $("vq").oninput = (e) => { S.vaultQuery = e.target.value; $("insBody").innerHTML = vaultHtml(); wireVault(); };
+    if ($("vdir")) $("vdir").onchange = (e) => { S.vaultDir = e.target.value; $("insBody").innerHTML = vaultHtml(); wireVault(); };
+    $("insBody").querySelectorAll("[data-vpath]").forEach((el) => {
+      el.onclick = () => { S.vaultPath = el.dataset.vpath; $("insBody").innerHTML = vaultHtml(); wireVault(); };
+    });
+    $("insBody").querySelectorAll("[data-vmode]").forEach((el) => {
+      el.onclick = () => { S.vaultMode = el.dataset.vmode; $("insBody").innerHTML = vaultHtml(); wireVault(); };
+    });
+  }
+
+  /* ---------- llm & prompt injections tab ---------- */
+  function llmTimeWindow() {
+    const sel = S.sel;
+    if (!sel) return null;
+    if (sel.kind === "step") {
+      const s = steps.get(sel.n);
+      if (!s || !s.start) return null;
+      return [s.start.t - 1, s.end ? s.end.t + 1 : Infinity];
+    }
+    if (sel.kind === "probe") {
+      const r = probes.get(sel.id);
+      if (!r || !r.t) return null;
+      const prev = [...probes.values()].filter((x) => x.t < r.t).map((x) => x.t).pop() ||
+        (DATA.events || []).find((e) => e.type === "probe_plan" && e.t < r.t)?.t || 0;
+      return [prev, r.t + 1];
+    }
+    return null;
+  }
+
+  function llmHtml() {
+    const all = DATA.prompt_records || [];
+    const w = llmTimeWindow();
+    const scoped = (S.llmScope === "sel" && w) ? all.filter((c) => c.t >= w[0] && c.t <= w[1]) : all;
+    const list = S.llmStage === "all" ? scoped : scoped.filter((c) => c.stage === S.llmStage);
+    const stages = [...new Set(all.map((c) => c.stage).filter(Boolean))];
+
+    let h = `<div class="sec"><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+      ${w ? `<button type="button" class="small ${S.llmScope === "sel" ? "active" : ""}" data-lscope="sel">当前选中窗口</button>` : ""}
+      <button type="button" class="small ${S.llmScope === "all" || !w ? "active" : ""}" data-lscope="all">全部调用 (${all.length})</button>
+      <select id="lstage" aria-label="按阶段筛选"><option value="all">全部阶段</option>${stages.map((st) => `<option value="${esc(st)}" ${S.llmStage === st ? "selected" : ""}>${esc(STAGE[st] || st)}</option>`).join("")}</select>
+    </div></div>`;
+
+    if (!list.length) {
+      h += `<div class="empty">当前筛选条件下没有模型调用记录。</div>`;
+    } else {
+      h += `<div style="display:grid;gap:8px">${list.map((c) => {
+        const tok = c.tokens || {};
+        const core = (c.injected_core_files || []).map((x) => `<span class="ref core" title="${esc(x.path)}">核心: ${esc(x.path.split("/").pop())}</span>`).join("");
+        const ret = (c.injected_retrieved_files || []).map((x) => `<span class="ref hit" title="${esc(x.path)}">召回: ${esc(x.path.split("/").pop())}</span>`).join("");
+        const msgs = (c.messages || []).map((m) => `[${m.role || "unknown"}] ${m.content || ""}`).join("\n\n");
+        return `<div class="llm">
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+            <span class="badge violet">#${c.seq} ${esc(c.stage_label || STAGE[c.stage] || c.stage)}</span>
+            <span class="hint">${esc(c.model || "")} · ${c.seconds ?? "—"}s · 入 ${tok.input ?? 0} / 出 ${tok.output ?? 0} tok</span>
+            ${c.active_mode ? `<span class="badge blue">${esc(c.active_mode)}</span>` : ""}
+            ${c.error ? `<span class="badge bad">出错</span>` : ""}
+          </div>
+          ${(core || ret) ? `<div class="refs">${core}${ret}</div>` : ""}
+          <details class="fold"><summary>System Prompt（${(c.system || "").length} 字）</summary><pre class="code">${esc(c.system || "")}</pre></details>
+          <details class="fold"><summary>输入 Messages（${(c.messages || []).length} 条）</summary><pre class="code">${esc(msgs)}</pre></details>
+          ${c.reasoning ? `<details class="fold"><summary>思考过程 Reasoning（${c.reasoning.length} 字）</summary><pre class="code">${esc(c.reasoning)}</pre></details>` : ""}
+          <details class="fold" ${c.error ? "open" : ""}><summary>模型返回 Response</summary><pre class="code">${esc(c.error || c.response || "")}</pre></details>
+        </div>`;
+      }).join("")}</div>`;
+    }
+
+    const plog = DATA.sqlite_proposals || [];
+    if (plog.length) {
+      h += `<div class="sec" style="margin-top:14px"><details class="fold"><summary>数据库提案审计日志（${plog.length} 批）</summary>
+        <pre class="code">${esc(JSON.stringify(plog, null, 2))}</pre></details></div>`;
+    }
+    return h;
+  }
+  function wireLlm() {
+    $("insBody").querySelectorAll("[data-lscope]").forEach((b) => {
+      b.onclick = () => { S.llmScope = b.dataset.lscope; $("insBody").innerHTML = llmHtml(); wireLlm(); };
+    });
+    if ($("lstage")) $("lstage").onchange = (e) => { S.llmStage = e.target.value; $("insBody").innerHTML = llmHtml(); wireLlm(); };
+  }
+
+  /* ---------- mindmap tab & fullscreen ---------- */
+  function mindmapPaneHtml() {
+    return `<div style="display:grid;gap:10px">
+      <div class="mm-toolbar">
+        <button type="button" class="small" data-mm="in">放大</button>
+        <button type="button" class="small" data-mm="out">缩小</button>
+        <button type="button" class="small" data-mm="fit">适应窗口</button>
+        <button type="button" class="small" data-mm="fs">全屏查看</button>
+        <span class="spacer"></span>
+        <button type="button" class="small primary" data-mm="png">导出 PNG</button>
+      </div>
+      <div class="mm-stage-wrap"><div class="mm-stage"></div></div>
+    </div>`;
+  }
+  function wireMindmap(rootEl, isModal = false) {
+    const wrap = rootEl.querySelector(".mm-stage-wrap");
+    const stage = rootEl.querySelector(".mm-stage");
+    if (!wrap || !stage) return;
+    stage.innerHTML = "";
+    stage.appendChild($("tpl-mindmap-svg").content.cloneNode(true));
+    const svg = stage.querySelector("svg");
+    if (!svg) return;
+
+    let scale = 1, tx = 16, ty = 16, drag = null;
+    const apply = () => { stage.style.transform = `translate(${tx}px,${ty}px) scale(${scale})`; };
+    const fit = () => {
+      const vb = svg.viewBox.baseVal;
+      const sw = (vb && vb.width) || svg.getBoundingClientRect().width || 1000;
+      const sh = (vb && vb.height) || svg.getBoundingClientRect().height || 600;
+      const pw = Math.max(80, wrap.clientWidth - 24), ph = Math.max(80, wrap.clientHeight - 24);
+      scale = Math.min(1.4, Math.max(0.18, Math.min(pw / sw, ph / sh)));
+      tx = Math.max(12, (wrap.clientWidth - sw * scale) / 2);
+      ty = Math.max(12, (wrap.clientHeight - sh * scale) / 2);
+      apply();
+    };
+
+    requestAnimationFrame(fit);
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver(() => fit());
+      ro.observe(wrap);
+    }
+
+    wrap.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      scale = Math.min(3.5, Math.max(0.15, scale * (e.deltaY < 0 ? 1.12 : 0.9)));
+      apply();
+    }, { passive: false });
+    wrap.addEventListener("pointerdown", (e) => {
+      drag = { id: e.pointerId, x: e.clientX - tx, y: e.clientY - ty };
+      wrap.setPointerCapture?.(e.pointerId);
+    });
+    wrap.addEventListener("pointermove", (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      tx = e.clientX - drag.x; ty = e.clientY - drag.y; apply();
+    });
+    const endDrag = () => { drag = null; };
+    wrap.addEventListener("pointerup", endDrag);
+    wrap.addEventListener("pointercancel", endDrag);
+
+    rootEl.querySelector('[data-mm="in"]')?.addEventListener("click", () => { scale = Math.min(3.5, scale * 1.2); apply(); });
+    rootEl.querySelector('[data-mm="out"]')?.addEventListener("click", () => { scale = Math.max(0.15, scale / 1.2); apply(); });
+    rootEl.querySelector('[data-mm="fit"]')?.addEventListener("click", fit);
+    rootEl.querySelector('[data-mm="png"]')?.addEventListener("click", () => svgElToPng(svg, `${DATA.safe_name || DATA.pid || "mindmap"}-思维导图.png`));
+    if (!isModal) {
+      rootEl.querySelector('[data-mm="fs"]')?.addEventListener("click", openMindmapModal);
+    }
+  }
+  function openMindmapModal() {
+    const bd = $("mmModal");
+    bd.classList.remove("hidden");
+    bd.innerHTML = `<div class="modal-fs">
+      <div class="mm-toolbar"><b>${esc(DATA.name || "")} · 思维导图</b>
+        <button type="button" class="small" data-mm="in">放大</button>
+        <button type="button" class="small" data-mm="out">缩小</button>
+        <button type="button" class="small" data-mm="fit">适应窗口</button>
+        <span class="spacer"></span>
+        <button type="button" class="small primary" data-mm="png">导出 PNG</button>
+        <button type="button" class="small" id="mmClose">关闭</button>
+      </div>
+      <div class="mm-stage-wrap"><div class="mm-stage"></div></div>
+    </div>`;
+    const close = () => { bd.classList.add("hidden"); bd.innerHTML = ""; };
+    bd.onclick = (e) => { if (e.target === bd) close(); };
+    $("mmClose").onclick = close;
+    wireMindmap(bd, true);
+  }
+
+  /* ---------- poster tab ---------- */
+  function posterPaneHtml() {
+    const g = DATA.generated_image || {};
+    return `<div style="display:grid;gap:10px">
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+        ${g.style_label ? `<span class="badge ok">${esc(g.style_label)}</span>` : ""}
+        ${g.model ? `<span class="badge">${esc(g.method || "")} · ${esc(g.model)}</span>` : ""}
+        <span class="spacer"></span>
+        <button type="button" class="small primary" id="dlPosterBtn">下载 PNG</button>
+      </div>
+      <div class="poster-box" id="posterMount"></div>
+      ${g.native_image_note ? `<div class="hint">${esc(g.native_image_note)}</div>` : ""}
+    </div>`;
+  }
+  function wirePoster(rootEl) {
+    const mount = rootEl.querySelector("#posterMount");
+    if (!mount) return;
+    mount.appendChild($("tpl-poster").content.cloneNode(true));
+    rootEl.querySelector("#dlPosterBtn")?.addEventListener("click", dlPosterPng);
+  }
+
+  /* ---------- diff & png helpers ---------- */
+  function diffHtml(a, b) {
+    const A = String(a || "").split("\n"), B = String(b || "").split("\n"), n = A.length, m = B.length;
+    if (n * m > 4_000_000) return A.map((l) => `<div class="d">${esc(l)}</div>`).join("") + B.map((l) => `<div class="a">${esc(l)}</div>`).join("");
+    const L = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    const ops = []; let i = 0, j = 0;
+    while (i < n && j < m) {
+      if (A[i] === B[j]) { ops.push(["", A[i]]); i++; j++; }
+      else if (L[i + 1][j] >= L[i][j + 1]) ops.push(["d", A[i++]]);
+      else ops.push(["a", B[j++]]);
+    }
+    while (i < n) ops.push(["d", A[i++]]);
+    while (j < m) ops.push(["a", B[j++]]);
+    const keep = ops.map(() => false);
+    ops.forEach((o, k) => { if (o[0]) for (let q = Math.max(0, k - 2); q <= Math.min(ops.length - 1, k + 2); q++) keep[q] = true; });
+    let h = "", skip = 0;
+    ops.forEach((o, k) => {
+      if (!keep[k]) { skip++; return; }
+      if (skip) { h += `<div class="fold">… ${skip} 行未改动</div>`; skip = 0; }
+      h += `<div class="${o[0]}">${esc(o[1])}</div>`;
+    });
+    if (skip) h += `<div class="fold">… ${skip} 行未改动</div>`;
+    return h || `<div class="fold">内容相同</div>`;
+  }
+
+  function svgElToPng(svg, fname) {
+    if (!svg) return;
+    const vb = svg.viewBox.baseVal;
+    const img = new Image();
+    const url = URL.createObjectURL(new Blob([svg.outerHTML], { type: "image/svg+xml;charset=utf-8" }));
+    img.onload = () => {
+      const cv = document.createElement("canvas");
+      cv.width = Math.round(((vb && vb.width) || 1080) * 2);
+      cv.height = Math.round(((vb && vb.height) || 1440) * 2);
+      const ctx = cv.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url);
+      cv.toBlob((b) => {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(b);
+        a.download = fname;
+        a.click();
+      }, "image/png");
+    };
+    img.src = url;
+  }
+  function dlPosterPng() {
+    const im = document.querySelector("#posterMount #gpt-img") || document.querySelector("#repPosterMount #gpt-img");
+    if (im) {
+      const a = document.createElement("a");
+      a.href = im.src;
+      a.download = `${DATA.safe_name || DATA.pid || "poster"}-GPT海报.png`;
+      a.click();
+      return;
+    }
+    const svg = document.querySelector("#posterMount svg") || document.querySelector("#repPosterMount svg");
+    svgElToPng(svg, `${DATA.safe_name || DATA.pid || "poster"}-GPT海报.png`);
+  }
+
+  /* ---------- boot ---------- */
+  document.querySelectorAll("#pane-switch button").forEach((b) => {
+    b.onclick = () => setMobilePane(b.dataset.pane);
+  });
+  if (isNarrow1Col()) setMobilePane(reportObj ? "inspector" : "timeline");
+
+  renderTopbar();
+  renderTruth();
+  renderTimeline();
+  renderInspector();
+})();
+</script>
+</body>
+</html>

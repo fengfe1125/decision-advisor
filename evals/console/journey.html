@@ -219,7 +219,14 @@
   .rec { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 9px 0; border-top: 1px solid var(--border); font-size: 13px; }
   .rec:first-child { border-top: none; }
   ul.plain { margin: 0; padding-left: 18px; font-size: 13px; display: grid; gap: 3px; }
+  .modal-bd { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 80; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .modal { width: min(760px, 100%); max-height: 90vh; overflow: auto; background: var(--surface-1); border: 1px solid var(--border); border-radius: 16px; padding: 18px; display: grid; gap: 14px; box-shadow: 0 24px 70px rgba(0,0,0,.28); }
+  .modal-h { display: flex; align-items: center; gap: 10px; }
+  .ex-grid { display: grid; gap: 10px; }
+  .ex-item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+  .ex-item .grow { flex: 1; min-width: 180px; }
 </style>
+<link rel="stylesheet" href="/assets/image-progress.css">
 </head>
 <body>
 <div class="wrap">
@@ -291,7 +298,9 @@
     </div>
   </main>
 </div>
+<div id="exportModal" class="modal-bd hidden" role="dialog" aria-modal="true" aria-label="导出与报告中心"></div>
 
+<script src="/assets/image-progress.js"></script>
 <script>
 (() => {
   const TOKEN_KEY = "advisor_eval_token";
@@ -305,7 +314,7 @@
     missing: ["没记下", "bad", "c-missing"], pending: ["待评审", "blue", "c-pending"], hidden: ["未透露", "", "c-hidden"],
     unsaid: ["其实没说出口·退回未透露", "", "c-hidden"] };
   const STYLE = { long: ["量大", "blue"], repeat: ["重复", "violet"], oblique: ["隐晦", "orange"], feeling: ["说感觉", "warn"] };
-  const ISSUE = { hallucination: "编造", wrong_place: "放错位置", duplicate: "重复建档", privacy: "隐私", attribution: "张冠李戴", other: "其他" };
+  const ISSUE = { hallucination: "编造", wrong_place: "放错位置", duplicate: "重复建档", privacy: "隐私", attribution: "张冠李戴", broken_link: "失效双链", regression: "记忆回退", other: "其他" };
   const ACT = { create: "新建", update: "改写", append: "追加", delete: "删除" };
   const DEDUP = { store: "确认新内容", skip: "判为重复·不勾选", merge: "合并进原文", update: "改为更新" };
   const STAGE = { chat: "对话回复", extract: "提炼提案", dedup: "去重判定", jev: "JEV 分类", simulate: "模拟用户", judge: "评审", plan: "设计压测", report: "总评", profile: "生成档案" };
@@ -497,12 +506,13 @@
         ${pendingProbes ? `<button data-act="probe" data-count="1" ${dis}>跑下一条</button><button class="${priProbe ? "primary" : ""}" data-act="probe" data-count="40" ${dis}>全部跑完（${pendingProbes}）</button>` : ""}</div>`;
       h += `<div class="grp"><button class="${priReport ? "primary" : ""}" data-act="report" ${dis}>${S.report ? "重新生成总评" : "生成总评与建议"}</button></div>`;
     }
-    h += `<div class="grp">${busy ? '<button id="stopBtn">暂停（做完当前一步）</button>' : ""}<button class="danger" id="resetBtn" ${dis}>重来</button></div>`;
+    h += `<div class="grp"><button id="exportModalBtn" type="button">导出与报告</button>${busy ? '<button id="stopBtn">暂停（做完当前一步）</button>' : ""}<button class="danger" id="resetBtn" ${dis}>重来</button></div>`;
     const keepN = $("autoN")?.value, keepPS = $("perStyle")?.value;
     $("controls").innerHTML = h;
     if (keepN) $("autoN").value = keepN; if (keepPS) $("perStyle").value = keepPS;
     $("controls").querySelectorAll("[data-act]").forEach((b) => b.onclick = () => act(b.dataset.act, b.dataset.countfrom ? Number($(b.dataset.countfrom).value) : Number(b.dataset.count || 1), "", b.dataset.autorun === "1"));
     const tg = $("controls").querySelector("[data-toggle=manual]"); if (tg) tg.onclick = () => { $("manualWrap").classList.toggle("hidden"); $("manual").focus(); };
+    if ($("exportModalBtn")) $("exportModalBtn").onclick = () => openExportModal(S.id);
     if ($("stopBtn")) $("stopBtn").onclick = async () => { try { await api(`/api/journeys/${S.id}/stop`, { method: "POST" }); toast("当前这一步做完后停下"); } catch (err) { fail(err); } };
     $("resetBtn").onclick = async () => {
       if (!confirm("清空这次旅程的对话、记忆库和评审，保留人物真相档案从头再来？")) return;
@@ -855,6 +865,164 @@
     ops.forEach((o, k) => { if (!keep[k]) { skip++; return; } if (skip) { h += `<div class="fold">… ${skip} 行未改动</div>`; skip = 0; } h += `<div class="${o[0]}">${esc(o[1])}</div>`; });
     if (skip) h += `<div class="fold">… ${skip} 行未改动</div>`;
     return h || `<div class="fold">内容相同</div>`;
+  }
+
+  /* ---------- export & GPT image modal ---------- */
+  async function fetchAuthBlob(url) {
+    const r = await fetch(url, { headers: { "X-Access-Token": localStorage.getItem(TOKEN_KEY) || "" }, cache: "no-store" });
+    if (r.status === 401) throw new AuthError("登录已失效，请重新登录");
+    if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.detail || `请求失败（${r.status}）`); }
+    const blob = await r.blob();
+    const m = (r.headers.get("content-disposition") || "").match(/filename\*=UTF-8''([^;]+)/);
+    return { blob, filename: m ? decodeURIComponent(m[1]) : "" };
+  }
+  async function downloadExport(url, fallbackName, label) {
+    toast(`正在准备${label || "导出"}…`);
+    try {
+      const { blob, filename } = await fetchAuthBlob(url);
+      const objUrl = URL.createObjectURL(blob), a = document.createElement("a");
+      a.href = objUrl; a.download = filename || fallbackName || "export"; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(objUrl), 30000);
+      toast(`已导出 ${a.download}`);
+    } catch (err) { fail(err); }
+  }
+  async function previewExport(url) {
+    const win = window.open("", "_blank");
+    try {
+      const { blob } = await fetchAuthBlob(url);
+      if (win) {
+        const objUrl = URL.createObjectURL(blob);
+        win.location = objUrl;
+        setTimeout(() => URL.revokeObjectURL(objUrl), 120000);
+      } else {
+        toast("请允许浏览器弹窗后重试预览，或直接下载 HTML");
+      }
+    } catch (err) { if (win) win.close(); fail(err); }
+  }
+  async function downloadImageAsPng(url, fallbackName) {
+    toast("正在生成 PNG…");
+    try {
+      const { blob, filename } = await fetchAuthBlob(url);
+      if (!blob.type.includes("svg")) {
+        const objUrl = URL.createObjectURL(blob), a = document.createElement("a");
+        a.href = objUrl; a.download = filename || fallbackName; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(objUrl), 30000);
+        return;
+      }
+      const svgText = await blob.text();
+      const img = new Image();
+      const svgUrl = URL.createObjectURL(new Blob([svgText], { type: "image/svg+xml;charset=utf-8" }));
+      await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = () => reject(new Error("SVG 转 PNG 失败")); img.src = svgUrl; });
+      const cv = document.createElement("canvas");
+      cv.width = Math.max(1080, (img.naturalWidth || 1080) * 2);
+      cv.height = Math.max(1440, (img.naturalHeight || 1440) * 2);
+      const ctx = cv.getContext("2d"); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(svgUrl);
+      const pngBlob = await new Promise((res) => cv.toBlob(res, "image/png"));
+      const pngUrl = URL.createObjectURL(pngBlob), a = document.createElement("a");
+      a.href = pngUrl; a.download = (filename || fallbackName).replace(/\.svg$/i, ".png");
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(pngUrl), 30000);
+      toast("已导出 PNG");
+    } catch (err) { fail(err); }
+  }
+  async function openExportModal(pid) {
+    const bd = $("exportModal");
+    const url = `/api/personas/${pid}/export/image`;
+    bd.classList.remove("hidden");
+    bd.innerHTML = '<div class="modal"><div class="empty"><span class="spin"></span> 读取导出信息…</div></div>';
+    let data = null, imgUrl = null, closed = false;
+    const close = () => { closed = true; if (imgUrl) URL.revokeObjectURL(imgUrl); bd.classList.add("hidden"); bd.innerHTML = ""; };
+    bd.onclick = (e) => { if (e.target === bd) close(); };
+    async function load() {
+      try {
+        data = await api(`/api/personas/${pid}/export/summary`);
+        if (!closed) draw();
+      } catch (err) { if (!closed) { close(); fail(err); } }
+    }
+    async function renderImage(refresh) {
+      const gi = refresh ? await api(url) : data.generated_image;
+      if (closed || !gi?.exists) return;
+      data.generated_image = gi;
+      const { blob } = await fetchAuthBlob(`${url}/file?inline=1&t=${Date.now()}`);
+      if (closed) return;
+      if (imgUrl) URL.revokeObjectURL(imgUrl);
+      imgUrl = URL.createObjectURL(blob);
+      const result = bd.querySelector("#jm-image-result");
+      result.innerHTML = `<div style="display:grid;gap:8px">
+        <img src="${imgUrl}" alt="生成的海报" style="max-height:360px;max-width:100%;object-fit:contain;margin:0 auto;border-radius:10px;border:1px solid var(--border)">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+          <span class="badge ok">${esc(gi.style_label || "")}</span><span class="badge">${esc(gi.method || "")} · ${esc(gi.model || "")}</span>
+          <span class="spacer"></span>
+          <button class="small" type="button" id="jm-png">下载 PNG</button>
+          <button class="small" type="button" id="jm-raw">下载原文件</button>
+          <button class="small" type="button" id="jm-pvimg">新窗口查看</button>
+        </div>
+        ${gi.native_image_note ? `<div class="hint">${esc(gi.native_image_note)}</div>` : ""}
+      </div>`;
+      result.querySelector("#jm-png").onclick = () => downloadImageAsPng(`${url}/file`, `${data.name || pid}-GPT图片.png`);
+      result.querySelector("#jm-raw").onclick = () => downloadExport(`${url}/file`, `${data.name || pid}-GPT图片`, "GPT 图片");
+      result.querySelector("#jm-pvimg").onclick = () => previewExport(`${url}/file?inline=1`);
+    }
+    function draw() {
+      if (!data) return;
+      const st = data.stats || {}, gi = data.generated_image, safe = esc(data.name || pid);
+      const curStyle = gi?.style || "infographic";
+      bd.innerHTML = `<div class="modal">
+        <div class="modal-h"><h2>${safe} · 导出与报告中心</h2><span class="spacer"></span><button type="button" id="jm-close">关闭</button></div>
+        <div class="ex-item" style="background:var(--accent-soft)">
+          <div class="grow"><b>一键导出全部内容（完整 ZIP）</b><div class="hint">记忆 ${st.vault_total || 0} 篇 · 事实 ${st.facts_captured || 0}/${st.facts_total || 0} · 模型调用 ${st.llm_calls || 0} 次 · 含整体报告、思维导图、GPT 生成图、聊天、工具、提示词注入与原始日志</div></div>
+          <button class="primary" type="button" id="jm-full">下载完整 ZIP</button>
+        </div>
+        <div class="card" style="display:grid;gap:10px">
+          <h3>调用 GPT 生成图片</h3>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+            <select id="jm-style">${(data.image_styles || []).map((x) => `<option value="${esc(x.id)}" ${x.id === curStyle ? "selected" : ""}>${esc(x.label)}</option>`).join("")}</select>
+            <input id="jm-cp" style="flex:1;min-width:220px" maxlength="500" placeholder="可选：补充画面提示词…">
+            <button class="primary" type="button" id="jm-genimg" disabled>调用 GPT 生成图片</button>
+          </div>
+          <section class="image-progress" hidden aria-label="图片生成进度">
+            <div class="ig-heading"><strong role="status"></strong><span class="ig-elapsed"></span></div>
+            <div class="ig-notice" role="status" hidden></div><ol></ol>
+          </section>
+          <div id="jm-image-result"></div>
+        </div>
+        <div class="ex-grid">
+          <div class="ex-item"><div class="grow"><b>整体报告</b><div class="hint">总评、SVG 图表、导图、GPT 图片与全量明细</div></div>
+            <button class="small" type="button" data-pv="/api/personas/${pid}/export/report?format=html&inline=1">在线预览</button>
+            <button class="small" type="button" data-dl="/api/personas/${pid}/export/report?format=html" data-fn="${safe}-整体报告.html">HTML</button>
+            <button class="small" type="button" data-dl="/api/personas/${pid}/export/report?format=md" data-fn="${safe}-整体报告.md">MD</button></div>
+          <div class="ex-item"><div class="grow"><b>思维导图</b><div class="hint">记忆库结构、真相覆盖、召回压测与关联图谱</div></div>
+            <button class="small" type="button" data-pv="/api/personas/${pid}/export/mindmap?format=html&inline=1">交互预览</button>
+            <button class="small" type="button" data-dl="/api/personas/${pid}/export/mindmap?format=svg" data-fn="${safe}-思维导图.svg">SVG</button>
+            <button class="small" type="button" data-dl="/api/personas/${pid}/export/mindmap?format=md" data-fn="${safe}-思维导图.md">MD</button>
+            <button class="small" type="button" data-dl="/api/personas/${pid}/export/mindmap?format=mmd" data-fn="${safe}-思维导图.mmd">MMD</button></div>
+          <div class="ex-item"><div class="grow"><b>聊天记录</b><div class="hint">建档访谈、召回压测与数据库完整会话</div></div>
+            <button class="small" type="button" data-dl="/api/personas/${pid}/export/chat?format=md" data-fn="${safe}-聊天记录.md">MD</button>
+            <button class="small" type="button" data-dl="/api/personas/${pid}/export/chat?format=json" data-fn="${safe}-聊天记录.json">JSON</button></div>
+          <div class="ex-item"><div class="grow"><b>对话工具与流水线调用记录</b><div class="hint">记忆检索、提案提炼、去重、JEV、文件 Diff 与模型台账</div></div>
+            <button class="small" type="button" data-dl="/api/personas/${pid}/export/tools?format=md" data-fn="${safe}-工具调用记录.md">MD</button>
+            <button class="small" type="button" data-dl="/api/personas/${pid}/export/tools?format=json" data-fn="${safe}-工具调用记录.json">JSON</button></div>
+          <div class="ex-item"><div class="grow"><b>提示词注入记录</b><div class="hint">完整未截断 System Prompt、核心/召回记忆注入与输入输出</div></div>
+            <button class="small" type="button" data-dl="/api/personas/${pid}/export/prompts?format=md" data-fn="${safe}-提示词注入记录.md">MD</button>
+            <button class="small" type="button" data-dl="/api/personas/${pid}/export/prompts?format=json" data-fn="${safe}-提示词注入记录.json">JSON</button></div>
+          <div class="ex-item"><div class="grow"><b>仅记忆库归档</b><div class="hint">${st.vault_total || 0} 个 Markdown 文件</div></div>
+            <button class="small" type="button" data-dl="/api/personas/${pid}/export" data-fn="${safe}-记忆库.zip">ZIP</button></div>
+        </div>
+      </div>`;
+      bd.querySelector("#jm-close").onclick = close;
+      bd.querySelector("#jm-full").onclick = () => downloadExport(`/api/personas/${pid}/export/full`, `${data.name || pid}-完整评测报告.zip`, "完整导出 ZIP");
+      mountImageProgress({
+        panel: bd.querySelector(".image-progress"), button: bd.querySelector("#jm-genimg"),
+        url, api, AuthError, onError: fail, onImage: renderImage,
+        hasImage: () => data.generated_image?.exists,
+        params: () => ({ style: bd.querySelector("#jm-style").value, custom_prompt: bd.querySelector("#jm-cp").value.trim() }),
+      });
+      bd.querySelectorAll("[data-dl]").forEach((b) => b.onclick = () => downloadExport(b.dataset.dl, b.dataset.fn, b.textContent));
+      bd.querySelectorAll("[data-pv]").forEach((b) => b.onclick = () => previewExport(b.dataset.pv));
+    }
+    load();
   }
 
   /* ---------- boot ---------- */

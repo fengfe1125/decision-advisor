@@ -52,7 +52,8 @@
   - **跨设备/远程 VPS 回调捕获**：直连远程 VPS 时，macOS App 会在本机自动启动临时 `127.0.0.1` Loopback 回调捕获服务，浏览器授权完成后自动回传给远程后端完成 Token 交换；同时提供「手动粘贴回调链接」兜底。
 - **官方 ChatGPT Developer Mode 远程 MCP（OAuth 2.1 PKCE）**：
   - 内置符合 RFC 9728 / RFC 8414 的 `/.well-known/oauth-protected-resource`、`/.well-known/oauth-authorization-server`、动态客户端注册与 PKCE 授权服务。
-  - 在 ChatGPT 网页版或官方 iPhone App 中添加 `https://<你的域名>/mcp`，即可在官方客户端内直接调用 6 个工具：`get_core_self`、`search_memories`、`get_memory`、`get_timeline`、`add_inbox_note`、`save_memory`。
+  - 在 ChatGPT 网页版或官方 iPhone App 中添加 `https://<你的域名>/mcp`，即可在官方客户端内直接调用 8 个记忆工具：`get_core_self`、`search_memories`、`get_memory`、`list_memories`、`get_timeline`、`add_inbox_note`、`save_memory`、`edit_memory`。Claude Code 等 Agent 同样可接入：`claude mcp add --transport http decision-memory https://<你的域名>/mcp`。
+  - 每次 MCP 调用都会记入审计日志；Agent 写入的改动可在网页后台、macOS 与 iOS App 的「MCP 记录」中查看 diff、一键撤销或直接编辑（v0.49）。
 
 ### 3. 全主流大模型统一协议栈
 除 ChatGPT 订阅 OAuth 直连外，原生支持并针对最新推理模型协议做了自动适配：
@@ -98,7 +99,7 @@
 
 - **邀请码**：已登录用户可在网页后台生成一次性邀请码（v0.33 起 macOS / iOS App 内不再提供邀请码管理）（格式 `DA-XXXX-XXXX`，1 / 7 / 30 天有效，可撤销，库内只存哈希）；接口为 `GET/POST /api/account/invites`、`DELETE /api/account/invites/{id}`。服务器上还没有任何账号且未设访问密码时，第一个账号无需邀请码。
 - **账号**：`POST /api/account/register`（需邀请码：一次性邀请码或服务端访问密码）、`POST /api/account/login` 返回 `das_…` 会话令牌（有效期 90 天，库内只存哈希），客户端以 `X-Access-Token` 携带。旧的访问密码依旧有效，iOS 端与 MCP 不受影响。
-- **网页后台**：固定地址 `https://<域名>/admin`（旧的 `/status` 自动跳转），用 App 里的同一账号密码登录。包含 4 个页面：服务状态（运行时长、请求量、p95、内存 / CPU 曲线、组件健康、最近 5xx，每 10 秒刷新）、邀请码（生成 / 撤销）、账号与设备（仅管理员：查看所有账号和已登录设备，单台下线、全部下线、设置管理员）、我的账号（修改密码、ChatGPT 连接器 MCP 地址）。服务器上第一个账号、以及用访问密码注册的账号是管理员；用邀请码注册的是普通成员。指标保存在进程内存中，服务重启后从零开始。
+- **网页后台**：固定地址 `https://<域名>/admin`（旧的 `/status` 自动跳转），用 App 里的同一账号密码登录。包含 6 个页面：服务状态（运行时长、请求量、p95、内存 / CPU 曲线、组件健康、最近 5xx，每 10 秒刷新）、记忆可视化（可缩放的知识图谱、分类 / 月份 / 人物 / 情绪分布、最近快照，可直接编辑记忆）、MCP 记录（每日调用、工具与客户端分布、Agent 接入命令、可筛选的调用记录，写入可看 diff、撤销或编辑）、邀请码（生成 / 撤销）、账号与设备（仅管理员：查看所有账号和已登录设备，单台下线、全部下线、设置管理员）、我的账号（修改密码、ChatGPT 连接器 MCP 地址）。服务器上第一个账号、以及用访问密码注册的账号是管理员；用邀请码注册的是普通成员。指标保存在进程内存中，服务重启后从零开始。
 
 > **签名说明**：macOS 安装包采用本地 ad-hoc 签名（未 Apple 公证）。若首次在另一台 Mac 打开提示无法验证开发者，可在终端执行 `xattr -cr "/Applications/成长决策顾问.app"` 后打开。
 

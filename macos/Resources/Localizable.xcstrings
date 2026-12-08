@@ -4,6 +4,16 @@
     "": {
       "shouldTranslate": false
     },
+    "#%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "#%lld"
+          }
+        }
+      }
+    },
     "%@ Token": {
       "shouldTranslate": false
     },
@@ -714,6 +724,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Level 3 · Core self"
+          }
+        }
+      }
+    },
+    "MCP 记录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MCP Log"
           }
         }
       }
@@ -2071,6 +2091,16 @@
         }
       }
     },
+    "写入": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writes"
+          }
+        }
+      }
+    },
     "写入 identity.md，每次对话自动生效": {
       "localizations": {
         "en": {
@@ -2252,6 +2282,16 @@
         }
       }
     },
+    "删除并撤销": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete and Undo"
+          }
+        }
+      }
+    },
     "删除此记忆文件（自动留存 Git 快照）": {
       "localizations": {
         "en": {
@@ -2338,6 +2378,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Failed to load: %@"
+          }
+        }
+      }
+    },
+    "加载更多": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load More"
           }
         }
       }
@@ -2702,6 +2752,16 @@
         }
       }
     },
+    "在 ChatGPT、Claude Code 等 Agent 里接入 MCP 后，它们读取和修改记忆的每一步都会出现在这里。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Once agents like ChatGPT or Claude Code connect over MCP, every memory they read or change shows up here."
+          }
+        }
+      }
+    },
     "在此粘贴 ChatGPT / Claude / Gemini / DeepSeek 导出的个人记忆内容…": {
       "localizations": {
         "en": {
@@ -2718,6 +2778,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open in Memories"
+          }
+        }
+      }
+    },
+    "在记忆库中打开并编辑": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open and Edit in Memories"
           }
         }
       }
@@ -2842,6 +2912,16 @@
         }
       }
     },
+    "外部 Agent 通过 MCP 读取和修改记忆的全部记录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every memory read and change made by external agents over MCP"
+          }
+        }
+      }
+    },
     "多": {
       "localizations": {
         "en": {
@@ -2878,6 +2958,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "days"
+          }
+        }
+      }
+    },
+    "失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed"
           }
         }
       }
@@ -2998,6 +3088,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Full profile migration prompt (works on any platform)"
+          }
+        }
+      }
+    },
+    "客户端": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Client"
           }
         }
       }
@@ -3189,6 +3289,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Show memory list"
+          }
+        }
+      }
+    },
+    "工具": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tool"
           }
         }
       }
@@ -3433,6 +3543,36 @@
         }
       }
     },
+    "已撤销": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undone"
+          }
+        }
+      }
+    },
+    "已撤销，新建的记忆已删除": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undone — the new memory was deleted"
+          }
+        }
+      }
+    },
+    "已撤销，记忆已恢复": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undone — the memory was restored"
+          }
+        }
+      }
+    },
     "已收录 %lld 篇记忆节点，暂未发现显式关联边": {
       "localizations": {
         "en": {
@@ -3531,6 +3671,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ChatGPT sign-in link created. Click to copy and open it in your browser"
+          }
+        }
+      }
+    },
+    "已由 %@ 于 %@ 撤销": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undone by %1$@ at %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "new",
+            "value": "已由 %1$@ 于 %2$@ 撤销"
           }
         }
       }
@@ -3836,6 +3992,16 @@
         }
       }
     },
+    "快照": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snapshot"
+          }
+        }
+      }
+    },
     "念头": {
       "localizations": {
         "en": {
@@ -3913,6 +4079,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Emotional & decision patterns"
+          }
+        }
+      }
+    },
+    "成功 · 返回 %lld 字 · %lld ms": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Succeeded · returned %1$lld chars · %2$lld ms"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "new",
+            "value": "成功 · 返回 %1$lld 字 · %2$lld ms"
           }
         }
       }
@@ -4028,6 +4210,16 @@
         }
       }
     },
+    "把这篇记忆恢复到这次修改之前？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore this memory to how it was before this change?"
+          }
+        }
+      }
+    },
     "拖入 ChatGPT / Claude 导出的 .zip 或 .json 文件": {
       "localizations": {
         "en": {
@@ -4084,6 +4276,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "By model"
+          }
+        }
+      }
+    },
+    "按记忆路径过滤": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter by memory path"
           }
         }
       }
@@ -4204,6 +4406,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "Search titles, people, feelings…"
+          }
+        }
+      }
+    },
+    "撤销会删除这篇由 Agent 新建的记忆": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undoing deletes this memory the agent created"
+          }
+        }
+      }
+    },
+    "撤销修改": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo Change"
+          }
+        }
+      }
+    },
+    "撤销本身也会记入 MCP 记录，并生成新的 Git 快照。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The undo is also logged here and creates a new Git snapshot."
+          }
+        }
+      }
+    },
+    "撤销此次修改": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo This Change"
+          }
+        }
+      }
+    },
+    "撤销（删除新建的记忆）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo (Delete New Memory)"
           }
         }
       }
@@ -4499,6 +4751,16 @@
         }
       }
     },
+    "时间": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time"
+          }
+        }
+      }
+    },
     "时间轴": {
       "localizations": {
         "en": {
@@ -4680,6 +4942,16 @@
         }
       }
     },
+    "最近一次调用：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last call: %@"
+          }
+        }
+      }
+    },
     "最近对话": {
       "localizations": {
         "en": {
@@ -4736,6 +5008,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Active days"
+          }
+        }
+      }
+    },
+    "服务端版本较旧，暂不支持 MCP 记录，请先升级后端": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server is too old to support the MCP log. Update the backend first."
           }
         }
       }
@@ -5250,6 +5532,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Every memory change creates a Git snapshot you can trace back anytime"
+          }
+        }
+      }
+    },
+    "没有符合条件的记录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No matching records"
           }
         }
       }
@@ -5890,6 +6182,16 @@
         }
       }
     },
+    "结果": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Result"
+          }
+        }
+      }
+    },
     "统计顾问对话里每条回复上报的 Token；记忆提炼、导入等后台调用暂不计入。": {
       "localizations": {
         "en": {
@@ -6301,6 +6603,16 @@
         }
       }
     },
+    "记忆": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memory"
+          }
+        }
+      }
+    },
     "记忆中出现双链、共同人物或同章节时将自动编织关系图谱": {
       "localizations": {
         "en": {
@@ -6337,6 +6649,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Total memories"
+          }
+        }
+      }
+    },
+    "记忆改动（私密段落已隐藏）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memory changes (private sections hidden)"
           }
         }
       }
@@ -6551,12 +6873,32 @@
         }
       }
     },
+    "读取": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reads"
+          }
+        }
+      }
+    },
     "读取记忆失败：%@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Couldn't load memory: %@"
+          }
+        }
+      }
+    },
+    "调用参数": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arguments"
           }
         }
       }
@@ -6741,12 +7083,32 @@
         }
       }
     },
+    "近 14 天调用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calls (14 days)"
+          }
+        }
+      }
+    },
     "返回": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Back"
+          }
+        }
+      }
+    },
+    "返回 MCP 记录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to MCP Log"
           }
         }
       }
@@ -6831,6 +7193,26 @@
         }
       }
     },
+    "还没有 Agent 调用过": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No agent calls yet"
+          }
+        }
+      }
+    },
+    "还没有 MCP 调用记录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No MCP calls yet"
+          }
+        }
+      }
+    },
     "这个时间范围内还没有顾问回复": {
       "localizations": {
         "en": {
@@ -6857,6 +7239,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "All new messages in this chat have been extracted. To redo it, right-click “Extract memories” and choose Re-extract recent messages"
+          }
+        }
+      }
+    },
+    "连接": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect"
           }
         }
       }
@@ -6927,6 +7319,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pick whichever way is easiest to set up your memory vault. You can add to it or refine it anytime"
+          }
+        }
+      }
+    },
+    "选择左侧一条记录，查看参数和对记忆的改动": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select a record on the left to see its arguments and memory changes"
           }
         }
       }

@@ -205,6 +205,7 @@ final class AppState {
         switch memoryReturnSection {
         case .chat: return String(localized: "返回对话")
         case .inbox: return String(localized: "返回收件箱")
+        case .mcpLog: return String(localized: "返回 MCP 记录")
         default: return String(localized: "返回")
         }
     }
@@ -231,6 +232,9 @@ final class AppState {
     private var api: APIClient {
         APIClient(baseURL: activeBaseURL, accessToken: activeAccessToken)
     }
+
+    /// MCP 记录页直接使用的接口客户端（与其他页面共用同一服务地址与登录令牌）。
+    var mcpAPI: APIClient { api }
 
     func showBanner(_ message: String) {
         statusBanner = message

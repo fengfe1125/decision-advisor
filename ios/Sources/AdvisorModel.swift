@@ -258,6 +258,9 @@ final class AdvisorModel: ObservableObject {
         try AdvisorAPI(baseURL: AdvisorAPI.validateURL(server), password: password)
     }
 
+    /// MCP 记录页直接调用接口（与其他页面共用同一服务地址与登录令牌）。
+    func mcpAPI() throws -> AdvisorAPI { try api() }
+
     @discardableResult
     private func persist() -> Bool {
         do {

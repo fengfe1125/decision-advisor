@@ -1,16 +1,16 @@
 # Agent 开发者与维护指南 (`agent.md`)
 
 > **项目名称**：成长决策顾问（Decision Advisor）  
-> **当前版本**：`v0.40`\
+> **当前版本**：`v0.49`\
 > **核心定位**：Local-First 个人成长决策顾问与双时间轴长期记忆引擎（原生 macOS SwiftUI 客户端 + 内置/远程 VPS 双模 FastAPI 后端 + 4 路中文混合检索 + 官方 ChatGPT OAuth 订阅直连 & Remote MCP）
 
 本文档面向参与本项目的 AI Coding Agent 与开发者，详细梳理**后端架构设计、核心模块职责、数据库与 API 规范**以及**目前程序的整体现状与运维工作流**。
 
 ---
 
-## 〇、版本号规范（每次修改必做）
+## 〇、版本号规范与发版记录（每次修改必做）
 
-> **一句话：每次修改都要升级版本号；用户没有指定版本号时，默认在当前版本上 +0.01。macOS 客户端与 VPS 后端共用同一个版本号，同步升级。**
+> **一句话：每次修改都要升级版本号；用户没有指定版本号时，默认在当前版本上 +0.01。macOS 客户端与 VPS 后端共用同一个版本号，同步升级；发版后必须在 `changelogs/` 写一份版本变更记录。**
 
 | 规则 | 说明 |
 | :--- | :--- |
@@ -31,20 +31,33 @@
    find macos/dist -name 'DecisionAdvisor-v*-macOS.zip' ! -name "DecisionAdvisor-v$(./bump-version.sh --show)-macOS.zip" -delete
    ```
 
+### 发版变更记录规范（`changelogs/`，每次发版必做）
+
+每次版本更新并在发版（PR 合并 / 部署 VPS / 打标签）后，**必须**在独立目录 `changelogs/`（在 monorepo 中为 `apps/decision-advisor/changelogs/`）新增一份以版本号命名的记录文件 `changelogs/v<X.YY>.md`（如 `changelogs/v0.41.md`），并同步更新 `changelogs/README.md` 索引表：
+
+- **命名规则**：`changelogs/v<X.YY>.md`，与 `APP_VERSION` 严格一致。
+- **必填结构（四项缺一不可）**：
+  1. **修改文件清单**：按「新增 / 修改 / 删除」逐一列出相对路径与简要作用。
+  2. **新增内容（Added）**：新增的功能、模块、API 端点、页面入口、配置项或测试。
+  3. **更新与改动（Changed）**：已有行为、界面交互、架构流程、配置或文档的调整说明。
+  4. **修复与验证部署（Fixed & Verification）**：修复的问题、执行的测试命令与真实通过结果、VPS / 客户端 / 镜像发布状态。
+
 ---
 
-## 一、目前程序的现状总览（v0.12）
+## 一、目前程序的现状总览
 
-当前项目已完成 **`v0.12` 全栈生产闭环**，整体架构由早期的单机 Web 应用演进为**「纯 API 后端 + 原生 macOS 客户端（内置离线引擎 / 24x7 远程 VPS 双模切换）+ 独立离线 Demo MVP」**：
+当前项目已形成**「纯 API 后端 + 原生 macOS / iOS 客户端 + 24/7 远程 VPS + 独立测试后端与评测控制台 + 离线 Demo MVP」**完整闭环：
 
 | 子系统 | 目录 / 位置 | 当前状态 | 关键现状说明 |
 | :--- | :--- | :--- | :--- |
-| **1. 核心纯 API 后端** | `decision-advisor/app/` | ✅ **生产就绪** | 基于 FastAPI + SQLite (WAL) + FastEmbed (`BAAI/bge-small-zh-v1.5`)。**生产后端已下线内置 Web 页面**（`GET /` 仅返回服务状态 JSON），专注于提供 REST/SSE 接口、ChatGPT OAuth 2.0 登录与 Remote MCP 服务。 |
-| **2. 原生 macOS 客户端** | `decision-advisor/macos/`<br/>`/Applications/成长决策顾问.app` | ✅ **生产就绪** | Swift 6.0 + SwiftUI + AppKit（macOS 14.0+，通过 `vtool` 注入 `LC_BUILD_VERSION` 适配 macOS 27 Liquid Glass）。内置四大工作区（顾问对话、记忆与图谱、10 秒收件箱、模型与设置），支持**内置本地引擎 (`127.0.0.1:18789`)** 与**远程 VPS (`https://decision.sakuramu.edu.kg`)** 一键无缝切换。 |
-| **3. 24/7 远程 VPS 服务** | `decision-advisor/deploy/`<br/>主机 `murmur-new-vps` | ✅ **在线运行** | 部署于 VPS `/opt/decision-advisor`，由 `systemd` (`decision-advisor.service`) 守护在 `127.0.0.1:8789`，前端由 Caddy 提供自动 HTTPS 反代（`https://decision.sakuramu.edu.kg`），供 macOS 客户端、ChatGPT Remote MCP 与未来移动端 24/7 访问。 |
-| **4. 记忆库唯一真源** | 本机 iCloud：`~/Library/Mobile Documents/com~apple~CloudDocs/决策`<br/>VPS：`/opt/decision-advisor/data/vault` | ✅ **双向可同步** | 100% 纯净 Markdown 文件，包含 8 大分类目录。Git 版本库（`.memory-git`）与状态库（`advisor_state.db`）物理外置，彻底杜绝 iCloud 同步冲突。支持通过 `./deploy/deploy-vps.sh --sync-vault` 推送至云端，或在 macOS App 内一键将云端记忆打包 `.zip` 下载解压回本机 iCloud。 |
-| **5. 离线交互式 Demo** | `decision-advisor/demo-mvp/` | ✅ **独立归档** | 原 Web 前端已改造为零后端依赖、纯内存 Mock 数据的静态演示原型，直接打开 `demo-mvp/index.html` 即可体验完整交互。 |
-| **6. 自动化测试套件** | `decision-advisor/tests/test_app.py` | ✅ **7/7 全绿通过** | 覆盖多模型请求构建与思考链解析、四级隐私防火墙、4 路混合检索与 `as_of` 双时间回溯、SQLite 会话与 SSE 流、OAuth 2.1 Remote MCP、整库 ZIP 导出、ChatGPT OAuth 2.0 PKCE + Responses API 全流程。 |
+| **1. 核心纯 API 后端** | `app/` | ✅ **生产就绪** | 基于 FastAPI + SQLite (WAL) + FastEmbed (`BAAI/bge-small-zh-v1.5`)。**生产后端已下线内置 Web 页面**（`GET /` 仅返回服务状态 JSON），专注于提供 REST/SSE 接口、ChatGPT OAuth 2.0 登录与 Remote MCP 服务。 |
+| **2. 原生 macOS / iOS 客户端** | `macos/`、`ios/` | ✅ **生产就绪** | Swift 6.0 + SwiftUI（macOS 14.0+ / iOS），内置对话、记忆与图谱、10 秒收件箱、模型与设置，连接 24/7 远程 VPS 后端（`https://decision.sakuramu.edu.kg`）。 |
+| **3. 24/7 远程 VPS 服务** | `deploy/`<br/>主机 `murmur-new-vps` | ✅ **在线运行** | 部署于 VPS `/opt/decision-advisor`，由 `systemd` (`decision-advisor.service`) 守护在 `127.0.0.1:8789`，前端由 Caddy 提供自动 HTTPS 反代（`https://decision.sakuramu.edu.kg`），供 macOS / iOS 客户端与 ChatGPT Remote MCP 24/7 访问。 |
+| **4. 测试后端与评测控制台** | `evals/`<br/>线上：`https://eval.sakuramu.edu.kg` | ✅ **在线运行** | 独立 `systemd` 服务（`decision-advisor-eval.service`，监听 `127.0.0.1:8791`），与生产数据完全隔离。提供 A/B 去重评测、JEV 评测、测试人物实验室（沙盒对话 + 剧本测试）、建档旅程（`/j` & `/m`）、全量导出、思维导图、GPT 生图与整体报告。 |
+| **5. 记忆库唯一真源** | 本机 iCloud：`~/Library/Mobile Documents/com~apple~CloudDocs/决策`<br/>VPS：`/opt/decision-advisor/data/vault` | ✅ **双向可同步** | 100% 纯净 Markdown 文件，包含 8 大分类目录。Git 版本库（`.memory-git`）与状态库（`advisor_state.db`）物理外置，彻底杜绝 iCloud 同步冲突。支持通过 `./deploy/deploy-vps.sh --sync-vault` 推送至云端，或在客户端一键打包 `.zip` 备份回本机。 |
+| **6. 离线交互式 Demo** | `demo-mvp/` | ✅ **独立归档** | 原 Web 前端已改造为零后端依赖、纯内存 Mock 数据的静态演示原型，直接打开 `demo-mvp/index.html` 即可体验完整交互。 |
+| **7. 自动化测试套件** | `tests/` | ✅ **自动化测试** | 覆盖核心后端与检索/隐私/MCP（`test_app.py`）、MCP 写入守则/审计日志/撤销/记忆概览（`test_mcp_audit.py`）、多模型重试（`test_provider_retry.py`）、提案去重（`test_proposal_dedup.py`）、增量检查点与 JEV（`test_extraction_checkpoint.py` / `test_jev_gate.py`）、用量与日历统计（`test_usage_stats.py` / `test_chat_calendar.py`）、账号与图片（`test_accounts_status_images.py`）、评测控制台与全量导出（`test_eval_console.py` / `test_eval_export.py`）。 |
+| **8. 发版变更记录** | `changelogs/` | ✅ **随版维护** | 每次版本更新与发版后在 `changelogs/v<X.YY>.md` 归档修改文件清单、新增内容、更新改动、修复与验证部署记录。 |
 
 ---
 
@@ -152,7 +165,10 @@ app/
 
 - 遵循 MCP `2025-03-26` Streamable HTTP 规范（`POST /mcp`）及 RFC 9728 / RFC 8414 标准。
 - 未认证访问 `/mcp` 时返回 `401 Unauthorized` 及 `WWW-Authenticate: Bearer resource_metadata="https://<base>/.well-known/oauth-protected-resource"`，引导 ChatGPT Web / iPhone App 自动发现 `/.well-known/oauth-authorization-server`、调用 `/oauth/register` 动态注册并弹出 `/oauth/authorize` 个人访问密码授权页。
-- 提供 6 个标准工具：`get_core_self`、`search_memories`、`get_memory`、`get_timeline`、`add_inbox_note`、`save_memory`。
+- 提供 8 个记忆工具：读 `get_core_self`、`search_memories`、`get_memory`、`list_memories`（v0.49，按分类分页浏览）、`get_timeline`；写 `add_inbox_note`、`save_memory`、`edit_memory`（v0.49，`old_text` → `new_text` 唯一精确替换）。获聊天原文授权的连接另有 3 个对话工具。`initialize` 返回 `instructions` 说明使用顺序与隐私规则。
+- **写入守则（v0.49）**：只能写 7 个标准分类目录（`_系统协议/` 与根目录文件拒绝）；`sensitive` 文档不能读也不能改；`save_memory(action=create)` 遇同名文件失败而不是覆盖；含 `<private>` 段落的文件禁止 `update` 整篇覆盖，`edit_memory` 的替换区间不能与私密段落重叠；内容里出现隐私占位符 `[已根据本地隐私规则隐藏]` 视为从隐藏版本复制，拒绝整篇写入。
+- **调用审计与撤销（`app/mcp_audit.py`，v0.49）**：每次 `initialize` / `tools/call` 写入 SQLite `mcp_audit_log`（客户端身份来自 OAuth 令牌对应的 `oauth_clients.client_name`，或「访问密码直连」；长参数截断为 300 字预览；记录耗时、结果字数、错误）。写入类调用另存写入前后原文与去隐私 diff。`POST /api/mcp/logs/{id}/revert` 在文件当前内容与那次写入结果一致时恢复原文（新建文件则删除），否则返回 409；撤销本身也记一行（`tool=revert`，`source` 为 `admin`/`macos`/`ios`）。表最多保留约 5000 行。
+- **入口**：网页后台 `/admin` 的「记忆可视化」「MCP 记录」两页；macOS 侧边栏「MCP 记录」；iOS「设置 → MCP 记录」。三端都能查看参数与 diff、撤销写入、打开那篇记忆编辑。Claude Code 接入：`claude mcp add --transport http decision-memory https://<域名>/mcp`（自动走 OAuth，授权页输入访问密码）。
 
 ---
 
@@ -209,6 +225,11 @@ app/
 | | `POST /oauth/register` | OAuth 2.1 动态客户端注册 |
 | | `GET/POST /oauth/authorize` | OAuth 2.1 密码确认授权页与 Authorization Code 签发 |
 | | `POST /oauth/token` | OAuth 2.1 PKCE 校验与 Bearer Token 换取 |
+| **MCP 审计（v0.49）** | `GET /api/mcp/logs` | MCP 调用记录（最新在前）：`kind=read\|write\|connect`、`status=ok\|error`、`tool`、`client`、`path` 过滤，`before_id` 翻页；列表不含 diff |
+| | `GET /api/mcp/logs/{id}` | 单条详情：`args_pretty`、去隐私 `diff`、`can_revert` / `revert_block_reason`、`path_exists` |
+| | `POST /api/mcp/logs/{id}/revert` | 撤销一次 MCP 写入（body `{"source": "admin\|macos\|ios"}`）；之后又被改过返回 409 |
+| | `GET /api/mcp/stats` | 近 `days`（默认 14）天按日读/写/失败、工具与客户端分布、p95、最近调用时间；`tz` 为 IANA 时区 |
+| | `GET /api/memories/overview` | 后台可视化概览：分类/月份/人物/情绪/显著性分布、带度数与摘要的知识图谱、最近快照；`include_sensitive` 默认 `false` |
 
 ---
 
@@ -229,7 +250,98 @@ app/
 
 ---
 
-## 五、原生 macOS 客户端与后端协同机制 (`macos/`)
+## 五、测试后端与评测控制台架构 (`evals/`)
+
+测试后端是与生产服务完全分离的独立 FastAPI 进程，用于在线运行记忆评测、虚拟人物沙盒对话、冷启动建档旅程与全量诊断导出。
+
+### 1. 定位、隔离与资源约束
+
+- **独立进程与地址**：由 `systemd` 服务 `decision-advisor-eval.service` 守护，监听 `127.0.0.1:8791`，通过 Caddy 反代为 `https://eval.sakuramu.edu.kg`；鉴权通过调用主服务 `http://127.0.0.1:8789/api/admin/accounts` 核验管理员账号（`EVAL_CONSOLE_AUTH=none` 可用于本地免登录调试）。
+- **物理数据隔离**：绝不读写正式记忆库（`data/vault`）、正式数据库（`data/advisor_state.db`）或正式配置（`data/config.local.json`）；所有运行记录、测试人物与沙盒数据均存于 `EVAL_CONSOLE_DATA`（VPS 上为 `/opt/decision-advisor/data/evals`）。仅共享 `chatgpt_oauth.local.json`，并通过文件锁（`fcntl.flock`）串行化 Refresh Token 轮换。
+- **2 GB VPS 互斥约束**：服务配置 `Nice=10`、`MemoryMax=900M`；**同一时间只运行一个评测子进程或一个人物沙盒后端**，启动新评测会自动停止空闲沙盒，沙盒闲置超过 `EVAL_SANDBOX_IDLE`（默认 1200 秒）后自动回收（建档旅程运行中会自动续期）。
+
+### 2. 目录与核心模块
+
+```text
+evals/
+├── eval_events.py                 # EventLog + RecordingLlm（JSONL 事件流、LLM 调用与完整提示词/Token/耗时录制）
+├── console/
+│   ├── server.py                  # 评测控制台 FastAPI 入口、鉴权代理、评测子进程管理、沙盒生命周期/SSE 代理、导出与生图接口
+│   ├── exporter.py                # 离线聚合、聊天/工具/提示词注入导出、思维导图、三层策略 GPT 生图、HTML/MD 整体报告与 ZIP 打包
+│   ├── index.html                 # 桌面版评测控制台（`/`）：A/B 评测启动与时间线对比、人物与评测包导出
+│   ├── mobile.html                # 手机版控制台（`/m`，iOS App 同款界面 + 电脑端右侧实时进程窗 + 导出与报告中心）
+│   └── journey.html               # 建档旅程桌面三栏视图（`/j`）：左真相档案、中对话与压测、右后台写入与评审
+├── persona-lab/
+│   ├── lab.py                     # 人物目录规范、Markdown 校验、剧本清洗、私密段落扫描与模型构造辅助
+│   ├── generate.py                # 生成虚构测试人物（完整记忆库 + 测试剧本）
+│   ├── run_eval.py                # 人物剧本测试执行器（读取/写入/不写入/隐私泄漏核验）
+│   ├── sandbox.py                 # 独立沙盒后端（将 app.main 环境变量重定向到 <persona>/sandbox/ 后在随机端口拉起）
+│   └── journey.py                 # 建档旅程状态机与路由（/lab/journey/*：真相档案 → 逐步访谈与写入评审 → 4 类召回压测 → 总评）
+├── proposal-dedup/                # 写入前去重 A/B 评测（scenarios.json + run_eval.py）
+└── extraction-checkpoint-jev/     # 多轮会话增量检查点与核心自我变化分类 JEV 评测（scenarios.json + run_eval.py）
+```
+
+### 3. 评测数据目录结构 (`$EVAL_CONSOLE_DATA`)
+
+```text
+data/evals/
+├── <run_id>/                      # 常规评测运行（YYYYMMDD-HHMMSS-<4hex>）
+│   ├── meta.json, events.jsonl, stdout.log, results/
+└── personas/<pid>/                # 测试人物 / 建档旅程（pYYYYMMDD-HHMMSS-<4hex>）
+    ├── persona.json               # 人物元数据与启动模型参数
+    ├── seed/                      # 初始记忆库（建档旅程仅含 _系统协议/顾问人格与工作协议.md）
+    ├── scripts.json               # 剧本列表（仅完整生成人物）
+    ├── sandbox/                   # 沙盒工作区（vault/、advisor_state.db、.memory-git/、llm.jsonl、server.log）
+    ├── journey/                   # 建档旅程真源（profile.json、state.json、events.jsonl）
+    └── exports/                   # GPT 生成图片（poster.png / poster.svg + generated_image.json）
+```
+
+### 4. 测试后端 API 端点速查表
+
+除页面路由（`GET /`、`/m`、`/j`、`/manifest.webmanifest`、`/m/icon.svg`）及 `GET /api/ping`、`POST /api/login`、`POST /api/logout` 外，其余 `/api/*` 端点均受 `require_admin` 保护：
+
+| 分类 | 方法 & 路径 | 功能描述 |
+| :--- | :--- | :--- |
+| **配置与常规评测** | `GET /api/config` | 返回可用评测项、提供商、凭据状态、OAuth 模型列表与当前运行状态 |
+| | `GET /api/runs`、`POST /api/runs` | 列出评测运行 / 启动评测或人物生成子进程 |
+| | `GET /api/runs/{run_id}`、`DELETE /api/runs/{run_id}` | 读取运行元信息与进度 / 删除已结束运行 |
+| | `GET /api/runs/{run_id}/events`、`GET /api/runs/{run_id}/log`、`POST /api/runs/{run_id}/stop` | 按字节偏移增量读取 `events.jsonl`、查看 `stdout.log`、手动停止评测 |
+| | `GET /api/runs/{run_id}/export` | 打包下载常规评测完整 ZIP（`meta.json`、`report.md`、`tool-calls.md`、`prompt-injections.md/.json`、`events.jsonl`、`stdout.log`） |
+| **测试人物与沙盒** | `GET /api/personas`、`GET/DELETE /api/personas/{pid}` | 列出/获取/删除测试人物及沙盒状态 |
+| | `GET /api/personas/{pid}/files`、`GET /api/personas/{pid}/file` | 列出记忆文件及沙盒 Diff 状态 / 读取单篇初始与当前全文 |
+| | `POST /api/personas/{pid}/reset`、`GET /api/personas/{pid}/llm` | 重置沙盒回 `seed/`（同步清理 `exports/`） / 按偏移读取 `sandbox/llm.jsonl` |
+| | `POST /api/personas/{pid}/sandbox`、`GET/DELETE /api/sandbox` | 唤醒或复用人物沙盒 / 查询或停止沙盒 |
+| | `POST /api/personas/{pid}/chat`、`extract`、`commit`、`GET sessions/{sid}` | 代理转发至沙盒后端的 SSE 对话、提炼、提交与会话查询 |
+| **建档旅程** | `GET /api/journeys`、`POST /api/journeys` | 列出建档旅程 / 创建空白建档旅程并在后台线程启动沙盒生成真相档案 |
+| | `GET /api/journeys/{pid}`、`GET /api/journeys/{pid}/events` | 读取档案与状态 / 按偏移增量读取 `journey/events.jsonl` |
+| | `POST /api/journeys/{pid}/action`、`stop`、`reset` | 执行 `profile`/`step`/`plan`/`probe`/`report`、暂停、重置（保留真相档案并清理 `exports/`） |
+| **导出、导图、GPT 生图与整体报告** | `GET /api/personas/{pid}/export` | 仅导出当前记忆库 Markdown ZIP（与主服务 `/api/vault/export` 同格式） |
+| | `GET /api/personas/{pid}/export/summary` | 返回人物与旅程统计摘要、模型调用分阶段统计及已生成图片元数据 |
+| | `GET /api/personas/{pid}/export/chat` | 导出全部聊天记录（`?format=md\|json`，含访谈、压测与 SQLite 完整会话） |
+| | `GET /api/personas/{pid}/export/tools` | 导出对话工具与流水线调用记录（`?format=md\|json`，含检索、去重/JEV、Diff 与 LLM 台账） |
+| | `GET /api/personas/{pid}/export/prompts` | 导出提示词注入记录（`?format=md\|json`，完整未截断 System/Messages/Reasoning/Response 与注入文件解析） |
+| | `GET /api/personas/{pid}/export/mindmap` | 导出思维导图（`?format=html\|svg\|md\|mmd\|json`） |
+| | `GET /api/personas/{pid}/export/report` | 导出整体报告（`?format=html\|md`，离线交互式 HTML 含图表、导图、GPT 图片与全量明细） |
+| | `GET/POST /api/personas/{pid}/export/image`、`GET /api/personas/{pid}/export/image/file` | 查询或调用 GPT 生成视觉图片（`style=infographic\|portrait\|mindmap_art`；支持原生 Images API / OAuth Responses `image_generation` / GPT 矢量 SVG 兜底）并下载文件 |
+| | `GET /api/personas/{pid}/export/full` | 一键打包导出全部内容完整 ZIP（报告 + 导图 + GPT 图片 + 聊天 + 工具 + 提示词注入 + 记忆库 + 原始日志） |
+
+### 5. 测试后端环境变量
+
+| 环境变量 | 默认值 | 说明 |
+| :--- | :--- | :--- |
+| `EVAL_CONSOLE_DATA` | `evals/.runs` | 评测运行、测试人物、沙盒与建档旅程数据目录（VPS 上为 `/opt/decision-advisor/data/evals`） |
+| `EVAL_CONSOLE_AUTH` | `main` | `main` 向主服务校验管理员 Token；`none` 免登录（仅限本机 `127.0.0.1` 调试） |
+| `ADVISOR_MAIN_URL` | `http://127.0.0.1:8789` | 主服务地址（用于登录与管理员权限校验） |
+| `EVAL_CONSOLE_KEEP` | `30` | 自动保留最近多少次已结束的常规评测运行 |
+| `EVAL_SANDBOX_IDLE` | `1200` | 人物沙盒闲置自动停止秒数 |
+| `EVAL_API_KEY` | 空 | 非 OAuth 提供商（DeepSeek / OpenAI 兼容 / Claude / Gemini）API Key |
+| `EVAL_IMAGE_API_KEY` / `OPENAI_API_KEY` | 空 | 可选：用于优先走原生 OpenAI `/v1/images/generations` 生图 |
+| `EVAL_IMAGE_BASE_URL` | `https://api.openai.com/v1` | 原生生图接口基地址 |
+| `ADVISOR_CHATGPT_OAUTH_PATH` | `chatgpt_oauth.local.json` | 与主服务共享的 ChatGPT OAuth 凭据路径 |
+
+---
+
+## 六、原生 macOS 客户端与后端协同机制 (`macos/`)
 
 macOS 客户端已精简为**纯远程客户端**（不再在 `.app` 内打包或拉起本地 Python 后端），与 iOS 端及 Remote MCP 共用 24/7 远程 VPS 后端（`https://decision.sakuramu.edu.kg`）：
 
@@ -254,7 +366,7 @@ macOS 客户端已精简为**纯远程客户端**（不再在 `.app` 内打包�
 
 ---
 
-## 六、常用开发、测试与部署命令（Agent 操作手册）
+## 七、常用开发、测试与部署命令（Agent 操作手册）
 
 ### 1. 运行自动化测试
 ```bash
@@ -267,11 +379,13 @@ uv run pytest -v
 DEVELOPER_DIR=/Library/Developer/CommandLineTools ./.venv/bin/pytest tests/test_app.py -v
 ```
 
-### 2. 启动本机纯 API 调试后端（仅本地开发调试用）
+### 2. 启动本机后端与测试控制台（仅本地开发调试用）
 ```bash
 cd apps/decision-advisor   # 在 monorepo 根目录执行；独立镜像仓库中直接在根目录执行
-./start.sh
-# 默认监听 http://127.0.0.1:8789/api/health
+./start.sh                 # 主服务，默认监听 http://127.0.0.1:8789/api/health
+
+# 启动测试后端与评测控制台（免登录本机调试，默认监听 http://127.0.0.1:8791）
+EVAL_CONSOLE_AUTH=none uv run uvicorn evals.console.server:app --port 8791
 ```
 
 ### 3. 编译并安装原生 macOS 客户端
@@ -305,7 +419,7 @@ cd apps/decision-advisor   # 在 monorepo 根目录执行；独立镜像仓库�
 
 ---
 
-## 七、Agent 代码修改守则（Guardrails）
+## 八、Agent 代码修改守则（Guardrails）
 
 1. **严禁破坏隐私防火墙**：任何新增的检索、对话、摘要或 MCP 工具，必须默认 `allow_sensitive=False`，且在发往外部 LLM 前必须经过 `store.sanitize_for_llm()` 剥离 `<private>...</private>` 块。
 2. **严禁在记忆库目录内初始化 `.git` 或写入数据库**：所有状态文件（`advisor_state.db`、`.memory-git`、`config.local.json`、`chatgpt_oauth.local.json`）必须保持物理外置，确保 Markdown 记忆库 100% 纯净。

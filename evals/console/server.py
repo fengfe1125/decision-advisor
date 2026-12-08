@@ -36,9 +36,11 @@ Local use (from apps/decision-advisor):
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import io
 import json
+import logging
 import os
 import re
 import secrets
@@ -50,6 +52,7 @@ import sys
 import threading
 import time
 import zipfile
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -60,12 +63,15 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
+from . import exporter
+
 APP_ROOT = Path(__file__).resolve().parents[2]
 EVALS_DIR = APP_ROOT / "evals"
 PAGE_PATH = Path(__file__).resolve().parent / "index.html"
 MOBILE_PATH = Path(__file__).resolve().parent / "mobile.html"
 JOURNEY_PATH = Path(__file__).resolve().parent / "journey.html"
 LAB_DIR = EVALS_DIR / "persona-lab"
+logger = logging.getLogger(__name__)
 
 KINDS = ("chatgpt_oauth", "deepseek", "openai_compatible", "claude", "gemini")
 EMBEDDINGS = ("local_bge_zh", "disabled")
@@ -420,6 +426,18 @@ def mobile_page() -> HTMLResponse:
     )
 
 
+@app.get("/assets/{asset}", include_in_schema=False)
+def image_progress_asset(asset: str) -> Response:
+    media_type = {"image-progress.js": "text/javascript", "image-progress.css": "text/css"}.get(asset)
+    if not media_type:
+        raise HTTPException(status_code=404)
+    return Response(
+        MOBILE_PATH.with_name(asset).read_text(encoding="utf-8"),
+        media_type=media_type,
+        headers={"Cache-Control": "no-cache"},
+    )
+
+
 MANIFEST = {
     "name": "决策顾问 · 评测",
     "short_name": "顾问评测",
@@ -706,6 +724,13 @@ def delete_run(run_id: str) -> dict[str, Any]:
     return {"ok": True}
 
 
+@app.get("/api/runs/{run_id}/export", dependencies=[Depends(require_admin)])
+def export_run(run_id: str) -> Response:
+    d = _run_dir(run_id)
+    content, filename = exporter.build_run_export_zip(d)
+    return _export_response(content, "application/zip", f"eval-{run_id}.zip", filename, inline=False)
+
+
 # ---------- persona lab: personas ----------
 
 FM_TITLE_RE = re.compile(r"^title:\s*(.+?)\s*$", re.MULTILINE)
@@ -857,6 +882,30 @@ def persona_file(pid: str, path: str) -> dict[str, Any]:
     return {"path": rel, "seed": seed, "current": cur}
 
 
+def _export_response(content: bytes | str, media_type: str, ascii_name: str, utf8_name: str, *, inline: bool = False) -> Response:
+    disp = "inline" if inline else "attachment"
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f'{disp}; filename="{ascii_name}"; filename*=UTF-8\'\'{quote(utf8_name)}',
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+_img_busy: set[Path] = set()
+_img_tasks: set[asyncio.Task[dict[str, Any] | None]] = set()
+
+
+class ImageGenRequest(BaseModel):
+    style: str = Field(default="infographic", pattern="^(infographic|portrait|mindmap_art)$")
+    custom_prompt: str = Field(default="", max_length=500)
+    kind: str | None = None
+    model: str | None = None
+    base_url: str | None = None
+
+
 @app.get("/api/personas/{pid}/export", dependencies=[Depends(require_admin)])
 def export_persona(pid: str) -> Response:
     """All of a persona's memory files as a Markdown ZIP (sandbox changes included), like the app's /api/vault/export."""
@@ -884,6 +933,211 @@ def export_persona(pid: str) -> Response:
     )
 
 
+@app.get("/api/personas/{pid}/export/summary", dependencies=[Depends(require_admin)])
+def export_summary(pid: str) -> dict[str, Any]:
+    d = _persona_dir(pid)
+    bundle = exporter.load_persona_bundle(d)
+    return exporter.build_summary(bundle)
+
+
+@app.get("/api/personas/{pid}/export/chat", dependencies=[Depends(require_admin)])
+def export_chat(pid: str, format: str = "md", inline: bool = False) -> Response:
+    d = _persona_dir(pid)
+    bundle = exporter.load_persona_bundle(d)
+    safe = exporter._safe_filename(bundle["name"], pid)
+    fmt = format.lower().strip()
+    if fmt == "json":
+        payload = json.dumps(exporter.build_chat_history_data(bundle), ensure_ascii=False, indent=2)
+        return _export_response(payload, "application/json; charset=utf-8", f"{pid}-chat.json", f"{safe}-聊天记录.json", inline=inline)
+    if fmt == "md":
+        payload = exporter.build_chat_history_md(bundle)
+        return _export_response(payload, "text/markdown; charset=utf-8", f"{pid}-chat.md", f"{safe}-聊天记录.md", inline=inline)
+    raise HTTPException(status_code=400, detail="不支持的导出格式")
+
+
+@app.get("/api/personas/{pid}/export/tools", dependencies=[Depends(require_admin)])
+def export_tools(pid: str, format: str = "md", inline: bool = False) -> Response:
+    d = _persona_dir(pid)
+    bundle = exporter.load_persona_bundle(d)
+    safe = exporter._safe_filename(bundle["name"], pid)
+    fmt = format.lower().strip()
+    if fmt == "json":
+        payload = json.dumps(exporter.build_tool_calls_data(bundle), ensure_ascii=False, indent=2)
+        return _export_response(payload, "application/json; charset=utf-8", f"{pid}-tools.json", f"{safe}-工具调用记录.json", inline=inline)
+    if fmt == "md":
+        payload = exporter.build_tool_calls_md(bundle)
+        return _export_response(payload, "text/markdown; charset=utf-8", f"{pid}-tools.md", f"{safe}-工具调用记录.md", inline=inline)
+    raise HTTPException(status_code=400, detail="不支持的导出格式")
+
+
+@app.get("/api/personas/{pid}/export/prompts", dependencies=[Depends(require_admin)])
+def export_prompts(pid: str, format: str = "md", inline: bool = False) -> Response:
+    d = _persona_dir(pid)
+    bundle = exporter.load_persona_bundle(d)
+    safe = exporter._safe_filename(bundle["name"], pid)
+    fmt = format.lower().strip()
+    if fmt == "json":
+        payload = json.dumps(exporter.build_prompt_injections_data(bundle), ensure_ascii=False, indent=2)
+        return _export_response(payload, "application/json; charset=utf-8", f"{pid}-prompts.json", f"{safe}-提示词注入记录.json", inline=inline)
+    if fmt == "md":
+        payload = exporter.build_prompt_injections_md(bundle)
+        return _export_response(payload, "text/markdown; charset=utf-8", f"{pid}-prompts.md", f"{safe}-提示词注入记录.md", inline=inline)
+    raise HTTPException(status_code=400, detail="不支持的导出格式")
+
+
+@app.get("/api/personas/{pid}/export/mindmap", dependencies=[Depends(require_admin)])
+def export_mindmap(pid: str, format: str = "html", inline: bool = False) -> Response:
+    d = _persona_dir(pid)
+    bundle = exporter.load_persona_bundle(d)
+    safe = exporter._safe_filename(bundle["name"], pid)
+    fmt = format.lower().strip()
+    if fmt == "html":
+        return _export_response(exporter.build_mindmap_html(bundle), "text/html; charset=utf-8", f"{pid}-mindmap.html", f"{safe}-思维导图.html", inline=inline)
+    if fmt == "svg":
+        return _export_response(exporter.build_mindmap_svg(bundle), "image/svg+xml; charset=utf-8", f"{pid}-mindmap.svg", f"{safe}-思维导图.svg", inline=inline)
+    if fmt == "md":
+        return _export_response(exporter.build_mindmap_md(bundle), "text/markdown; charset=utf-8", f"{pid}-mindmap.md", f"{safe}-思维导图.md", inline=inline)
+    if fmt == "mmd":
+        return _export_response(exporter.build_mindmap_mmd(bundle), "text/plain; charset=utf-8", f"{pid}-mindmap.mmd", f"{safe}-思维导图.mmd", inline=inline)
+    if fmt == "json":
+        payload = json.dumps(exporter.build_mindmap_tree(bundle), ensure_ascii=False, indent=2)
+        return _export_response(payload, "application/json; charset=utf-8", f"{pid}-mindmap.json", f"{safe}-思维导图.json", inline=inline)
+    raise HTTPException(status_code=400, detail="不支持的思维导图格式")
+
+
+@app.get("/api/personas/{pid}/export/report", dependencies=[Depends(require_admin)])
+def export_report(pid: str, format: str = "html", inline: bool = False) -> Response:
+    d = _persona_dir(pid)
+    bundle = exporter.load_persona_bundle(d)
+    safe = exporter._safe_filename(bundle["name"], pid)
+    fmt = format.lower().strip()
+    if fmt == "html":
+        return _export_response(exporter.build_report_html(bundle), "text/html; charset=utf-8", f"{pid}-report.html", f"{safe}-整体报告.html", inline=inline)
+    if fmt == "md":
+        return _export_response(exporter.build_report_md(bundle), "text/markdown; charset=utf-8", f"{pid}-report.md", f"{safe}-整体报告.md", inline=inline)
+    raise HTTPException(status_code=400, detail="不支持的报告格式")
+
+
+@app.get("/api/personas/{pid}/export/image", dependencies=[Depends(require_admin)])
+def export_image_meta(pid: str) -> dict[str, Any]:
+    d = _persona_dir(pid)
+    meta = exporter.load_generated_image_meta(d)
+    if not meta:
+        return {"exists": False}
+    return meta
+
+
+@app.get("/api/personas/{pid}/export/image/file", dependencies=[Depends(require_admin)])
+def export_image_file(pid: str, inline: bool = False) -> Response:
+    d = _persona_dir(pid)
+    info = exporter.get_generated_image_file(d)
+    if not info:
+        raise HTTPException(status_code=404, detail="还没有生成图片")
+    path, media_type, fname = info
+    meta = exporter.load_generated_image_meta(d) or {}
+    pname = exporter._safe_filename(str(_load_json(d / "persona.json", {}).get("name") or ""), pid)
+    ext = Path(fname).suffix or (".svg" if "svg" in media_type else ".png")
+    utf8_name = f"{pname}-{meta.get('style_label') or 'GPT图片'}{ext}"
+    return _export_response(path.read_bytes(), media_type, fname, utf8_name, inline=inline)
+
+
+def _image_progress_path(persona_dir: Path) -> Path:
+    return exporter.exports_dir(persona_dir) / "image_progress.json"
+
+
+@app.get("/api/personas/{pid}/export/image/progress", dependencies=[Depends(require_admin)])
+async def export_image_progress(pid: str) -> JSONResponse:
+    d = _persona_dir(pid)
+    state = _load_json(_image_progress_path(d), None)
+    if not isinstance(state, dict) or not state.get("events"):
+        state = {"status": "idle"}
+    else:
+        if state["status"] == "running" and d not in _img_busy:
+            state["status"] = "interrupted"
+        events = state["events"]
+        end = time.time() if state["status"] == "running" else events[-1]["at"]
+        state["elapsed_seconds"] = max(0, round(end - events[0]["at"]))
+    return JSONResponse(state, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/personas/{pid}/export/image", dependencies=[Depends(require_admin)])
+async def generate_export_image(pid: str, req: ImageGenRequest, background: bool = False) -> Any:
+    d = _persona_dir(pid)
+    if req.kind or req.model or req.base_url:
+        eff_kind = req.kind or "chatgpt_oauth"
+        eff_model = req.model or "gpt-6.2-sol"
+        eff_base = req.base_url or "https://api.deepseek.com/v1"
+        if eff_kind not in KINDS:
+            raise HTTPException(status_code=400, detail="未知的模型提供商")
+        if not MODEL_RE.match(eff_model):
+            raise HTTPException(status_code=400, detail="模型名不合法")
+        if eff_kind != "chatgpt_oauth" and req.base_url and not URL_RE.match(eff_base):
+            raise HTTPException(status_code=400, detail="接口地址需要是 https:// 开头的网址")
+    if d in _img_busy:
+        raise HTTPException(status_code=409, detail="正在生成图片，请稍候")
+    path = _image_progress_path(d)
+    state: dict[str, Any] = {
+        "id": secrets.token_hex(8),
+        "style": req.style,
+        "status": "running",
+        "elapsed_seconds": 0,
+        "events": [],
+    }
+
+    def progress(stage: str, **fields: str) -> None:
+        if stage in ("done", "failed", "interrupted"):
+            state["status"] = stage
+        state["events"].append({"stage": stage, "at": time.time(), **fields})
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, path)
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    progress("preparing")
+    _img_busy.add(d)
+    if background:
+        task = asyncio.create_task(_run_export_image(d, req, progress, background=True))
+        _img_tasks.add(task)
+        task.add_done_callback(_img_tasks.discard)
+        return JSONResponse(state, status_code=202, headers={"Cache-Control": "no-store"})
+    return await _run_export_image(d, req, progress, background=False)
+
+
+async def _run_export_image(
+    d: Path, req: ImageGenRequest, progress: Callable[..., None], *, background: bool,
+) -> dict[str, Any] | None:
+    try:
+        meta = await exporter.generate_persona_image(
+            d,
+            style=req.style,
+            custom_prompt=req.custom_prompt,
+            kind=req.kind,
+            model=req.model,
+            base_url=req.base_url,
+            on_progress=progress,
+        )
+        progress("done", method=meta["method"], revised_prompt=meta["revised_prompt"])
+        return {"ok": True, **meta}
+    except asyncio.CancelledError:
+        progress("interrupted")
+        raise
+    except Exception:
+        progress("failed")
+        if not background:
+            raise
+        logger.exception("Background image generation failed for %s", d.name)
+        return None
+    finally:
+        _img_busy.discard(d)
+
+
+@app.get("/api/personas/{pid}/export/full", dependencies=[Depends(require_admin)])
+def export_full(pid: str) -> Response:
+    d = _persona_dir(pid)
+    content, filename = exporter.build_full_export_zip(d)
+    return _export_response(content, "application/zip", f"{pid}-full.zip", filename, inline=False)
+
+
 @app.post("/api/personas/{pid}/reset", dependencies=[Depends(require_admin)])
 def reset_persona(pid: str) -> dict[str, Any]:
     d = _persona_dir(pid)
@@ -893,6 +1147,7 @@ def reset_persona(pid: str) -> dict[str, Any]:
         if _journey_busy():
             raise HTTPException(status_code=409, detail="建档旅程正在跑一步，先暂停再重置")
         _stop_sandbox()
+    shutil.rmtree(d / "exports", ignore_errors=True)
     _fresh_sandbox(d)
     return {"ok": True}
 
@@ -1374,6 +1629,7 @@ def journey_reset(pid: str) -> dict[str, Any]:
         _stop_sandbox()
     for name in ("state.json", "events.jsonl"):
         (d / "journey" / name).unlink(missing_ok=True)
+    shutil.rmtree(d / "exports", ignore_errors=True)
     _fresh_sandbox(d)
     meta = _load_json(d / "persona.json", {})
     meta["files"] = 0

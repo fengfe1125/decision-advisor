@@ -9,6 +9,7 @@ enum SettingsTab: String, CaseIterable, Identifiable, Hashable, Sendable {
     case index = "语义索引"
     case account = "账号与同步"
     case snapshots = "版本快照"
+    case mcpLog = "MCP 记录"
     case about = "关于与更新"
 
     var id: String { rawValue }
@@ -22,6 +23,7 @@ enum SettingsTab: String, CaseIterable, Identifiable, Hashable, Sendable {
         case .index: return String(localized: "语义索引")
         case .account: return String(localized: "账号与同步")
         case .snapshots: return String(localized: "版本快照")
+        case .mcpLog: return String(localized: "MCP 记录")
         case .about: return String(localized: "关于与更新")
         }
     }
@@ -34,6 +36,7 @@ enum SettingsTab: String, CaseIterable, Identifiable, Hashable, Sendable {
         case .index: return "magnifyingglass"
         case .account: return "arrow.triangle.2.circlepath"
         case .snapshots: return "clock.arrow.circlepath"
+        case .mcpLog: return "point.3.connected.trianglepath.dotted"
         case .about: return "info.circle"
         }
     }

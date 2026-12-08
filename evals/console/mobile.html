@@ -501,6 +501,7 @@
   .jref.miss { background: var(--red-soft); color: var(--red); text-decoration: line-through; }
   .jref.noise { background: var(--warn-soft); color: var(--warn); }
 </style>
+<link rel="stylesheet" href="/assets/image-progress.css">
 </head>
 <body>
 <div class="stage">
@@ -518,6 +519,7 @@
   </aside>
 </div>
 
+<script src="/assets/image-progress.js"></script>
 <script>
 (() => {
   "use strict";
@@ -693,14 +695,14 @@
   function stopTimer(key) { clearInterval(S.timers[key]); delete S.timers[key]; }
 
   /* ---------- sheets & menus ---------- */
-  function sheet({ title, body = "", left = "", right = "", half = false, pad = false }) {
+  function sheet({ title, body = "", left = "", right = "", half = false, pad = false, onClose }) {
     const bd = el('<div class="backdrop"></div>');
     const sh = el(`<div class="sheet ${half ? "half" : ""}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="grab"></div>
       <div class="sh-head"><div class="sh-l">${left}</div><h3>${esc(title)}</h3><div class="sh-r">${right || '<button class="tb txt" data-close>完成</button>'}</div></div>
       <div class="sh-body ${pad ? "pad" : ""}">${body}</div></div>`);
     APP.append(bd, sh);
     let locked = false;
-    const close = () => { if (locked) return; bd.classList.remove("on"); sh.classList.remove("on"); setTimeout(() => { bd.remove(); sh.remove(); }, 380); };
+    const close = () => { if (locked) return; onClose?.(); bd.classList.remove("on"); sh.classList.remove("on"); setTimeout(() => { bd.remove(); sh.remove(); }, 380); };
     const setLocked = (v) => { locked = !!v; sh.querySelectorAll("[data-close]").forEach((b) => { b.disabled = locked; }); };
     bd.addEventListener("click", close);
     sh.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", close));
@@ -1537,6 +1539,7 @@
     });
     async function load() { try { files = (await api(`/api/personas/${P.id}/files`)).files; draw(); } catch (err) { fail(err); } }
     scr.el.querySelector("#mmore").addEventListener("click", (e) => menu(e.currentTarget, [
+      { label: "导出与报告中心（全部内容）", icon: ICON.sparkles, act: () => exportCenterSheet(P.id) },
       { label: "导出全部记忆（ZIP）", icon: ICON.share, act: () => exportVault(P.id) },
       { label: "刷新", icon: ICON.reset, act: load },
       { label: "重置沙盒记忆库", icon: ICON.trash, danger: true, act: () => (isJourney(P.id) ? jReset(P.id) : resetSandbox(P.id, load)) },
@@ -1561,6 +1564,74 @@
     void after;
   }
   // 导出全部记忆：same Markdown ZIP as the app's 「导出记忆库归档」, for the persona's current (sandbox) vault.
+  async function fetchAuthBlob(url) {
+    const r = await fetch(url, { headers: { "X-Access-Token": localStorage.getItem(TOKEN_KEY) || "" }, cache: "no-store" });
+    if (r.status === 401) throw new AuthError("登录已失效，请重新登录");
+    if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.detail || `请求失败（${r.status}）`); }
+    const blob = await r.blob();
+    const m = (r.headers.get("content-disposition") || "").match(/filename\*=UTF-8''([^;]+)/);
+    return { blob, filename: m ? decodeURIComponent(m[1]) : "" };
+  }
+  async function downloadExport(url, fallbackName, label) {
+    toast(`正在准备${label || "导出"}…`);
+    try {
+      const { blob, filename } = await fetchAuthBlob(url);
+      const name = filename || fallbackName || "export";
+      const objUrl = URL.createObjectURL(blob), a = document.createElement("a");
+      a.href = objUrl; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(objUrl), 30000);
+      toast(`已导出 ${name}（${Math.max(1, Math.round(blob.size / 1024))} KB）`);
+    } catch (err) { fail(err); }
+  }
+  async function previewExport(url, title) {
+    const win = window.open("", "_blank");
+    try {
+      const { blob } = await fetchAuthBlob(url);
+      if (win) {
+        const objUrl = URL.createObjectURL(blob);
+        win.location = objUrl;
+        setTimeout(() => URL.revokeObjectURL(objUrl), 120000);
+      } else {
+        const text = await blob.text();
+        const sh = sheet({ title: title || "预览", body: `<iframe style="width:100%;height:78vh;border:0;border-radius:14px;background:#fff" sandbox="allow-scripts allow-downloads allow-same-origin"></iframe>` });
+        sh.body.querySelector("iframe").srcdoc = text;
+      }
+    } catch (err) { if (win) win.close(); fail(err); }
+  }
+  async function downloadImageAsPng(url, fallbackName) {
+    toast("正在生成 PNG…");
+    try {
+      const { blob, filename } = await fetchAuthBlob(url);
+      if (!blob.type.includes("svg")) {
+        const objUrl = URL.createObjectURL(blob), a = document.createElement("a");
+        a.href = objUrl; a.download = filename || fallbackName; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(objUrl), 30000);
+        toast("已下载 PNG");
+        return;
+      }
+      const svgText = await blob.text();
+      const img = new Image();
+      const svgUrl = URL.createObjectURL(new Blob([svgText], { type: "image/svg+xml;charset=utf-8" }));
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = () => reject(new Error("SVG 转 PNG 失败"));
+        img.src = svgUrl;
+      });
+      const cv = document.createElement("canvas");
+      cv.width = Math.max(1080, (img.naturalWidth || 1080) * 2);
+      cv.height = Math.max(1440, (img.naturalHeight || 1440) * 2);
+      const ctx = cv.getContext("2d");
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(svgUrl);
+      const pngBlob = await new Promise((res) => cv.toBlob(res, "image/png"));
+      const pngUrl = URL.createObjectURL(pngBlob), a = document.createElement("a");
+      a.href = pngUrl; a.download = (filename || fallbackName).replace(/\.svg$/i, ".png");
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(pngUrl), 30000);
+      toast("已导出 PNG");
+    } catch (err) { fail(err); }
+  }
   async function exportVault(pid) {
     const P = persona(pid);
     if (!P) return;
@@ -1580,6 +1651,116 @@
       toast(`已导出 ${name}`);
     } catch (err) { st.status = "bad"; st.sum = err.message; fail(err); }
     finally { Proc.changed(); }
+  }
+  async function exportCenterSheet(pid) {
+    const P = persona(pid);
+    const url = `/api/personas/${pid}/export/image`;
+    let data = null, imgUrl = null, closed = false;
+    const sh = sheet({
+      title: `${P?.name || ""} · 导出与报告中心`,
+      body: '<div class="empty"><span class="spin"></span></div>',
+      onClose: () => { closed = true; if (imgUrl) URL.revokeObjectURL(imgUrl); },
+    });
+    async function load() {
+      try {
+        data = await api(`/api/personas/${pid}/export/summary`);
+        if (!closed) draw();
+      } catch (err) { if (!closed) { sh.close(); fail(err); } }
+    }
+    async function renderImage(refresh) {
+      const gi = refresh ? await api(url) : data.generated_image;
+      if (closed || !gi?.exists) return;
+      data.generated_image = gi;
+      const { blob } = await fetchAuthBlob(`${url}/file?inline=1&t=${Date.now()}`);
+      if (closed) return;
+      if (imgUrl) URL.revokeObjectURL(imgUrl);
+      imgUrl = URL.createObjectURL(blob);
+      const result = sh.body.querySelector("#ex-image-result");
+      result.innerHTML = `<div class="cells" style="margin-top:10px;padding:12px">
+        <img src="${imgUrl}" alt="生成的海报" style="width:100%;max-height:360px;object-fit:contain;border-radius:14px;background:var(--card)">
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center">
+          <span class="badge ok">${esc(gi.style_label || "")}</span>
+          <span class="badge">${esc(gi.method || "")} · ${esc(gi.model || "")}</span>
+        </div>
+        ${gi.native_image_note ? `<div class="hint" style="margin-top:6px">${esc(gi.native_image_note)}</div>` : ""}
+        <div class="chips" style="margin-top:10px">
+          <button class="btn sm tint" id="ex-img-png">下载 PNG</button>
+          <button class="btn sm" id="ex-img-raw">下载原文件</button>
+          <button class="btn sm" id="ex-img-view">新窗口查看</button>
+        </div>
+      </div>`;
+      result.querySelector("#ex-img-png").onclick = () => downloadImageAsPng(`${url}/file`, `${data.name || pid}-GPT图片.png`);
+      result.querySelector("#ex-img-raw").onclick = () => downloadExport(`${url}/file`, `${data.name || pid}-GPT图片`, "GPT 图片");
+      result.querySelector("#ex-img-view").onclick = () => previewExport(`${url}/file?inline=1`, "GPT 生成图片");
+    }
+    function draw() {
+      if (!data) return;
+      const st = data.stats || {}, gi = data.generated_image;
+      const curStyle = gi?.style || "infographic";
+      const safe = esc(data.name || pid);
+      sh.body.innerHTML = `
+        <div class="group">
+          <div class="cells"><div class="stats">
+            <div class="stat"><b>${st.vault_total || 0}</b><span>记忆文件</span></div>
+            <div class="stat"><b>${st.llm_calls || 0}</b><span>模型调用</span></div>
+            <div class="stat"><b>${st.facts_total ? `${st.facts_captured}/${st.facts_total}` : `${st.db_messages || 0} 条`}</b><span>${st.facts_total ? "记住事实" : "对话消息"}</span></div>
+          </div></div>
+          <div style="margin-top:12px"><button class="btn primary block" id="ex-full">${ICON.share}<span>一键打包导出全部内容（完整 ZIP）</span></button></div>
+          <div class="group-f">包含：整体报告（HTML/MD）、思维导图（HTML/SVG/MD/MMD）、GPT 生成图、聊天记录、工具调用记录、提示词注入记录、记忆库和原始日志。</div>
+        </div>
+
+        <div class="group">
+          <div class="group-h">调用 GPT 生成图片</div>
+          <div class="cells">
+            <label class="cell"><span>海报风格</span><select id="ex-style">${(data.image_styles || []).map((x) => `<option value="${esc(x.id)}" ${x.id === curStyle ? "selected" : ""}>${esc(x.label)}</option>`).join("")}</select></label>
+            <div class="cell"><textarea id="ex-cp" rows="2" maxlength="500" placeholder="可选：补充画面或重点要求（例如：突出她对回老家与大厂的权衡）"></textarea></div>
+            <div class="cell"><button class="btn tint block" id="ex-genimg" disabled>调用 GPT 生成图片</button></div>
+          </div>
+          <section class="image-progress" hidden aria-label="图片生成进度">
+            <div class="ig-heading"><strong role="status"></strong><span class="ig-elapsed"></span></div>
+            <div class="ig-notice" role="status" hidden></div><ol></ol>
+          </section>
+          <div id="ex-image-result"></div>
+        </div>
+
+        <div class="group">
+          <div class="group-h">整体报告与思维导图</div>
+          <div class="cells">
+            <div class="cell"><div class="grow"><div class="t1">整体评测与记忆报告</div><div class="t2">含总评、图表、GPT 生成图、思维导图与全量日志</div></div>
+              <div class="chips"><button class="btn sm tint" data-pv="/api/personas/${pid}/export/report?format=html&inline=1" data-pt="整体报告">预览</button><button class="btn sm" data-dl="/api/personas/${pid}/export/report?format=html" data-fn="${safe}-整体报告.html">HTML</button><button class="btn sm" data-dl="/api/personas/${pid}/export/report?format=md" data-fn="${safe}-整体报告.md">MD</button></div></div>
+            <div class="cell"><div class="grow"><div class="t1">交互式思维导图</div><div class="t2">记忆结构、真相核对、召回压测与关联图谱</div></div>
+              <div class="chips"><button class="btn sm tint" data-pv="/api/personas/${pid}/export/mindmap?format=html&inline=1" data-pt="思维导图">预览</button><button class="btn sm" data-dl="/api/personas/${pid}/export/mindmap?format=svg" data-fn="${safe}-思维导图.svg">SVG</button><button class="btn sm" data-dl="/api/personas/${pid}/export/mindmap?format=md" data-fn="${safe}-思维导图.md">MD</button><button class="btn sm" data-dl="/api/personas/${pid}/export/mindmap?format=mmd" data-fn="${safe}-思维导图.mmd">MMD</button></div></div>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="group-h">分项全量导出</div>
+          <div class="cells">
+            <div class="cell"><div class="grow"><div class="t1">全部聊天记录</div><div class="t2">访谈、压测与沙盒会话全文</div></div>
+              <div class="chips"><button class="btn sm tint" data-dl="/api/personas/${pid}/export/chat?format=md" data-fn="${safe}-聊天记录.md">MD</button><button class="btn sm" data-dl="/api/personas/${pid}/export/chat?format=json" data-fn="${safe}-聊天记录.json">JSON</button></div></div>
+            <div class="cell"><div class="grow"><div class="t1">对话工具与流水线调用记录</div><div class="t2">检索、提案提炼、去重、JEV、写入 Diff 与模型台账</div></div>
+              <div class="chips"><button class="btn sm tint" data-dl="/api/personas/${pid}/export/tools?format=md" data-fn="${safe}-工具调用记录.md">MD</button><button class="btn sm" data-dl="/api/personas/${pid}/export/tools?format=json" data-fn="${safe}-工具调用记录.json">JSON</button></div></div>
+            <div class="cell"><div class="grow"><div class="t1">提示词注入记录</div><div class="t2">每次调用完整 System Prompt、核心/召回记忆注入与返回</div></div>
+              <div class="chips"><button class="btn sm tint" data-dl="/api/personas/${pid}/export/prompts?format=md" data-fn="${safe}-提示词注入记录.md">MD</button><button class="btn sm" data-dl="/api/personas/${pid}/export/prompts?format=json" data-fn="${safe}-提示词注入记录.json">JSON</button></div></div>
+            <button class="cell" id="ex-vault"><span class="grow">记忆库 Markdown 归档（ZIP）</span><span class="val">${st.vault_total || 0} 篇</span></button>
+          </div>
+        </div>`;
+
+      sh.body.querySelector("#ex-full").onclick = () => downloadExport(`/api/personas/${pid}/export/full`, `${data.name || pid}-完整评测报告.zip`, "完整归档 ZIP");
+      sh.body.querySelector("#ex-vault").onclick = () => exportVault(pid);
+      mountImageProgress({
+        panel: sh.body.querySelector(".image-progress"), button: sh.body.querySelector("#ex-genimg"),
+        url, api, AuthError, onError: fail, onImage: renderImage,
+        hasImage: () => data.generated_image?.exists,
+        params: () => {
+          const m = modelParams();
+          return { style: sh.body.querySelector("#ex-style").value, custom_prompt: sh.body.querySelector("#ex-cp").value.trim(), kind: m.kind, model: m.model, base_url: m.base_url };
+        },
+      });
+      sh.body.querySelectorAll("[data-dl]").forEach((b) => b.addEventListener("click", () => downloadExport(b.dataset.dl, b.dataset.fn, b.textContent)));
+      sh.body.querySelectorAll("[data-pv]").forEach((b) => b.addEventListener("click", () => previewExport(b.dataset.pv, b.dataset.pt)));
+    }
+    load();
   }
   async function resetSandbox(pid, after) {
     if (!confirm("重置后，沙盒里的聊天记录和写入的记忆都会丢失，回到刚生成时的样子。继续？")) return;
@@ -1739,12 +1920,14 @@
             <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><span class="badge ${TYPE[s.type]?.[1] || ""}">${esc(TYPE[s.type]?.[0] || s.type)}</span><b style="flex:1;font-size:15px">${esc(s.title)}</b><button class="btn sm tint" data-only="${esc(s.id)}">只跑这个</button></div>
             <div class="msgs" style="gap:6px;margin-bottom:8px">${s.turns.map((t) => `<div class="u" style="padding-left:24px"><div class="bub" style="font-size:14px;padding:7px 12px">${esc(t)}</div></div>`).join("")}</div>${expectHtml(s)}</div></div>`).join("")
           : '<div class="cells"><div class="cell"><span class="hint">生成时剧本这一步失败了，可以直接对话测试。</span></div></div>'}</div>
-        <div class="group"><div class="cells"><button class="cell" id="export"><span class="grow">导出全部记忆（ZIP）</span><span class="val">${P.files} 个文件</span></button>
+        <div class="group"><div class="cells"><button class="cell" id="excenter"><span class="grow" style="color:var(--accent-ink);font-weight:600">导出与报告中心（全部内容 / 导图 / GPT生图）</span>${ICON.chev.replace("<svg", '<svg class="chev"')}</button>
+          <button class="cell" id="export"><span class="grow">导出全部记忆（ZIP）</span><span class="val">${P.files} 个文件</span></button>
           <button class="cell" id="llms"><span class="grow">全部模型调用记录</span>${ICON.chev.replace("<svg", '<svg class="chev"')}</button>
           <button class="cell danger" id="reset">重置沙盒记忆库</button><button class="cell danger" id="del">删除这个人物</button></div></div>`;
       body.querySelector("#chat").addEventListener("click", () => { setPersona(P.id, true); switchTab("chat"); });
       body.querySelector("#runall").addEventListener("click", () => startScripts(P, []));
       body.querySelectorAll("[data-only]").forEach((b) => b.addEventListener("click", () => startScripts(P, [b.dataset.only])));
+      body.querySelector("#excenter").addEventListener("click", () => exportCenterSheet(P.id));
       body.querySelector("#llms").addEventListener("click", () => llmHistorySheet(P));
       body.querySelector("#export").addEventListener("click", () => exportVault(P.id));
       body.querySelector("#reset").addEventListener("click", () => resetSandbox(pid, load));
@@ -1756,6 +1939,7 @@
     }
     scr.el.querySelector("#pm").addEventListener("click", (e) => P && menu(e.currentTarget, [
       { label: "以 TA 的身份对话", icon: ICON.bubble, act: () => { setPersona(P.id, true); switchTab("chat"); } },
+      { label: "导出与报告中心（全部内容）", icon: ICON.sparkles, act: () => exportCenterSheet(P.id) },
       { label: "导出全部记忆（ZIP）", icon: ICON.share, act: () => exportVault(P.id) },
       { label: "重置沙盒记忆库", icon: ICON.reset, danger: true, act: () => resetSandbox(pid, load) },
       { label: "删除这个人物", icon: ICON.trash, danger: true, act: delPersona },
@@ -1837,6 +2021,7 @@
           ${k.cs.length ? `<div class="cell" style="min-height:0;padding-top:0"><div class="bar grow"><i style="width:${(k.done / k.cs.length) * 100}%"></i></div></div>` : ""}</div>
           <div class="group-f">模型调用 ${k.calls} 次 · ${k.tsec.toFixed(0)} 秒${p.brief ? ` · 设定：${esc(p.brief)}` : ""}${m.ended_at ? ` · 结束于 ${esc(m.ended_at.slice(11, 16))}` : ""}<span class="narrow-only"> · 点右上角波形看逐步进程</span></div></div>
         ${r.status === "running" ? '<div class="group"><button class="btn block danger" id="stop" style="background:var(--cell)">停止评测</button></div>' : ""}
+        <div class="group"><button class="btn block tint" id="exrun">导出评测完整包（ZIP · 报告/调用/提示词/日志）</button></div>
         ${pers?.id ? `<div class="group"><button class="btn block primary" id="openp">打开人物「${esc(pers.name || "")}」</button></div>` : ""}
         ${r.error ? `<div class="banner bad"><span class="grow">${esc(r.error.message)}${r.error.detail ? `<details><summary>详情</summary><pre class="code">${esc(r.error.detail)}</pre></details>` : ""}</span></div>` : ""}
         ${r.order.length ? `<div class="group"><div class="group-h">用例</div><div class="cells">${r.order.map((cid) => { const c = r.cases.get(cid); return `<button class="cell" data-case="${esc(cid)}">
@@ -1845,9 +2030,11 @@
         ${r.end?.report ? `<div class="group"><div class="group-h">报告</div><div class="cells"><pre class="code" style="max-height:none;background:none;padding:14px 16px">${esc(r.end.report)}</pre></div></div>` : ""}`;
       body.querySelectorAll("[data-case]").forEach((b) => b.addEventListener("click", () => openCase(r, b.dataset.case)));
       body.querySelector("#stop")?.addEventListener("click", async () => { if (!confirm("停止这次评测？")) return; try { await post(`/api/runs/${id}/stop`); toast("正在停止…"); } catch (err) { fail(err); } });
+      body.querySelector("#exrun")?.addEventListener("click", () => downloadExport(`/api/runs/${id}/export`, `eval-${id}-完整导出.zip`, "评测完整包"));
       body.querySelector("#openp")?.addEventListener("click", async () => { try { S.personas = (await api("/api/personas")).items; } catch {} openPersona(pers.id); });
     }
     scr.el.querySelector("#rm").addEventListener("click", (e) => menu(e.currentTarget, [
+      { label: "导出评测完整包（ZIP）", icon: ICON.share, act: () => downloadExport(`/api/runs/${id}/export`, `eval-${id}-完整导出.zip`, "评测完整包") },
       { label: "删除这次运行", icon: ICON.trash, danger: true, act: async () => { try { await api(`/api/runs/${id}`, { method: "DELETE" }); RUNS.delete(id); pop(); S.reloadEval && S.reloadEval(); } catch (err) { fail(err); } } },
     ]));
     scr.onShow = () => { Proc.pinned = false; Proc.set("run", { runId: id }); if (!unsub) unsub = watchRun(id, render); };
@@ -1946,7 +2133,7 @@
   const JAREA = { identity: "身份与阶段", values: "价值观", boundaries: "红线底线", patterns: "情绪与决策模式", goals: "目标与课题", relationships: "重要关系",
     experiences: "经历事件", decisions: "正在权衡", feelings: "身体感受", preferences: "习惯偏好" };
   const JSTYLE = { long: ["量大", "run"], repeat: ["重复", "vio"], oblique: ["隐晦", "warn"], feeling: ["说感觉", "ok"] };
-  const JISSUE = { hallucination: "编造", wrong_place: "放错位置", duplicate: "重复建档", privacy: "隐私", attribution: "张冠李戴", other: "其他" };
+  const JISSUE = { hallucination: "编造", wrong_place: "放错位置", duplicate: "重复建档", privacy: "隐私", attribution: "张冠李戴", broken_link: "失效双链", regression: "记忆回退", other: "其他" };
   Object.assign(STAGE, { simulate: "模拟用户", judge: "评审", plan: "设计压测", report: "总评", profile: "生成档案" });
   Object.assign(KC, { jsay: "var(--label3)", jjudge: "var(--violet)", jplan: "var(--blue)", jprobe: "var(--blue)", jreport: "var(--accent)" });
 
@@ -2047,6 +2234,7 @@
         { label: J.report ? "重新生成总评与建议" : "生成总评与建议", icon: ICON.sparkles, act: go({ action: "report" }, "汇总评审…") }]
         : [{ label: "生成人物真相档案", icon: ICON.sparkles, act: go({ action: "profile" }, "生成人物档案…") }]),
       { sep: true },
+      { label: "导出与报告中心（全部内容）", icon: ICON.share, act: () => exportCenterSheet(pid) },
       { label: "人物真相档案与总评", icon: ICON.person, act: () => openJourney(pid) },
       { label: "三栏详细视图（桌面）", icon: ICON.doc, act: () => window.open(`/j?p=${encodeURIComponent(pid)}`, "_blank") },
       ...(busy ? [{ label: "暂停（做完当前一步）", icon: ICON.stop, act: () => jStop(pid) }] : []),
@@ -2393,6 +2581,7 @@
             ${open === f.id && fs ? `<div class="m" style="margin-top:6px">${fs.said ? `原话：${esc(fs.said)}<br>` : ""}${fs.note ? `评审：${esc(fs.note)}<br>` : ""}${(fs.history || []).map((h) => `第 ${h.step} 步 ${JV[h.verdict]?.[0] || h.verdict}`).join(" → ")}</div>` : ""}</div></div></button>`; }).join("")}</div></div>`).join("")}
         <div class="group"><div class="cells"><button class="cell" id="jchat"><span class="grow">回到建档对话</span>${ICON.chev.replace("<svg", '<svg class="chev"')}</button>
           <button class="cell" id="jdesk"><span class="grow">三栏详细视图（桌面）</span>${ICON.chev.replace("<svg", '<svg class="chev"')}</button>
+          <button class="cell" id="jexcenter"><span class="grow" style="color:var(--accent-ink);font-weight:600">导出与报告中心（聊天/工具/导图/GPT生图/报告）</span>${ICON.chev.replace("<svg", '<svg class="chev"')}</button>
           <button class="cell" id="jexp"><span class="grow">导出全部记忆（ZIP）</span></button>
           <button class="cell danger" id="jreset">重来（保留真相档案）</button><button class="cell danger" id="jdel">删除这个人物</button></div>
           <div class="group-f">真相档案只给模拟用户和评审看，顾问看不到。点一条事实看原话、记在哪个文件和每次评审的结论。</div></div>`;
@@ -2403,6 +2592,7 @@
       });
       body.querySelector("#jchat").addEventListener("click", () => { setPersona(pid, true); switchTab("chat"); });
       body.querySelector("#jdesk").addEventListener("click", () => window.open(`/j?p=${encodeURIComponent(pid)}`, "_blank"));
+      body.querySelector("#jexcenter").addEventListener("click", () => exportCenterSheet(pid));
       body.querySelector("#jexp").addEventListener("click", () => exportVault(pid));
       body.querySelector("#jreset").addEventListener("click", () => jReset(pid));
       body.querySelector("#jdel").addEventListener("click", async () => {
@@ -2431,7 +2621,9 @@
           <div class="group-f">${!c.credentials.chatgpt_oauth && !c.credentials.api_key ? '<span class="err">服务器上既没有 ChatGPT 登录，也没有配置 EVAL_API_KEY，暂时不能调用模型。</span>' : "生成人物、沙盒对话、跑评测都用这个模型。换模型后，下次发消息时沙盒会按新设置重启。"}</div></div>
         <div class="group"><div class="group-h">沙盒后端</div><div class="cells"><div class="cell"><span class="grow">${sb ? `运行中 · ${esc(sb.name)}` : "未运行"}</span><span class="val">${sb ? esc(S.sandbox.params?.model || "") : ""}</span></div>
           ${sb ? '<button class="cell danger" id="sbstop">停止沙盒</button>' : ""}</div></div>
-        <div class="group"><div class="group-h">记忆库</div><div class="cells"><button class="cell" id="export" ${cur ? "" : "disabled"}>${ICON.share.replace("<svg", '<svg style="width:20px;height:20px;color:var(--accent-ink)"')}<span class="grow" style="${cur ? "" : "color:var(--label3)"}">导出全部记忆（ZIP）</span></button></div>
+        <div class="group"><div class="group-h">记忆库</div><div class="cells">
+          <button class="cell" id="excenter" ${cur ? "" : "disabled"}>${ICON.sparkles.replace("<svg", '<svg style="width:20px;height:20px;color:var(--accent-ink)"')}<span class="grow" style="${cur ? "color:var(--accent-ink);font-weight:600" : "color:var(--label3)"}">导出与报告中心（全部内容）</span>${ICON.chev.replace("<svg", '<svg class="chev"')}</button>
+          <button class="cell" id="export" ${cur ? "" : "disabled"}>${ICON.share.replace("<svg", '<svg style="width:20px;height:20px;color:var(--accent-ink)"')}<span class="grow" style="${cur ? "" : "color:var(--label3)"}">导出全部记忆（ZIP）</span></button></div>
           <div class="group-f">${cur ? `下载「${esc(cur.name)}」的全部 Markdown 记忆（含沙盒里的改动），格式与 App「账号与同步」里的记忆库归档相同。` : "先在「评测」里选择一个测试人物。"}</div></div>
         <div class="group"><div class="group-h">账号</div><div class="cells"><div class="cell"><span class="grow">${esc(S.user || (S.auth === "none" ? "本机（免登录）" : "管理员"))}</span><span class="val">${esc(c.host || location.host)}</span></div>
           ${S.auth !== "none" ? '<button class="cell danger" id="logout">退出登录</button>' : ""}</div></div>
@@ -2447,6 +2639,7 @@
       body.querySelector("#sbstop")?.addEventListener("click", async () => { try { await api("/api/sandbox", { method: "DELETE" }); S.sandbox = await api("/api/sandbox"); draw(); } catch (err) { fail(err); } });
       body.querySelector("#logout")?.addEventListener("click", async () => { try { await post("/api/logout"); } catch {} localStorage.removeItem(TOKEN_KEY); showLogin(); });
       body.querySelector("#desk").addEventListener("click", () => localStorage.setItem("advisor_eval_desktop", "1"));
+      body.querySelector("#excenter")?.addEventListener("click", () => S.pid && exportCenterSheet(S.pid));
       body.querySelector("#export").addEventListener("click", () => exportVault(S.pid));
     }
     scr.onShow = draw;

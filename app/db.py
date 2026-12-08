@@ -136,6 +136,19 @@ def init_db() -> None:
             CREATE INDEX IF NOT EXISTS idx_edges_src ON graph_edges(src_path);
             CREATE INDEX IF NOT EXISTS idx_edges_dst ON graph_edges(dst_path);
 
+            CREATE TABLE IF NOT EXISTS doc_chunks (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                rel_path TEXT NOT NULL,
+                chunk_idx INTEGER NOT NULL,
+                heading TEXT NOT NULL DEFAULT '',
+                content TEXT NOT NULL DEFAULT '',
+                embedding_blob BLOB,
+                embedding_dim INTEGER NOT NULL DEFAULT 0,
+                embedding_model TEXT NOT NULL DEFAULT '',
+                UNIQUE(rel_path, chunk_idx)
+            );
+            CREATE INDEX IF NOT EXISTS idx_chunks_path ON doc_chunks(rel_path);
+
             CREATE TABLE IF NOT EXISTS oauth_clients (
                 client_id TEXT PRIMARY KEY,
                 client_name TEXT NOT NULL DEFAULT 'ChatGPT MCP Client',
@@ -166,6 +179,36 @@ def init_db() -> None:
                 value TEXT NOT NULL,
                 updated_at TEXT NOT NULL
             );
+
+            -- MCP 调用与记忆修改审计（v0.49）。写入类记录保存写入前后的原文，用于撤销。
+            CREATE TABLE IF NOT EXISTS mcp_audit_log (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                created_at TEXT NOT NULL,
+                ts REAL NOT NULL,
+                source TEXT NOT NULL DEFAULT 'mcp',
+                client_id TEXT NOT NULL DEFAULT '',
+                client_name TEXT NOT NULL DEFAULT '',
+                auth_kind TEXT NOT NULL DEFAULT '',
+                method TEXT NOT NULL DEFAULT '',
+                tool TEXT NOT NULL DEFAULT '',
+                kind TEXT NOT NULL DEFAULT 'read',
+                args_json TEXT NOT NULL DEFAULT '{}',
+                ok INTEGER NOT NULL DEFAULT 1,
+                error TEXT NOT NULL DEFAULT '',
+                duration_ms REAL NOT NULL DEFAULT 0,
+                result_chars INTEGER NOT NULL DEFAULT 0,
+                path TEXT NOT NULL DEFAULT '',
+                action TEXT NOT NULL DEFAULT '',
+                snapshot TEXT NOT NULL DEFAULT '',
+                diff TEXT NOT NULL DEFAULT '',
+                before_content TEXT,
+                after_content TEXT,
+                reverted_at TEXT NOT NULL DEFAULT '',
+                reverted_by TEXT NOT NULL DEFAULT '',
+                revert_of INTEGER
+            );
+            CREATE INDEX IF NOT EXISTS idx_mcp_audit_ts ON mcp_audit_log(ts);
+            CREATE INDEX IF NOT EXISTS idx_mcp_audit_kind ON mcp_audit_log(kind, ts);
             """
         )
         msg_cols = {r["name"] for r in conn.execute("PRAGMA table_info(messages)").fetchall()}
@@ -497,6 +540,22 @@ def get_oauth_token_scopes(raw_token: str) -> set[str]:
     if not row or float(row["expires_at"]) <= time.time():
         return set()
     return set(row["scope"].split())
+
+
+def get_oauth_token_client(raw_token: str) -> dict[str, str]:
+    """Return {client_id, client_name} for a live OAuth token (for MCP audit logs)."""
+    if not raw_token:
+        return {}
+    with get_conn() as conn:
+        row = conn.execute(
+            """
+            SELECT t.client_id, COALESCE(c.client_name, '') AS client_name
+            FROM oauth_tokens t LEFT JOIN oauth_clients c ON c.client_id = t.client_id
+            WHERE t.token_hash = ? AND t.expires_at > ?
+            """,
+            (hash_token(raw_token), time.time()),
+        ).fetchone()
+    return {"client_id": row["client_id"], "client_name": row["client_name"]} if row else {}
 
 
 def oauth_redirect_is_registered(client_id: str, redirect_uri: str) -> bool:

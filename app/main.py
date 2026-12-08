@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import accounts, monitoring
+from . import accounts, mcp_audit, monitoring
 from .chatgpt_oauth import (
     ChatGPTOAuthError,
     complete_chatgpt_oauth_callback,
@@ -59,7 +59,15 @@ from .db import (
 from .git_backup import create_snapshot, list_snapshots, trigger_basic_memory_reindex
 from .mcp_server import router as mcp_router
 from .memory_importer import IMPORT_PROMPT_TEMPLATES, batch_import_chunks, parse_import_payload
-from .memory_store import CATEGORY_ORDER, MemoryStore
+from .event_dates import check_event_dates
+from .memory_links import LinkIndex, check_proposal_links, repair_links
+from .memory_store import (
+    CATEGORY_ORDER,
+    MemoryStore,
+    build_person_registry,
+    ensure_frontmatter,
+    normalize_frontmatter_people,
+)
 from .onboarding import (
     ADVISOR_STYLES,
     CORE_SLOT_BY_ID,
@@ -75,7 +83,7 @@ from .prompts import (
     build_interview_kickoff_prompts,
     parse_proposals_json,
 )
-from .jev_gate import classify_core_changes
+from .jev_gate import classify_core_changes, ensure_core_self_proposals
 from .proposal_dedup import dedup_proposals
 from .providers import ProviderError, call_llm, normalize_usage, stream_llm
 from .search_index import (
@@ -101,6 +109,7 @@ API_CAPABILITIES = [
     "vault_export",
     "chatgpt_oauth",
     "usage_stats",
+    "mcp_audit",
     "chat_calendar",
 ]
 
@@ -733,6 +742,7 @@ def semantic_search_memories(
         s["score"] = h["score"]
         s["semantic"] = h["semantic"]
         s["reasons"] = h["reasons"]
+        s["matched_sections"] = h.get("matched_sections") or []
         items.append(s)
     return {"items": items, "total": len(items), "as_of": as_of}
 
@@ -869,6 +879,11 @@ def _prepare_chat_context(req: ChatRequest):
         as_of=req.as_of,
     )
     retrieved_docs = [h["doc"] for h in hits]
+    hit_excerpts = {
+        h["doc"].rel_path: h["excerpt"]
+        for h in hits
+        if h.get("excerpt")
+    }
 
     system_prompt = build_chat_system_prompt(
         store,
@@ -876,6 +891,7 @@ def _prepare_chat_context(req: ChatRequest):
         core_docs,
         retrieved_docs,
         allow_sensitive=req.allow_sensitive,
+        hit_excerpts=hit_excerpts,
     )
 
     references = [
@@ -896,6 +912,8 @@ def _prepare_chat_context(req: ChatRequest):
             "importance": h["doc"].importance,
             "source": "4路混合召回",
             "reasons": h["reasons"],
+            "matched_sections": h.get("matched_sections") or [],
+            "excerpt": h.get("excerpt") or "",
         }
         for h in hits
     ]
@@ -1063,6 +1081,7 @@ async def chat_stream_with_advisor(req: ChatRequest) -> StreamingResponse:
 
 
 def _enrich_proposals(store: MemoryStore, raw_proposals: list[dict[str, Any]], *, id_prefix: str = "prop") -> list[dict[str, Any]]:
+    person_registry = build_person_registry(store.scan_all(include_system=False))
     enriched: list[dict[str, Any]] = []
     for idx, p in enumerate(raw_proposals):
         rel_path = str(p.get("path", "")).strip()
@@ -1081,6 +1100,12 @@ def _enrich_proposals(store: MemoryStore, raw_proposals: list[dict[str, Any]], *
         exists = full_path.exists()
         if exists and action == "create":
             action = "update"
+        title = str(p.get("title") or Path(safe_rel).stem)
+        privacy = str(p.get("privacy") or "private")
+        if action != "append":
+            content = ensure_frontmatter(safe_rel, content, title=title, privacy=privacy)
+            if not safe_rel.startswith("00-核心自我/"):
+                content = normalize_frontmatter_people(content, registry=person_registry)
         level = store.infer_write_level(safe_rel, action)
         diff = store.compute_diff(safe_rel, content, action) if exists else ""
 
@@ -1091,12 +1116,12 @@ def _enrich_proposals(store: MemoryStore, raw_proposals: list[dict[str, Any]], *
                 "path": safe_rel,
                 "exists": exists,
                 "level": level,
-                "title": str(p.get("title") or Path(safe_rel).stem),
+                "title": title,
                 "summary": str(p.get("summary") or "待确认写入的记忆条目"),
                 "importance": int(p.get("importance") or 6),
                 "emotions": p.get("emotions") if isinstance(p.get("emotions"), list) else [],
                 "relations": p.get("relations") if isinstance(p.get("relations"), list) else [],
-                "privacy": str(p.get("privacy") or "private"),
+                "privacy": privacy,
                 "evidence": str(p.get("evidence") or ""),
                 "content": content,
                 "diff": diff,
@@ -1234,16 +1259,21 @@ async def extract_proposals(req: ExtractRequest) -> dict[str, Any]:
         checkpoint_info["dropped_from_background"] = dropped
 
     enriched = _enrich_proposals(store, raw_proposals, id_prefix="prop")
+    if enriched:
+        check_event_dates(enriched, window["new"], diff=store.compute_diff)
     dedup_summary = None
     if enriched and req.dedup:
         enriched, dedup_summary = await dedup_proposals(
             store, enriched, provider=provider, llm=call_llm, allow_sensitive=req.allow_sensitive
         )
+    if enriched:
+        enriched = ensure_core_self_proposals(store, enriched, window["new"])
     jev_summary = None
     if enriched and req.jev_gate:
         enriched, jev_summary = await classify_core_changes(
             store, enriched, provider=provider, llm=call_llm, allow_sensitive=req.allow_sensitive
         )
+    links_summary = check_proposal_links(enriched, existing_paths, diff=store.compute_diff) if enriched else None
     if enriched or window["mode"] == "session":
         # In session mode the log also advances the checkpoint, even when nothing was worth saving.
         log_proposals(
@@ -1258,6 +1288,7 @@ async def extract_proposals(req: ExtractRequest) -> dict[str, Any]:
         "provider_name": provider.name,
         "dedup": dedup_summary,
         "jev": jev_summary,
+        "links": links_summary,
         "checkpoint": checkpoint_info,
     }
 
@@ -1266,17 +1297,32 @@ async def extract_proposals(req: ExtractRequest) -> dict[str, Any]:
 def commit_proposals(req: CommitRequest) -> dict[str, Any]:
     init_db()
     store = _get_store()
+    person_registry = build_person_registry(store.scan_all(include_system=False))
     written = []
     for item in req.items:
         content = item.content
-        if item.privacy and content.startswith("---"):
-            if re.search(r"^privacy:\s*\w+", content, re.MULTILINE):
-                content = re.sub(r"^privacy:\s*\w+", f"privacy: {item.privacy}", content, count=1, flags=re.MULTILINE)
+        if item.action != "append":
+            content = ensure_frontmatter(
+                item.path,
+                content,
+                title=item.title or "",
+                privacy=item.privacy or "private",
+            )
+            if not item.path.strip().lstrip("/").startswith("00-核心自我/"):
+                content = normalize_frontmatter_people(content, registry=person_registry)
+            if item.privacy and content.startswith("---"):
+                top_dir = item.path.strip().lstrip("/").split("/", 1)[0]
+                eff_priv = item.privacy
+                if top_dir in {"00-核心自我", "03-重要关系"} and eff_priv not in {"private", "sensitive"}:
+                    eff_priv = "private"
+                if re.search(r"^privacy:\s*\w+", content, re.MULTILINE):
+                    content = re.sub(r"^privacy:\s*\w+", f"privacy: {eff_priv}", content, count=1, flags=re.MULTILINE)
         try:
             saved_rel = store.write_doc(item.path, content, action=item.action)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=f"{item.path}: {exc}") from exc
         written.append(saved_rel)
+    links = _repair_written_links(store, written)
 
     msg = req.commit_message or f"memory: 半自动确认写入 {len(written)} 项 ({', '.join(Path(p).stem for p in written[:3])})"
     snap = create_snapshot(store.vault_path, msg)
@@ -1289,7 +1335,24 @@ def commit_proposals(req: CommitRequest) -> dict[str, Any]:
         if st["completeness"] >= 40 and st["onboarding_state"] != "completed":
             set_onboarding_state("completed")
 
-    return {"ok": True, "written": written, "snapshot": snap}
+    return {"ok": True, "written": written, "snapshot": snap, "links": links}
+
+
+def _repair_written_links(store: MemoryStore, written: list[str]) -> dict[str, Any]:
+    """Last check before the snapshot: fix links to renamed files, report dead ones."""
+    index = LinkIndex(d.rel_path for d in store.scan_all(include_system=True))
+    fixed: list[dict[str, str]] = []
+    broken: dict[str, list[str]] = {}
+    for rel in dict.fromkeys(written):
+        path = store.resolve_safe_path(rel)
+        text = path.read_text(encoding="utf-8")
+        new_text, fixed_here, broken_here = repair_links(text, index)
+        if new_text != text:
+            path.write_text(new_text, encoding="utf-8")
+        fixed += [{"path": rel, **f} for f in fixed_here]
+        if broken_here:
+            broken[rel] = broken_here
+    return {"fixed": fixed, "broken": broken}
 
 
 # ---------- Onboarding & Profile Initialization ----------
@@ -1525,6 +1588,76 @@ async def extract_imported_memories(req: ImportExtractRequest) -> dict[str, Any]
         "dedup": dedup_summary,
         "jev": jev_summary,
     }
+
+
+# ---------- MCP Audit Log & Memory Overview (v0.49) ----------
+
+
+class MCPRevertRequest(BaseModel):
+    source: str = Field(default="app", max_length=20)
+
+
+def _audit_error(exc: mcp_audit.AuditError) -> HTTPException:
+    return HTTPException(status_code=exc.status_code, detail=str(exc))
+
+
+@app.get("/api/mcp/logs", dependencies=[Depends(require_auth)])
+def mcp_logs(
+    kind: str = Query(default="", pattern="^(|read|write|connect)$"),
+    tool: str = Query(default="", max_length=40),
+    client: str = Query(default="", max_length=120),
+    status: str = Query(default="", pattern="^(|ok|error)$"),
+    path: str = Query(default="", max_length=300),
+    before_id: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=200),
+) -> dict[str, Any]:
+    """MCP 调用记录（最新在前），用 next_before_id 翻页。列表不含 diff，详情接口才返回。"""
+    init_db()
+    return mcp_audit.list_logs(
+        kind=kind, tool=tool, client=client, status=status, path=path, before_id=before_id, limit=limit
+    )
+
+
+@app.get("/api/mcp/stats", dependencies=[Depends(require_auth)])
+def mcp_stats(
+    days: int = Query(default=14, ge=1, le=90),
+    tz: str = Query(default="", max_length=64),
+) -> dict[str, Any]:
+    init_db()
+    return mcp_audit.stats(days=days, tz=tz)
+
+
+@app.get("/api/mcp/logs/{log_id}", dependencies=[Depends(require_auth)])
+def mcp_log_detail(log_id: int) -> dict[str, Any]:
+    init_db()
+    try:
+        return mcp_audit.get_log(log_id, _get_store())
+    except mcp_audit.AuditError as exc:
+        raise _audit_error(exc) from exc
+
+
+@app.post("/api/mcp/logs/{log_id}/revert", dependencies=[Depends(require_auth)])
+def mcp_log_revert(
+    log_id: int,
+    req: MCPRevertRequest | None = None,
+    authorization: str | None = Header(default=None),
+    x_access_token: str | None = Header(default=None),
+) -> dict[str, Any]:
+    """把 MCP 写入的那篇记忆恢复到写入前；之后若又被改过则返回 409。"""
+    init_db()
+    source = re.sub(r"[^a-z]", "", ((req.source if req else "") or "app").lower())[:20] or "app"
+    actor = _current_username(authorization, x_access_token)
+    try:
+        return mcp_audit.revert(log_id, _get_store(), actor=actor, source=source)
+    except mcp_audit.AuditError as exc:
+        raise _audit_error(exc) from exc
+
+
+@app.get("/api/memories/overview", dependencies=[Depends(require_auth)])
+def memories_overview(include_sensitive: bool = Query(default=False)) -> dict[str, Any]:
+    """记忆库可视化概览：分类/月份/人物/情绪/显著性分布 + 知识图谱 + 最近快照。"""
+    init_db()
+    return mcp_audit.memory_overview(_get_store(), include_sensitive=include_sensitive)
 
 
 # ---------- Git History & Config ----------

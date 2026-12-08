@@ -44,6 +44,8 @@ struct AdvisorSettings: View {
                 AccountSyncSettingsView(model: model)
             case .snapshots:
                 SnapshotsSettingsView(model: model)
+            case .mcpLog:
+                MCPLogSettingsView(model: model)
             case .about:
                 AboutSettingsView(model: model)
             }
@@ -122,6 +124,8 @@ struct AdvisorSettings: View {
             return String(localized: "账号、离线同步与备份")
         case .snapshots:
             return String(localized: "外置 Git 记忆变更快照")
+        case .mcpLog:
+            return String(localized: "Agent 通过 MCP 读写记忆的记录与撤销")
         case .about:
             return String(localized: "版本信息与 GitHub 发布页")
         }
@@ -147,6 +151,8 @@ struct AdvisorSettings: View {
             return model.online ? String(localized: "在线") : String(localized: "离线")
         case .snapshots:
             return model.gitHistory.isEmpty ? nil : String(localized: "\(model.gitHistory.count) 条")
+        case .mcpLog:
+            return nil
         case .about:
             return "v\(appVersion)"
         }
@@ -2962,7 +2968,7 @@ private struct AboutSettingsView: View {
 
 // MARK: - 通用辅助组件
 
-private struct OfflineNoticeSection: View {
+struct OfflineNoticeSection: View {
     var body: some View {
         Section {
             Label("当前离线，需要联网的配置与管理操作已暂停。", systemImage: "wifi.slash")
