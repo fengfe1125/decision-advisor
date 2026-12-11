@@ -453,31 +453,89 @@ struct CompassEmblem: View {
 // MARK: - Native Window Seamless Configurator & Drag Handle
 
 struct WindowConfigurator: NSViewRepresentable {
+    /// 未登录时为 true：窗口固定为登录页的小尺寸、不可缩放/全屏，可拖动背景移动。
+    var isCompact = false
+
+    static let expandedSize = CGSize(width: 1200, height: 800)
+    static let expandedMinSize = CGSize(width: 780, height: 560)
+
+    @MainActor final class Coordinator {
+        var lastCompact: Bool?
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
     func makeNSView(context: Context) -> NSView {
         let view = NSView()
+        let coordinator = context.coordinator
+        let compact = isCompact
         DispatchQueue.main.async {
-            configure(view.window)
+            configure(view.window, compact: compact, coordinator: coordinator)
         }
         return view
     }
 
     func updateNSView(_ nsView: NSView, context: Context) {
+        let coordinator = context.coordinator
+        let compact = isCompact
         DispatchQueue.main.async {
-            configure(nsView.window)
+            configure(nsView.window, compact: compact, coordinator: coordinator)
         }
     }
 
-    private func configure(_ window: NSWindow?) {
+    private func configure(_ window: NSWindow?, compact: Bool, coordinator: Coordinator) {
         guard let window else { return }
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.titlebarSeparatorStyle = .none
         window.styleMask.insert(.fullSizeContentView)
-        window.isMovableByWindowBackground = false
+        window.isMovableByWindowBackground = compact
         window.backgroundColor = Theme.dynamicNSColor(
             light: (1.0, 1.0, 1.0),
             dark:  (0.067, 0.067, 0.075)
         )
+
+        let previous = coordinator.lastCompact
+        guard previous != compact else { return }
+        coordinator.lastCompact = compact
+        applySizeMode(window, compact: compact, animate: previous != nil)
+    }
+
+    /// 在登录小窗口（440×600）与主窗口（1200×800）之间切换，并保持窗口在屏幕上居中。
+    private func applySizeMode(_ window: NSWindow, compact: Bool, animate: Bool) {
+        let visible = (window.screen ?? NSScreen.main)?.visibleFrame
+            ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+
+        if compact {
+            if window.styleMask.contains(.fullScreen) { window.toggleFullScreen(nil) }
+            window.styleMask.remove(.resizable)
+            window.collectionBehavior.remove(.fullScreenPrimary)
+            window.collectionBehavior.insert(.fullScreenNone)
+            window.standardWindowButton(.zoomButton)?.isEnabled = false
+            let size = RootWindowView.compactSize
+            window.contentMinSize = size
+            window.contentMaxSize = size
+            let content = NSRect(origin: .zero, size: size)
+            var frame = window.frameRect(forContentRect: content)
+            frame.origin = NSPoint(x: visible.midX - frame.width / 2, y: visible.midY - frame.height / 2)
+            window.setFrame(frame, display: true, animate: animate)
+        } else {
+            window.styleMask.insert(.resizable)
+            window.collectionBehavior.remove(.fullScreenNone)
+            window.collectionBehavior.insert(.fullScreenPrimary)
+            window.standardWindowButton(.zoomButton)?.isEnabled = true
+            window.contentMinSize = Self.expandedMinSize
+            window.contentMaxSize = NSSize(width: CGFloat.greatestFiniteMagnitude,
+                                           height: CGFloat.greatestFiniteMagnitude)
+            // 启动时已登录且窗口尺寸正常：保留系统恢复的位置和大小
+            guard animate || window.frame.width < Self.expandedMinSize.width
+                    || window.frame.height < Self.expandedMinSize.height else { return }
+            let width = min(Self.expandedSize.width, visible.width - 40)
+            let height = min(Self.expandedSize.height, visible.height - 40)
+            let frame = NSRect(x: visible.midX - width / 2, y: visible.midY - height / 2,
+                               width: width, height: height)
+            window.setFrame(frame, display: true, animate: animate)
+        }
     }
 }
 

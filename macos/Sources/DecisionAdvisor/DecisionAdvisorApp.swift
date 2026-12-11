@@ -8,17 +8,17 @@ struct DecisionAdvisorApp: App {
 
     var body: some Scene {
         WindowGroup("成长决策顾问") {
-            ContentView()
+            RootWindowView()
                 .environment(appState)
                 .environment(updater)
-                .frame(minWidth: 780, minHeight: 560)
-                .background(WindowConfigurator())
                 .task {
                     await appState.bootstrap()
                     await updater.checkOnLaunchIfNeeded()
                 }
         }
         .defaultSize(width: 1200, height: 800)
+        // 窗口尺寸跟随内容：未登录时登录页固定 440×600，登录后最小 780×560、可自由缩放
+        .windowResizability(.contentSize)
         .windowStyle(.hiddenTitleBar)
         .commands {
             CommandGroup(after: .appInfo) {
