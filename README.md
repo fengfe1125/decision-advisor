@@ -6,12 +6,13 @@
 
 <p align="center">
   <strong>Local-First 个人成长决策顾问与双时间轴长期记忆引擎</strong><br/>
-  <sub>原生 macOS SwiftUI 客户端（内置离线引擎 + 24/7 云端 VPS 双模切换） · 4 路中文混合语义检索 · 官方 ChatGPT OAuth 订阅直连 & Remote MCP</sub>
+  <sub>原生 macOS + iOS 客户端（同一账号直连 24/7 云端 VPS） · 4 路中文混合语义检索 · 官方 ChatGPT OAuth 订阅直连 · 可审计、可撤销的 Remote MCP</sub>
 </p>
 
 <p align="center">
-  <a href="https://github.com/fengfe1125/decision-advisor/releases/tag/v0.12"><img src="https://img.shields.io/badge/version-v0.12-255A4A?style=flat-square" alt="Version v0.12" /></a>
+  <a href="https://github.com/fengfe1125/decision-advisor/releases/tag/v0.49"><img src="https://img.shields.io/badge/version-v0.49-255A4A?style=flat-square" alt="Version v0.49" /></a>
   <img src="https://img.shields.io/badge/macOS-14.0%2B%20(Sonoma%20%2F%20Sequoia%20%2F%20Tahoe)-1E2320?style=flat-square" alt="macOS 14.0+" />
+  <img src="https://img.shields.io/badge/iOS-SwiftUI%20%2B%20离线队列-1E2320?style=flat-square" alt="iOS" />
   <img src="https://img.shields.io/badge/Swift-6.0%20%2F%20SwiftUI-F05138?style=flat-square" alt="SwiftUI" />
   <img src="https://img.shields.io/badge/Backend-FastAPI%20%2B%20SQLite%20%2B%20BGE--zh-009688?style=flat-square" alt="FastAPI + SQLite" />
   <img src="https://img.shields.io/badge/MCP-Streamable%20HTTP%20%2B%20OAuth%202.1%20PKCE-412991?style=flat-square" alt="Remote MCP" />
@@ -34,16 +35,20 @@
 
 ---
 
-## v0.12 核心特性
+## 核心特性（v0.49）
 
-### 1. 原生 macOS 客户端（直连 24/7 远程 VPS 统一后端）
-- **原生 SwiftUI + AppKit 架构**：采用静谧森林墨绿（Forest Ink）设计语言，完整适配 macOS 原生窗口质感、深浅色自适应主题、快捷键（`⌘\` 折叠侧边栏、`⌘N` 新建对话）与流式推理思考链折叠展示。
-- **桌面与手机端统一云端架构**：macOS 客户端与 iOS 客户端直连同一台 24/7 远程 VPS（`https://decision.sakuramu.edu.kg`），实时共享会话历史、记忆库、图谱与时间轴，彻底避免本地与云端数据分叉；同时保留**「一键将云端 Markdown 记忆库打包下载回本机 iCloud」**备份能力。
-- **四大核心工作区**：
-  - **💬 顾问对话**：支持 `日常倾诉 (chat)`、`9 步决策 (decision)`、`冷启动访谈 (interview)`、`周期反思 (reflect)` 四大模式，支持 `as_of` 历史回溯、敏感记忆临时授权开关与一键提炼记忆提案。
-  - **📚 记忆与图谱**：按分类、情绪标签、显著性评分（`importance >= 7`）筛选浏览，内置**「人生事件时间轴」**、**「关联图谱关系网」**以及带 Git 原因说明的在线 Markdown 编辑器。
-  - **📥 10 秒速记收件箱**：选择此刻心情与一句碎片念头，10 秒落盘至 `99-收件箱/inbox.md`，随时一键转入周期反思整理入库。
-  - **⚙️ 模型与设置**：可视化管理远程 VPS 地址与密码、ChatGPT 订阅授权登录、5 大类模型预设、向量引擎重建与云端 Git 版本快照历史。
+> 每个版本的完整变更见 [`changelogs/`](./changelogs/README.md)。
+
+### 1. 原生 macOS 与 iOS 客户端（同一账号、同一 24/7 VPS 后端）
+- **原生 SwiftUI 双端**：macOS 客户端（Swift 6.0，macOS 14.0+）与 iOS 客户端（`ios/`，悬浮双层输入框，兼容 iOS 26+ Liquid Glass 与中文输入法多行输入）共用品牌吉祥物「小思」，适配深浅色、快捷键（`⌘\` 折叠侧边栏、`⌘N` 新建对话）与流式思考过程折叠展示；界面提供中英双语。
+- **统一云端架构**：两端用同一账号登录、直连同一台 24/7 远程 VPS，实时共享会话历史、记忆库、图谱与时间轴，不再有本地与云端数据分叉；记忆库可随时打包为 ZIP 下载备份。
+- **iOS 离线优先**：聊天、速记和新建记忆先存在手机上再按顺序上传，断网照常写，联网或回到前台时自动补传；每条内容带 `client_id`，重传不会重复写入（详见 [`ios/README.md`](./ios/README.md)）。
+- **macOS 五大工作区**：
+  - **💬 顾问对话**：`日常倾诉 (chat)`、`9 步决策 (decision)`、`冷启动访谈 (interview)`、`周期反思 (reflect)` 四种模式；可调推理强度、附带图片，支持 `as_of` 历史回溯、敏感记忆临时授权与一键提炼记忆提案。
+  - **📚 记忆库**：列表 / 语义检索 / 人生时间轴 / 关系图谱四种视图，按分类、情绪标签、显著性筛选，内置带 Git 原因说明的 Markdown 编辑器。
+  - **📥 10 秒速记收件箱**：选一个心情、写一句念头，落盘至 `99-收件箱/inbox.md`，之后在周期反思中整理入库。
+  - **🔌 MCP 记录**（v0.49）：查看外部 Agent 通过 MCP 读写记忆的每一次调用，写入可看 diff、一键撤销或跳转编辑。iOS 端对应「设置 → MCP 记录」。
+  - **⚙️ 设置**：个人画像（核心自我 5 项完整度、3 分钟快速建档、从其他 AI 助手导入记忆）、大模型、API 用量（Token 与缓存命中统计）、语义索引、账号与同步、版本快照、关于与更新（应用内检查新版本）。
 
 ### 2. 官方合规接入 ChatGPT 订阅额度（OAuth 2.0 PKCE + Remote MCP）
 - **首选 · 官方 Sign in with ChatGPT 授权直连**：
@@ -53,12 +58,13 @@
 - **官方 ChatGPT Developer Mode 远程 MCP（OAuth 2.1 PKCE）**：
   - 内置符合 RFC 9728 / RFC 8414 的 `/.well-known/oauth-protected-resource`、`/.well-known/oauth-authorization-server`、动态客户端注册与 PKCE 授权服务。
   - 在 ChatGPT 网页版或官方 iPhone App 中添加 `https://<你的域名>/mcp`，即可在官方客户端内直接调用 8 个记忆工具：`get_core_self`、`search_memories`、`get_memory`、`list_memories`、`get_timeline`、`add_inbox_note`、`save_memory`、`edit_memory`。Claude Code 等 Agent 同样可接入：`claude mcp add --transport http decision-memory https://<你的域名>/mcp`。
-  - 每次 MCP 调用都会记入审计日志；Agent 写入的改动可在网页后台、macOS 与 iOS App 的「MCP 记录」中查看 diff、一键撤销或直接编辑（v0.49）。
+  - **写入守则**（v0.49）：`save_memory` 只能写入 7 个标准分类目录，`create` 遇到同名文件报错而不覆盖，含 `<private>` 段落或 `sensitive` 的文件禁止整篇覆盖；`edit_memory` 要求 `old_text` 在文中唯一出现，只做精确替换。
+  - **审计与撤销**（v0.49）：每次 MCP 连接和工具调用都记入审计日志（客户端、工具、参数预览、耗时、错误）；Agent 写入的改动可在网页后台、macOS 与 iOS App 的「MCP 记录」中查看隐私已遮蔽的 diff、一键撤销（撤销本身也会记录并生成 Git 快照）或直接编辑。
 
 ### 3. 全主流大模型统一协议栈
-除 ChatGPT 订阅 OAuth 直连外，原生支持并针对最新推理模型协议做了自动适配：
+除 ChatGPT 订阅 OAuth 直连（默认 `gpt-5.4`）外，原生支持以下 4 类服务商，可在设置中新增多个预设、分别测试，并按模型能力自动适配推理强度（自动 / 关闭 / 低 / 中 / 高 / 超高）、图片输入与流式中断重试：
 - **DeepSeek 官方 / 兼容接口**：支持 `deepseek-v4-pro`、`deepseek-reasoner` 等，自动解析 `reasoning_content` 思考流并规避推理模型 `temperature` 报错。
-- **OpenAI 兼容接口 / 中转站**：针对 `gpt-5.x` / `gpt-6.x` / `o1+` 系列自动切换 `max_completion_tokens` 并智能省略不兼容的 `temperature` 参数。
+- **OpenAI 兼容接口 / 中转站**：默认 `gpt-6.2-sol`，针对 `gpt-5.x` / `gpt-6.x` / `o1+` 系列自动切换 `max_completion_tokens` 并智能省略不兼容的 `temperature` 参数。
 - **Claude 原生 API**：支持 `claude-sonnet-5-5` 等，针对 Claude 4.7+ 自动省略被弃用的 `temperature` 字段。
 - **Gemini 原生 API**：支持 `gemini-4-neon` 等，原生支持 `:streamGenerateContent?alt=sse` 流式解析与 `thought` 思考摘要提取，并针对 Gemini 4+ 自动省略 `temperature`。
 
@@ -84,7 +90,7 @@
 
 ### 方式一：直接运行原生 macOS App（推荐）
 
-1. 前往 [**Releases**](https://github.com/fengfe1125/decision-advisor/releases) 下载最新 `DecisionAdvisor-v0.12-macOS.zip`，解压后将 **`成长决策顾问.app`** 拖入 `/Applications`（应用程序）目录；
+1. 前往 [**Releases**](https://github.com/fengfe1125/decision-advisor/releases) 下载最新 `DecisionAdvisor-v0.49-macOS.zip`，解压后将 **`成长决策顾问.app`** 拖入 `/Applications`（应用程序）目录；
 2. 或从源码一键编译并覆盖安装到本机 `/Applications`：
    ```bash
    ./macos/build_app.sh --install
@@ -93,13 +99,17 @@
 3. 首次打开 App 后：
    - 用 **账号登录**（左下角账号栏）。第一次使用请选「创建账号」，邀请码可填服务端 `config.local.json` 里的 `access_token`；之后在 **网页后台（`/admin`）→ 邀请码** 生成一次性邀请码给新设备或家人（App 内「设置 → 账号与同步」有后台入口）；任何设备用同一账号登录即可同步；
    - 点击左下角齿轮进入 **「设置 → 大模型」**，点击 **「使用 ChatGPT 授权登录」**，或填入 DeepSeek / OpenAI / Claude / Gemini API Key，点击 **「保存并测试」** 即可开始对话。
-   - 服务地址固定为公开部署地址，界面中不再展示；开发调试时可用 `defaults write com.sakura.decision-advisor da.remote_server_url http://127.0.0.1:8789` 临时改指本地后端。
+   - 服务地址固定为公开部署地址，界面中不再展示（v0.33 起）；开发调试时可用 `defaults write com.sakura.decision-advisor da.remote_server_url http://127.0.0.1:8789` 临时改指本地后端。
 
-### 账号、邀请码与网页后台（v0.21）
+### 账号、邀请码与网页后台
 
 - **邀请码**：已登录用户可在网页后台生成一次性邀请码（v0.33 起 macOS / iOS App 内不再提供邀请码管理）（格式 `DA-XXXX-XXXX`，1 / 7 / 30 天有效，可撤销，库内只存哈希）；接口为 `GET/POST /api/account/invites`、`DELETE /api/account/invites/{id}`。服务器上还没有任何账号且未设访问密码时，第一个账号无需邀请码。
 - **账号**：`POST /api/account/register`（需邀请码：一次性邀请码或服务端访问密码）、`POST /api/account/login` 返回 `das_…` 会话令牌（有效期 90 天，库内只存哈希），客户端以 `X-Access-Token` 携带。旧的访问密码依旧有效，iOS 端与 MCP 不受影响。
-- **网页后台**：固定地址 `https://<域名>/admin`（旧的 `/status` 自动跳转），用 App 里的同一账号密码登录。包含 6 个页面：服务状态（运行时长、请求量、p95、内存 / CPU 曲线、组件健康、最近 5xx，每 10 秒刷新）、记忆可视化（可缩放的知识图谱、分类 / 月份 / 人物 / 情绪分布、最近快照，可直接编辑记忆）、MCP 记录（每日调用、工具与客户端分布、Agent 接入命令、可筛选的调用记录，写入可看 diff、撤销或编辑）、邀请码（生成 / 撤销）、账号与设备（仅管理员：查看所有账号和已登录设备，单台下线、全部下线、设置管理员）、我的账号（修改密码、ChatGPT 连接器 MCP 地址）。服务器上第一个账号、以及用访问密码注册的账号是管理员；用邀请码注册的是普通成员。指标保存在进程内存中，服务重启后从零开始。
+- **网页后台**：固定地址 `https://<域名>/admin`（旧的 `/status` 自动跳转），用 App 里的同一账号密码登录。包含 6 个页面：服务状态（运行时长、请求量、p95、内存 / CPU 曲线、组件健康、最近 5xx，每 10 秒刷新）、记忆可视化（v0.49：按分类着色、按显著性定大小的知识图谱，支持分类筛选、搜索高亮、点击看详情与邻居、缩放平移和数据表；分类 / 月份 / 人物 / 情绪分布、最近快照，可在弹窗中直接编辑记忆）、MCP 记录（v0.49：近 14 天调用 / 写入 / 失败 / p95、每日读写柱状图、工具与客户端分布、Agent 接入命令、可筛选翻页的调用记录，写入可看 diff、撤销或编辑）、邀请码（生成 / 撤销）、账号与设备（仅管理员：查看所有账号和已登录设备，单台下线、全部下线、设置管理员）、我的账号（修改密码、ChatGPT 连接器 MCP 地址）。服务器上第一个账号、以及用访问密码注册的账号是管理员；用邀请码注册的是普通成员。指标保存在进程内存中，服务重启后从零开始。
+
+### iOS App
+
+用 Xcode 打开 `ios/DecisionAdvisorMobile.xcodeproj` 选真机或模拟器运行，登录方式与 Mac 相同。签名配置、命令行真机安装与离线同步说明见 [`ios/README.md`](./ios/README.md)。
 
 > **签名说明**：macOS 安装包采用本地 ad-hoc 签名（未 Apple 公证）。若首次在另一台 Mac 打开提示无法验证开发者，可在终端执行 `xattr -cr "/Applications/成长决策顾问.app"` 后打开。
 
@@ -154,38 +164,42 @@ EVAL_CONSOLE_AUTH=none uv run uvicorn evals.console.server:app --port 8791
 ```text
 decision-advisor/
 ├── app/
-│   ├── main.py                # FastAPI 纯 API 路由（SSE 流式对话、记忆读写、提案提取、整库导出）
+│   ├── main.py                # FastAPI 纯 API 路由（SSE 流式对话、记忆读写、提案提取、MCP 审计接口、整库导出）
+│   ├── accounts.py            # 账号、会话令牌与一次性邀请码
+│   ├── admin_page.html        # 网页后台 /admin（服务状态、记忆可视化、MCP 记录、邀请码、账号与设备）
 │   ├── chatgpt_oauth.py       # OpenAI 官方 Sign in with ChatGPT (OAuth 2.0 PKCE + 动态客户端注册 + 自动续期)
-│   ├── mcp_server.py          # ChatGPT Developer Mode 远程 MCP 服务端 + OAuth 2.1 PKCE 授权中心
-│   ├── providers.py           # 多模型统一调用与 SSE 流式解析器（Responses API / DeepSeek / OpenAI / Claude / Gemini）
-│   ├── search_index.py        # 4 路混合检索引擎（本地离线 BGE 中文向量 + BM25 + 双链/共现图谱 + 双时间回溯）
-│   ├── memory_store.py        # Markdown 记忆库解析、四级隐私防火墙与 <private> 标签剥离
-│   ├── prompts.py             # 9 步反讨好决策提示词组装与半自动记忆变更提案解析
-│   ├── proposal_dedup.py      # 提案写入前去重与防盲改：召回相似旧记忆判定跳过 / 更新 / 合并，改写已有文件时对照完整原文合并
+│   ├── mcp_server.py          # Remote MCP 服务端（8 个记忆工具 + 写入守则）与 OAuth 2.1 PKCE 授权中心
+│   ├── mcp_audit.py           # MCP 调用审计、按日统计、撤销 Agent 写入与记忆概览聚合
+│   ├── providers.py           # 多模型统一调用与 SSE 流式解析（Responses API / DeepSeek / OpenAI / Claude / Gemini），含推理强度与重试
+│   ├── search_index.py        # 4 路混合检索引擎（BGE 中文向量 + BM25 + 双链/人物图谱 + 双时间回溯），长文档按小节分块
+│   ├── memory_store.py        # Markdown 记忆库解析、四级隐私防火墙、<private> 剥离与人物实体规范化
+│   ├── memory_links.py        # [[双链]] 解析、重定向修链与断链审计
+│   ├── memory_importer.py     # 从其他 AI 助手导入记忆（提示词回复 / JSON / ZIP）
+│   ├── onboarding.py          # 核心自我 5 项档案与快速建档
+│   ├── prompts.py             # 9 步反讨好决策提示词组装与记忆变更提案解析
+│   ├── proposal_dedup.py      # 提案写入前去重与增量分节合并
+│   ├── jev_gate.py            # 核心自我写入门控（JEV）与防覆盖保护
+│   ├── event_dates.py         # 事件日期与年份锚定校验
 │   ├── git_backup.py          # 外置 .memory-git 自动快照与历史查询（零 iCloud 污染）
-│   ├── db.py                  # SQLite 会话历史、向量存储、图谱边与 OAuth 令牌持久化
-│   └── config.py              # 本地/远程双模配置管理与凭据脱敏序列化
-├── macos/
-│   ├── Package.swift          # Swift 6.0 原生 macOS 客户端包定义（macOS 14.0+）
-│   ├── build_app.sh           # 原生 .app 打包脚本（纯远程客户端 + 图标生成 + LC_BUILD_VERSION 签名安装）
-│   ├── Assets/                # 应用主图标（AppIcon.png / SVG）与指南针徽标
-│   └── Sources/DecisionAdvisor/
-│       ├── DecisionAdvisorApp.swift       # 应用入口、原生窗口与快捷键配置
-│       ├── ContentView.swift              # 统一侧边栏与四栏工作区容器
-│       ├── ChatView.swift                 # 流式对话、思考过程折叠、记忆引用胶囊与 Diff 提案确认弹窗
-│       ├── MemoriesView.swift             # 记忆浏览、4 路语义检索、人生时间轴、关系图谱与在线编辑器
-│       ├── InboxView.swift                # 10 秒情绪速记收件箱与近期速记流
-│       ├── SettingsView.swift             # 远程 VPS 连接配置、ChatGPT OAuth 登录面板、模型预设与索引管理
-│       ├── LocalOAuthCallbackCatcher.swift# 远程 VPS 模式下的本机 127.0.0.1 OAuth 回调自动捕获器
-│       ├── APIClient.swift                # 异步 HTTP + SSE 流式客户端
-│       ├── AppState.swift                 # 全局响应式状态管理 (@Observable)
-│       ├── Models.swift                   # API 领域模型定义
-│       └── Theme.swift                    # Forest Ink 自适应深浅色主题系统
+│   ├── usage_stats.py         # API 用量与缓存命中统计
+│   ├── chat_calendar.py       # 对话日历与活跃度统计
+│   ├── monitoring.py          # 进程内服务指标（请求量、p95、内存 / CPU）
+│   ├── db.py                  # SQLite 会话、向量与分块索引、图谱边、OAuth 令牌、MCP 审计日志
+│   └── config.py              # 配置管理、模型预设、凭据脱敏与版本号唯一真源 APP_VERSION
+├── macos/                     # 原生 macOS 客户端（Swift 6.0，macOS 14.0+）
+│   ├── Package.swift
+│   ├── build_app.sh           # .app 打包、签名与安装脚本（--install / Release ZIP）
+│   ├── sync-strings.sh        # 同步本地化文案
+│   ├── Assets/  Resources/    # 应用图标与 Localizable.xcstrings
+│   └── Sources/DecisionAdvisor/   # 对话、记忆库、收件箱、MCP 记录、设置、账号、建档导入、更新检查等视图
+├── ios/                       # 原生 iOS 客户端（xcodegen 工程、离线队列、MCP 记录，见 ios/README.md）
 ├── demo-mvp/                  # 纯前端零后端依赖的离线交互式 Demo MVP
 ├── deploy/                    # VPS systemd 服务单元、Caddy 配置示例、一键部署脚本与接入文档
-├── evals/                     # 真实模型 A/B 评测（合成记忆库）、事件日志（eval_events.py）与评测控制台（console/）
-├── tests/
-│   └── test_app.py            # 全链路自动化测试（协议构建、4 路检索、隐私隔离、OAuth 2.1 MCP、ChatGPT OAuth）
+├── evals/                     # 评测控制台（console/）、测试人物实验室（persona-lab/）、去重 / JEV 评测与离线检索回放基准（retrieval-replay/）
+├── tests/                     # pytest 自动化测试（检索、隐私、MCP 审计、去重、JEV、账号、评测控制台等）
+├── changelogs/                # 每个版本的发版变更记录
+├── agent.md                   # 开发者与 Agent 维护指南
+├── bump-version.sh            # 统一升级版本号（后端与客户端共用）
 ├── config.example.json        # 配置文件模板
 ├── snapshot.sh                # 外置 Git 快照 CLI 脚本
 └── start.sh                   # 本地纯 API 调试后端启动脚本
@@ -202,4 +216,9 @@ uv run pytest -v
 
 # 编译并打包原生 macOS App（自动覆盖安装至 /Applications/成长决策顾问.app）
 ./macos/build_app.sh --install
+
+# 升级版本号（同步改写 app/config.py、pyproject.toml、uv.lock、macos/build_app.sh、agent.md）
+./bump-version.sh
 ```
+
+维护规范（版本号、发版记录、修改守则）见 [`agent.md`](./agent.md)。
