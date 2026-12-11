@@ -27,9 +27,11 @@ struct RootWindowView: View {
     }
 }
 
-// MARK: - 登录页（方案 A · 留白）
+// MARK: - 登录页 / 创建账号页（方案 A · 留白）
 
 private enum LoginMode { case login, register }
+
+private enum LoginField: Hashable { case username, password, displayName, invite }
 
 struct LoginWelcomeView: View {
     @Environment(AppState.self) private var state
@@ -37,22 +39,25 @@ struct LoginWelcomeView: View {
     @State private var username = ""
     @State private var password = ""
     @State private var displayName = ""
-    @State private var inviteCode = ""
+    @State private var inviteBody = ""      // 邀请码去掉固定前缀 DA- 后的部分，形如 XXXX-XXXX
+    @State private var showPassword = false
     @State private var hopTrigger = 0
-    @FocusState private var focused: Field?
-
-    private enum Field { case username, password, displayName, invite }
+    @FocusState private var focused: LoginField?
 
     static let paper = Color(nsColor: Theme.dynamicNSColor(
         light: (0.980, 0.976, 0.965),  // #FAF9F6 暖白纸
         dark: (0.086, 0.086, 0.094)    // #161618
     ))
 
+    private var trimmedUser: String { username.trimmingCharacters(in: .whitespaces) }
+    private var trimmedNick: String { displayName.trimmingCharacters(in: .whitespaces) }
+    private var inviteCode: String { inviteBody.isEmpty ? "" : "DA-\(inviteBody)" }
+
     private var canSubmit: Bool {
-        let hasUser = !username.trimmingCharacters(in: .whitespaces).isEmpty
+        guard !trimmedUser.isEmpty, !state.isSigningIn else { return false }
         switch mode {
-        case .login: return hasUser && !password.isEmpty && !state.isSigningIn
-        case .register: return hasUser && password.count >= 6 && !state.isSigningIn
+        case .login: return !password.isEmpty
+        case .register: return password.count >= 6
         }
     }
 
@@ -64,43 +69,51 @@ struct LoginWelcomeView: View {
         }
     }
 
+    /// 创建账号时，小思根据正在填写的那一项提问。
+    private var registerPrompt: String {
+        switch focused {
+        case .username: return String(localized: "想用什么名字登录？")
+        case .password: return String(localized: "设一个只有你知道的密码")
+        case .displayName:
+            return trimmedNick.isEmpty ? String(localized: "我该怎么称呼你？")
+                                       : String(localized: "你好，\(trimmedNick)！")
+        case .invite: return String(localized: "邀请码在已有账号的朋友那里")
+        case nil:
+            if canSubmit {
+                return trimmedNick.isEmpty ? String(localized: "准备好了，出发吧")
+                                           : String(localized: "准备好了，\(trimmedNick)")
+            }
+            return trimmedNick.isEmpty ? String(localized: "先认识一下你吧")
+                                       : String(localized: "你好，\(trimmedNick)！")
+        }
+    }
+
     var body: some View {
         ZStack {
             Self.paper.ignoresSafeArea()
 
             VStack(spacing: 0) {
-                Spacer(minLength: 36)
+                Spacer(minLength: mode == .login ? 36 : 26)
 
-                XiaosiLiveMascot(width: 112, mood: mascotMood, hopTrigger: hopTrigger)
+                XiaosiLiveMascot(width: mode == .login ? 112 : 88, mood: mascotMood, hopTrigger: hopTrigger)
 
-                TypingGreeting()
-                    .padding(.top, 16)
-                    .padding(.bottom, 26)
-
-                VStack(spacing: 12) {
-                    LoginField(placeholder: "用户名", text: $username, isFocused: focused == .username)
-                        .textContentType(.username)
-                        .focused($focused, equals: .username)
-                        .onSubmit { focused = .password }
-                    LoginField(placeholder: mode == .register ? "密码（至少 6 位）" : "密码",
-                               text: $password, isSecure: true, isFocused: focused == .password)
-                        .textContentType(mode == .register ? .newPassword : .password)
-                        .focused($focused, equals: .password)
-                        .onSubmit { mode == .register ? (focused = .displayName) : submit() }
-                    if mode == .register {
-                        LoginField(placeholder: "昵称（可选）", text: $displayName, isFocused: focused == .displayName)
-                            .focused($focused, equals: .displayName)
-                            .onSubmit { focused = .invite }
-                        LoginField(placeholder: "邀请码（DA-XXXX-XXXX）", text: $inviteCode, isFocused: focused == .invite)
-                            .focused($focused, equals: .invite)
-                            .onSubmit(submit)
+                Group {
+                    if mode == .login {
+                        TypingGreeting()
+                    } else {
+                        PromptTypewriter(target: registerPrompt)
                     }
                 }
+                .padding(.top, mode == .login ? 16 : 12)
+                .padding(.bottom, mode == .login ? 26 : 20)
+
+                if mode == .login { loginFields } else { registerFields }
 
                 Text(state.accountError ?? " ")
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.danger)
                     .multilineTextAlignment(.center)
+                    .lineLimit(2)
                     .frame(minHeight: 16)
                     .padding(.vertical, 6)
                     .opacity(state.accountError == nil ? 0 : 1)
@@ -110,7 +123,7 @@ struct LoginWelcomeView: View {
                         if state.isSigningIn {
                             ProgressView().controlSize(.small)
                         }
-                        Text(mode == .login ? "继续" : "创建并登录")
+                        if mode == .login { Text("继续") } else { Text("创建并开始") }
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -119,33 +132,115 @@ struct LoginWelcomeView: View {
                 .keyboardShortcut(.defaultAction)
 
                 Button {
-                    withAnimation(.easeInOut(duration: 0.2)) {
+                    withAnimation(.easeInOut(duration: 0.22)) {
                         mode = mode == .login ? .register : .login
                     }
                 } label: {
-                    Text(mode == .login ? "还没有账号？创建一个" : "已有账号？去登录")
-                        .font(.system(size: 13))
-                        .underline(true, color: Theme.textTertiary.opacity(0.6))
-                        .foregroundStyle(Theme.textSecondary)
-                        .padding(8)
-                        .contentShape(Rectangle())
+                    Group {
+                        if mode == .login { Text("还没有账号？创建一个") } else { Text("已有账号？去登录") }
+                    }
+                    .font(.system(size: 13))
+                    .underline(true, color: Theme.textTertiary.opacity(0.6))
+                    .foregroundStyle(Theme.textSecondary)
+                    .padding(8)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .padding(.top, 8)
 
-                Spacer(minLength: 12)
+                Spacer(minLength: 10)
 
-                Text(mode == .login ? "对话与记忆会在你的设备间自动同步" : "邀请码向已有账号的人索取")
-                    .font(.system(size: 12))
-                    .foregroundStyle(Theme.textTertiary)
-                    .padding(.bottom, 20)
+                Group {
+                    if mode == .login { Text("对话与记忆会在你的设备间自动同步") } else { Text("邀请码向已有账号的人索取") }
+                }
+                .font(.system(size: 12))
+                .foregroundStyle(Theme.textTertiary)
+                .multilineTextAlignment(.center)
+                .padding(.bottom, 20)
             }
             .padding(.horizontal, 56)
         }
+        .overlay(alignment: .topTrailing) { LanguageMenu().padding(.top, 10).padding(.trailing, 12) }
         .onAppear {
             if username.isEmpty { username = state.accountUsername }
         }
-        .onChange(of: mode) { _, _ in state.accountError = nil }
+        .onChange(of: mode) { _, _ in
+            state.accountError = nil
+            showPassword = false
+        }
+    }
+
+    // MARK: 登录表单
+
+    private var loginFields: some View {
+        VStack(spacing: 12) {
+            LoginTextField(placeholder: "用户名", text: $username, isFocused: focused == .username)
+                .textContentType(.username)
+                .focused($focused, equals: .username)
+                .onSubmit { focused = .password }
+            LoginTextField(placeholder: "密码", text: $password, isSecure: true, isFocused: focused == .password)
+                .textContentType(.password)
+                .focused($focused, equals: .password)
+                .onSubmit(submit)
+        }
+    }
+
+    // MARK: 创建账号表单
+
+    private var registerFields: some View {
+        VStack(spacing: 12) {
+            LoginTextField(placeholder: "用户名", text: $username, isFocused: focused == .username)
+                .textContentType(.username)
+                .focused($focused, equals: .username)
+                .onSubmit { focused = .password }
+
+            VStack(spacing: 8) {
+                LoginTextField(placeholder: "密码（至少 6 位）", text: $password, isSecure: !showPassword,
+                               isFocused: focused == .password, trailingInset: 56)
+                    .textContentType(.newPassword)
+                    .focused($focused, equals: .password)
+                    .onSubmit { focused = .displayName }
+                    .overlay(alignment: .trailing) {
+                        Button {
+                            showPassword.toggle()
+                        } label: {
+                            Group { if showPassword { Text("隐藏") } else { Text("显示") } }
+                                .font(.system(size: 12))
+                                .foregroundStyle(Theme.textSecondary)
+                                .frame(height: 28)
+                                .padding(.horizontal, 8)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.trailing, 6)
+                    }
+                PasswordStrengthMeter(password: password)
+            }
+
+            LoginTextField(placeholder: "昵称（可选）", text: $displayName, isFocused: focused == .displayName)
+                .focused($focused, equals: .displayName)
+                .onSubmit { focused = .invite }
+
+            LoginTextField(placeholder: "输入邀请码", text: $inviteBody, isFocused: focused == .invite,
+                           prefix: (focused == .invite || !inviteBody.isEmpty) ? "DA-" : nil)
+                .focused($focused, equals: .invite)
+                .onSubmit(submit)
+                .onChange(of: inviteBody) { _, new in
+                    let formatted = Self.formatInvite(new)
+                    if formatted != new { inviteBody = formatted }
+                }
+        }
+    }
+
+    /// 邀请码：转大写、去掉非字母数字，并补成 XXXX-XXXX；粘贴整串 DA-XXXX-XXXX 也能识别。
+    static func formatInvite(_ raw: String) -> String {
+        var s = raw.uppercased()
+        if s.hasPrefix("DA-") { s.removeFirst(3) }
+        var body = s.filter { $0.isASCII && ($0.isLetter || $0.isNumber) }
+        if body.count > 8, body.hasPrefix("DA") { body.removeFirst(2) }
+        body = String(body.prefix(8))
+        guard body.count > 4 else { return body }
+        return String(body.prefix(4)) + "-" + String(body.dropFirst(4))
     }
 
     private func submit() {
@@ -165,26 +260,67 @@ struct LoginWelcomeView: View {
     }
 }
 
-// MARK: - 输入框与按钮
+// MARK: - 语言切换（登录前也能改）
 
-private struct LoginField: View {
+private struct LanguageMenu: View {
+    var body: some View {
+        Menu {
+            ForEach(AppLanguage.allCases) { lang in
+                Button {
+                    guard lang != AppLanguage.preferred else { return }
+                    AppLanguage.preferred = lang
+                    AppLanguage.relaunch()
+                } label: {
+                    if lang == AppLanguage.preferred {
+                        Label(lang.title, systemImage: "checkmark")
+                    } else {
+                        Text(lang.title)
+                    }
+                }
+            }
+        } label: {
+            Image(systemName: "globe")
+                .font(.system(size: 13))
+                .foregroundStyle(Theme.textTertiary)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("界面语言（切换后会重新打开 App）")
+        .accessibilityLabel("界面语言")
+    }
+}
+
+// MARK: - 输入框、密码强度与按钮
+
+private struct LoginTextField: View {
     let placeholder: LocalizedStringKey
     @Binding var text: String
     var isSecure = false
     var isFocused = false
+    var trailingInset: CGFloat = 14
+    var prefix: String? = nil
 
     var body: some View {
-        Group {
-            if isSecure {
-                SecureField(placeholder, text: $text)
-            } else {
-                TextField(placeholder, text: $text)
+        HStack(spacing: 0) {
+            if let prefix {
+                Text(verbatim: prefix)
+                    .foregroundStyle(Theme.textTertiary)
+                    .transition(.opacity)
             }
+            Group {
+                if isSecure {
+                    SecureField(placeholder, text: $text)
+                } else {
+                    TextField(placeholder, text: $text)
+                }
+            }
+            .textFieldStyle(.plain)
+            .foregroundStyle(Theme.textPrimary)
         }
-        .textFieldStyle(.plain)
         .font(.system(size: 14))
-        .foregroundStyle(Theme.textPrimary)
-        .padding(.horizontal, 14)
+        .padding(.leading, 14)
+        .padding(.trailing, trailingInset)
         .frame(height: 44)
         .background(Theme.cardSolid, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(
@@ -193,6 +329,52 @@ private struct LoginField: View {
                               lineWidth: isFocused ? 1 : 0.75)
         )
         .animation(.easeOut(duration: 0.15), value: isFocused)
+        .animation(.easeOut(duration: 0.15), value: prefix)
+    }
+}
+
+/// 三格密码强度条：不足 6 位 / 可用 / 10 位以上且字母数字混合。
+private struct PasswordStrengthMeter: View {
+    let password: String
+
+    private var level: Int {
+        if password.isEmpty { return 0 }
+        if password.count < 6 { return 1 }
+        let hasDigit = password.contains { $0.isNumber }
+        let hasLetter = password.contains { $0.isLetter }
+        return (password.count >= 10 && hasDigit && hasLetter) ? 3 : 2
+    }
+
+    private var color: Color {
+        switch level {
+        case 1: return Color(red: 0.878, green: 0.639, blue: 0.357)   // #E0A35B
+        case 2: return Color(red: 0.357, green: 0.553, blue: 0.937)   // #5B8DEF
+        default: return Theme.accent
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 5) {
+            ForEach(1...3, id: \.self) { i in
+                Capsule()
+                    .fill(i <= level ? color : Theme.borderSubtle)
+                    .frame(height: 3)
+            }
+            Group {
+                switch level {
+                case 1: Text("再长一点")
+                case 2: Text("还可以")
+                case 3: Text("很安全")
+                default: Text(verbatim: "")
+                }
+            }
+            .font(.system(size: 11.5))
+            .foregroundStyle(Theme.textSecondary)
+            .frame(width: 64, alignment: .trailing)
+        }
+        .padding(.horizontal, 2)
+        .frame(height: 12)
+        .animation(.easeOut(duration: 0.2), value: level)
     }
 }
 
@@ -223,20 +405,57 @@ private struct InkPrimaryButtonStyle: ButtonStyle {
     }
 }
 
-// MARK: - 打字问候
+// MARK: - 打字效果
 
-/// 先按时间打出问候，再轮播几个常见的决定，逐字打出、停顿、逐字删除。
+/// 问候与提示语的字体：中文用宋体，英文用系统衬线体（New York）。
+private enum GreetingStyle {
+    static var font: Font {
+        AppLanguage.isChineseUI
+            ? Font.custom("Songti SC", size: 21).weight(.semibold)
+            : Font.system(size: 20, weight: .semibold, design: .serif)
+    }
+    static let cursor = Color(red: 0.357, green: 0.553, blue: 0.937) // #5B8DEF
+}
+
+private struct BlinkingCursor: View {
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.5)) { ctx in
+            let on = Int(ctx.date.timeIntervalSinceReferenceDate * 2) % 2 == 0
+            RoundedRectangle(cornerRadius: 1)
+                .fill(GreetingStyle.cursor)
+                .frame(width: 2, height: 20)
+                .opacity(on ? 1 : 0)
+        }
+        .frame(width: 2, height: 20)
+    }
+}
+
+private struct TypedLine: View {
+    let text: String
+    var showsCursor: Bool
+
+    var body: some View {
+        HStack(spacing: 2) {
+            Text(verbatim: text)
+                .font(GreetingStyle.font)
+                .foregroundStyle(Theme.textPrimary)
+                .minimumScaleFactor(0.7)
+            if showsCursor { BlinkingCursor() }
+        }
+        .lineLimit(1)
+        .frame(height: 32)
+    }
+}
+
+/// 登录页：先按时间打出问候，再轮播几个常见的决定，逐字打出、停顿、逐字删除。
 /// 开启「减弱动态效果」时只静态显示问候。
 private struct TypingGreeting: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = ""
 
-    private static let font = Font.custom("Songti SC", size: 21).weight(.semibold)
-    private static let cursor = Color(red: 0.357, green: 0.553, blue: 0.937) // #5B8DEF
-
     private var phrases: [String] {
         [
-            "\(Self.greeting())，今天想想清楚什么？",
+            Self.greeting(),
             String(localized: "这份 offer 要不要接？"),
             String(localized: "读研，还是先工作？"),
             String(localized: "要不要搬去另一座城市？"),
@@ -245,26 +464,10 @@ private struct TypingGreeting: View {
     }
 
     var body: some View {
-        HStack(spacing: 2) {
-            Text(shown)
-                .font(Self.font)
-                .foregroundStyle(Theme.textPrimary)
-            if !reduceMotion {
-                TimelineView(.periodic(from: .now, by: 0.5)) { ctx in
-                    let on = Int(ctx.date.timeIntervalSinceReferenceDate * 2) % 2 == 0
-                    RoundedRectangle(cornerRadius: 1)
-                        .fill(Self.cursor)
-                        .frame(width: 2, height: 20)
-                        .opacity(on ? 1 : 0)
-                }
-                .frame(width: 2, height: 20)
-            }
-        }
-        .lineLimit(1)
-        .frame(height: 32)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(phrases[0])
-        .task(id: reduceMotion) { await run() }
+        TypedLine(text: shown, showsCursor: !reduceMotion)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: phrases[0]))
+            .task(id: reduceMotion) { await run() }
     }
 
     private func run() async {
@@ -294,11 +497,41 @@ private struct TypingGreeting: View {
     private static func greeting() -> String {
         let hour = Calendar.current.component(.hour, from: .now)
         switch hour {
-        case 0..<5: return String(localized: "夜深了")
-        case 5..<11: return String(localized: "早上好")
-        case 11..<14: return String(localized: "中午好")
-        case 14..<18: return String(localized: "下午好")
-        default: return String(localized: "晚上好")
+        case 0..<5: return String(localized: "夜深了，今天想想清楚什么？")
+        case 5..<11: return String(localized: "早上好，今天想想清楚什么？")
+        case 11..<14: return String(localized: "中午好，今天想想清楚什么？")
+        case 14..<18: return String(localized: "下午好，今天想想清楚什么？")
+        default: return String(localized: "晚上好，今天想想清楚什么？")
+        }
+    }
+}
+
+/// 创建账号页：目标文字变化时，先删到公共前缀，再逐字打出新文字。
+private struct PromptTypewriter: View {
+    let target: String
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = ""
+
+    var body: some View {
+        TypedLine(text: shown, showsCursor: !reduceMotion)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: target))
+            .task(id: target) { await type(toward: target) }
+    }
+
+    private func type(toward goal: String) async {
+        if reduceMotion {
+            shown = goal
+            return
+        }
+        while !Task.isCancelled, shown != goal {
+            if goal.hasPrefix(shown) {
+                shown = String(goal.prefix(shown.count + 1))
+                try? await Task.sleep(for: .milliseconds(60))
+            } else {
+                shown = String(shown.dropLast())
+                try? await Task.sleep(for: .milliseconds(28))
+            }
         }
     }
 }

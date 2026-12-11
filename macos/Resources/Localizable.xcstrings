@@ -1349,6 +1349,16 @@
         }
       }
     },
+    "下午好，今天想想清楚什么？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Good afternoon. What's on your mind?"
+          }
+        }
+      }
+    },
     "下载失败：HTTP %lld": {
       "localizations": {
         "en": {
@@ -1455,6 +1465,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Medium"
+          }
+        }
+      }
+    },
+    "中午好，今天想想清楚什么？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Good afternoon. What's on your mind?"
           }
         }
       }
@@ -1586,6 +1606,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Low"
+          }
+        }
+      }
+    },
+    "你好，%@！": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hi, %@!"
           }
         }
       }
@@ -1941,6 +1971,16 @@
         }
       }
     },
+    "先认识一下你吧": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let's get to know you"
+          }
+        }
+      }
+    },
     "全不选": {
       "localizations": {
         "en": {
@@ -2091,6 +2131,16 @@
         }
       }
     },
+    "再长一点": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too short"
+          }
+        }
+      }
+    },
     "写入": {
       "localizations": {
         "en": {
@@ -2172,6 +2222,26 @@
         }
       }
     },
+    "准备好了，%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All set, %@!"
+          }
+        }
+      }
+    },
+    "准备好了，出发吧": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All set. Let's go!"
+          }
+        }
+      }
+    },
     "切换侧边栏": {
       "localizations": {
         "en": {
@@ -2208,6 +2278,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "List"
+          }
+        }
+      }
+    },
+    "创建并开始": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create Account"
           }
         }
       }
@@ -2932,6 +3012,16 @@
         }
       }
     },
+    "夜深了，今天想想清楚什么？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up late? What's on your mind?"
+          }
+        }
+      }
+    },
     "大模型": {
       "localizations": {
         "en": {
@@ -3122,12 +3212,32 @@
         }
       }
     },
+    "密码（至少 6 位）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password (at least 6 characters)"
+          }
+        }
+      }
+    },
     "对核心自我没有实质变化，默认不写入": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "No real change to your core self; not saved by default"
+          }
+        }
+      }
+    },
+    "对话与记忆会在你的设备间自动同步": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chats and memories sync across your devices"
           }
         }
       }
@@ -3633,6 +3743,16 @@
         }
       }
     },
+    "已有账号？去登录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Have an account? Sign in"
+          }
+        }
+      }
+    },
     "已核对相似记忆：%lld 条与已有记忆重复（默认不勾选），%lld 条改为更新已有文档": {
       "localizations": {
         "en": {
@@ -3992,6 +4112,16 @@
         }
       }
     },
+    "很安全": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strong"
+          }
+        }
+      }
+    },
     "快照": {
       "localizations": {
         "en": {
@@ -4083,6 +4213,16 @@
         }
       }
     },
+    "想用什么名字登录？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick a username to sign in"
+          }
+        }
+      }
+    },
     "成功 · 返回 %lld 字 · %lld ms": {
       "localizations": {
         "en": {
@@ -4116,6 +4256,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Who I am now"
+          }
+        }
+      }
+    },
+    "我该怎么称呼你？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What should I call you?"
           }
         }
       }
@@ -4751,6 +4901,16 @@
         }
       }
     },
+    "早上好，今天想想清楚什么？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Good morning. What's on your mind?"
+          }
+        }
+      }
+    },
     "时间": {
       "localizations": {
         "en": {
@@ -4812,6 +4972,16 @@
         }
       }
     },
+    "显示": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show"
+          }
+        }
+      }
+    },
     "显示侧边栏 (⌘\\)": {
       "localizations": {
         "en": {
@@ -4828,6 +4998,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Importance %lld/10"
+          }
+        }
+      }
+    },
+    "晚上好，今天想想清楚什么？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Good evening. What's on your mind?"
           }
         }
       }
@@ -5797,6 +5977,16 @@
         }
       }
     },
+    "界面语言（切换后会重新打开 App）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Language (the app reopens to apply)"
+          }
+        }
+      }
+    },
     "疲惫": {
       "localizations": {
         "en": {
@@ -6202,6 +6392,16 @@
         }
       }
     },
+    "继续": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        }
+      }
+    },
     "缓存命中": {
       "localizations": {
         "en": {
@@ -6418,6 +6618,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Backfilled older info"
+          }
+        }
+      }
+    },
+    "要不要搬去另一座城市？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to a new city?"
           }
         }
       }
@@ -6673,6 +6883,16 @@
         }
       }
     },
+    "设一个只有你知道的密码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a password only you know"
+          }
+        }
+      }
+    },
     "设为默认模型": {
       "localizations": {
         "en": {
@@ -6729,6 +6949,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Settings…"
+          }
+        }
+      }
+    },
+    "该不该跟老板提加薪？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask my boss for a raise?"
           }
         }
       }
@@ -6889,6 +7119,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couldn't load memory: %@"
+          }
+        }
+      }
+    },
+    "读研，还是先工作？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grad school, or work first?"
           }
         }
       }
@@ -7063,6 +7303,16 @@
         }
       }
     },
+    "输入邀请码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invite code"
+          }
+        }
+      }
+    },
     "输出": {
       "localizations": {
         "en": {
@@ -7183,6 +7433,16 @@
         }
       }
     },
+    "还可以": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okay"
+          }
+        }
+      }
+    },
     "还有 %lld 条新消息未提炼，写入后可再次提炼": {
       "localizations": {
         "en": {
@@ -7213,12 +7473,32 @@
         }
       }
     },
+    "还没有账号？创建一个": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No account yet? Create one"
+          }
+        }
+      }
+    },
     "这个时间范围内还没有顾问回复": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "No advisor replies in this time range"
+          }
+        }
+      }
+    },
+    "这份 offer 要不要接？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Should I take this offer?"
           }
         }
       }
@@ -7443,6 +7723,26 @@
         }
       }
     },
+    "邀请码向已有账号的人索取": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get an invite code from someone with an account"
+          }
+        }
+      }
+    },
+    "邀请码在已有账号的朋友那里": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask a friend for an invite code"
+          }
+        }
+      }
+    },
     "配置服务商": {
       "localizations": {
         "en": {
@@ -7580,6 +7880,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Capture mood swings, sudden ideas, or little everyday things anytime, then organize them in one go during a reflection."
+          }
+        }
+      }
+    },
+    "隐藏": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide"
           }
         }
       }
